@@ -141,6 +141,20 @@ try:
     pg.goto(BASE + "#/parties"); pg.wait_for_selector(".loadc"); shot("17_parties_buyers")
     pg.goto(BASE + "#/updates"); pg.wait_for_selector(".tl"); shot("18_updates")
     ok("updates feed shows staff, accountant and owner entries", lambda: truthy(all(n in pg.locator("main").inner_text() for n in ["Lakshmi", "Owner"]) and re.search(r"Ravi|Suresh|Prasad|Naidu|Kiran|Srinu|Raju", pg.locator("main").inner_text())))
+    ok("3.7: no update is headed 'Load #null'", lambda: expect(pg.locator(".tl", has_text="Load #null")).to_have_count(0))
+    total = pg.locator("#upList .tl").count()
+    truck = re.search(r"· ([A-Z]{2}\d{2}[A-Z]{1,2}\d{3,4})", " ".join(pg.locator("#upList .tl .when b").all_inner_texts())).group(1)
+    spaced = truck[:2] + " " + truck[2:4] + " " + truck[4:]
+    pg.fill("#upSearch", spaced.lower()); pg.wait_for_function("document.querySelector('#upInfo').textContent.includes('for')", timeout=8000); pg.wait_for_timeout(300)
+    heads = pg.locator("#upList .tl .when b").all_inner_texts()
+    ok("3.7: search by truck number (typed with spaces) lists only that truck's updates", lambda: truthy(heads and all(truck in h for h in heads) and len(heads) < total, (truck, heads[:5], total)))
+    shot("18b_updates_search_truck")
+    pg.fill("#upSearch", "durga"); pg.wait_for_function("document.querySelector('#upInfo').textContent.includes('durga')", timeout=8000); pg.wait_for_timeout(300)
+    rate_heads = [h for h in pg.locator("#upList .tl .when b").all_inner_texts() if h.startswith("Sawmill rates")]
+    ok("3.7: search by mill name shows that mill's rate cards (with the size) and no other mill's", lambda: truthy(rate_heads and all("Durga Saw Mill" in h for h in rate_heads) and pg.locator("#upList .tl", has_text="Sawmill rate set").filter(has_text="Large").count() > 0, rate_heads))
+    ok("3.7: ...and updates from trucks that loaded at Durga", lambda: truthy(any(re.search(r"L-\d{4}", h) for h in pg.locator("#upList .tl .when b").all_inner_texts())))
+    shot("18c_updates_search_mill")
+    pg.fill("#upSearch", "")
 
     # ================================================= STAFF Ravi: no planning, no money
     as_person("9848000001")
@@ -180,10 +194,10 @@ try:
     add_item("Durga Saw Mill", {"wood_type": "Acacia", "size_grade": "Medium", "quantity": "200", "unit": "CFT"})
     pg.locator(".alloc:has-text('Sai Ram Saw Mill') [data-additem]").click(); pg.wait_for_selector("#sf_wood_type")
     vis = lambda: [t for t in pg.locator(".sheet .f:visible > span").all_inner_texts()]
-    ok("Add wood item: wood type, size, quantity, unit only (the note is hidden)", lambda: truthy(vis() == ["Wood type", "Size", "Quantity", "Unit"], vis()))
+    ok("3.7: Add wood item: wood type, size, item description, quantity, unit", lambda: truthy(vis() == ["Wood type", "Size", "Item description", "Quantity", "Unit"], vis()))
     ok("Size list: Small, Medium, Large and Other", lambda: truthy(pg.locator("#sf_size_grade option").all_inner_texts()[1:] == ["Small", "Medium", "Large", "Other (write the size or shape)"], pg.locator("#sf_size_grade option").all_inner_texts()))
     pg.select_option("#sf_size_grade", value="other"); pg.wait_for_timeout(150)
-    ok("choosing Other opens the 'Other size or shape' note", lambda: truthy(vis() == ["Wood type", "Size", "Other size or shape", "Quantity", "Unit"], vis()))
+    ok("3.7: choosing Other moves the cursor to Item description", lambda: truthy(pg.evaluate("document.activeElement.id") == "sf_dimensions", pg.evaluate("document.activeElement.id")))
     shot("22b_size_other")
     ok("units: CFT, CBM, RFT, SFT, Tons, Pieces (no Quintal or Kg)", lambda: truthy(pg.locator("#sf_unit option").all_inner_texts() == ["CFT", "CBM", "RFT", "SFT", "Tons", "Pieces"], pg.locator("#sf_unit option").all_inner_texts()))
     pg.locator("#sf_wood_type").fill("Teak"); pg.select_option("#sf_size_grade", label="Small"); pg.locator("#sf_quantity").fill("100"); pg.select_option("#sf_unit", label="Pieces")
