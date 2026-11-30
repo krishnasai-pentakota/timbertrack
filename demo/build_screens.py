@@ -15,7 +15,7 @@ PHONE = {   # README picture  <-  demo screenshot
     "accountant-red-flags": "30_accountant_sees_staff_change", "completed-note": "45_completed_note",
     "staff-home": "20_staff_home", "staff-register-photo": "21_register_missing_photo", "add-sawmill": "21b_add_sawmill",
     "staff-sawmills": "22_staff_sawmills", "staff-weigh-slips": "23_weigh_slips", "staff-pdf-button": "25_staff_pdf_button",
-    "staff-history": "26_staff_history", "tally-size": "27b_tally_small_only", "tally-grid": "28_tally_grid",
+    "staff-send-update": "26_staff_send_update", "staff-next-step": "21c_staff_next_step", "add-wood-item": "22a_add_wood_item", "tally-size": "27b_tally_small_only", "tally-grid": "28_tally_grid",
     "tally-summary": "29_tally_summary", "load-with-tally": "30_load_with_tally",
 }
 for out, src in PHONE.items():

@@ -53,6 +53,15 @@ nav.bottom a .dot{position:absolute;top:6px;right:calc(50% - 20px);min-width:18p
 .btn.red{color:var(--red);border-color:#efb4ae}
 .btn.sm{min-height:38px;padding:6px 12px;font-size:14px;border-radius:9px}
 .btn.block{width:100%}
+.btn.big{min-height:62px;font-size:18px;border-radius:16px}
+.linkbtn{background:none;border:0;color:var(--mut);text-decoration:underline;padding:6px 2px;cursor:pointer;font:inherit;font-size:14px}
+.docpv{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:12.5px;line-height:1.35;color:#1a1a1a;margin-bottom:12px}
+.docpv .pt{text-align:center;font-weight:800;font-size:14px;letter-spacing:.02em}.docpv .ps{text-align:center;color:#666;font-size:11px;margin-bottom:8px}
+.docpv .ph{display:flex;gap:10px;align-items:flex-start;margin-bottom:8px}.docpv .ph img{width:110px;height:82px;object-fit:cover;border-radius:6px;border:1px solid #ccc;background:#eee;flex:none}
+.docpv .ph .nophoto{width:110px;height:82px;border:1px dashed #bbb;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#888;font-size:11px;text-align:center;flex:none}
+.docpv dl{display:grid;grid-template-columns:auto 1fr;gap:1px 8px;margin:0}.docpv dt{color:#666}.docpv dd{margin:0;font-weight:600}
+.docpv .tw{overflow-x:auto}.docpv table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:11.5px}.docpv th{background:var(--brand);color:#fff;font-weight:700;padding:4px 3px;text-align:left;font-size:11px}
+.docpv td{border:1px solid #cfc6b8;padding:3px 2px;vertical-align:top;overflow-wrap:anywhere}.docpv td .o{color:#666;font-size:10.5px}.docpv td.r,.docpv th.r{text-align:right}.docpv .pf{margin-top:8px;color:#444}
 .btn:disabled{opacity:.55}
 :focus-visible{outline:3px solid var(--mango);outline-offset:2px}
 /* tiles */
@@ -76,7 +85,7 @@ nav.bottom a .dot{position:absolute;top:6px;right:calc(50% - 20px);min-width:18p
 .pill.s-truck_fixed,.pill.s-going_to_load{background:var(--bluebg);color:var(--blue)}
 .pill.s-under_loading{background:var(--amberbg);color:var(--amber)}
 .pill.s-loaded,.pill.s-in_transit{background:#efe4ff;color:#5b21b6}
-.pill.s-delivered{background:var(--greenbg);color:var(--green)}
+.pill.s-delivered,.pill.s-completed{background:var(--greenbg);color:var(--green)}
 .pill.s-cancelled{background:#eee;color:#666}
 .pill.b-not_ready{background:#eef0f3;color:#475467}
 .pill.b-ready_to_bill{background:var(--amberbg);color:var(--amber)}
@@ -232,7 +241,7 @@ footer{text-align:center;color:var(--mut);font-size:12.5px;margin-top:18px}
 <nav class="bottom hidden" id="nav" aria-label="Main">
   <a href="#/" data-nav="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
   <a href="#/loads" data-nav="loads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 7h11v9H2zM13 10h4l3 3v3h-7z"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>Loads<span class="dot hidden" id="navDot"></span></a>
-  <a href="#/updates" data-nav="updates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H8l-4 4z"/></svg>Updates</a>
+  <a href="#/updates" data-nav="updates" id="navUpdates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H8l-4 4z"/></svg>Updates</a>
   <a href="#/parties" data-nav="parties" id="navParties"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6"/></svg><span id="navPartiesLabel">Mills</span></a>
   <a href="#/more" data-nav="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>More</a>
 </nav>
@@ -248,7 +257,7 @@ footer{text-align:center;color:var(--mut);font-size:12.5px;margin-top:18px}
 const CFG = window.ADITYA_CONFIG || {};
 const SUPABASE_URL = CFG.url || "https://yqcsmuycditxkhvdfwyz.supabase.co";
 const SUPABASE_KEY = CFG.key || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlxY3NtdXljZGl0eGtodmRmd3l6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzI3MzcsImV4cCI6MjExMTEwODczN30.qNVM2PJWVsK35nxS8da07YMh4xxrHpu4r2YNFpxSOJU";
-const APP_VERSION = "3.4 (30 Nov 2026)";
+const APP_VERSION = "3.5 (30 Nov 2026)";
 const JSPDF_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
 const AUTOTABLE_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js";
 const XLSX_URL = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
@@ -256,12 +265,12 @@ const STAFF_DOMAIN = "staff.adityatraders.in";   // phone-number logins become <
 const BUCKET = "lorry-files";
 
 /* Truck journey (owner, 25 Nov) and money journey. */
-const STAGES = [["planning","Planning"],["truck_fixed","Truck fixed"],["going_to_load","Going to load"],["under_loading","Under loading"],["loaded","Loaded"],["in_transit","In transit"],["delivered","Delivered"]];
-const STAGE = Object.fromEntries([...STAGES, ["cancelled","Cancelled"]]);
+const STAGES = [["planning","Planning"],["truck_fixed","Truck fixed"],["under_loading","Under loading"],["loaded","Loaded"],["in_transit","In transit"],["delivered","Delivered"],["completed","Completed"]];   // owner, 30 Nov 2026: no "Going to load"; Completed (owner) at the end
+const STAGE = Object.fromEntries([...STAGES, ["going_to_load","Going to load"], ["cancelled","Cancelled"]]);   // "Going to load" only in old history
 const BILL = {not_ready:"Not ready", ready_to_bill:"Ready to bill", billed:"Billed", payment_pending:"Payment pending", paid:"Paid"};
 const LINE_ST = {planned:"Planned", loading:"Loading", done:"Done"};
 /* Units used by sawmills (owner, 26 Nov). */
-const UNITS = ["CFT","CBM","RFT","SFT","Tons","Pieces","Quintal","Kg"];
+const UNITS = ["CFT","CBM","RFT","SFT","Tons","Pieces"];
 const GRADES = {small:"Small", medium:"Medium", large:"Large"};
 const TALLY_TH = [1, 1.5, 2];   // thickness classes in the client's workbook (inches)
 /* Planning and Truck fixed belong to the owner (and anyone given the "plan" permission). */
@@ -297,6 +306,8 @@ const isAdmin = () => can("finance");
 const canSeeExp = () => can("expenses") || can("finance");
 const canSeeRates = () => can("finance") || can("rates");
 const canTally = () => can("finance");   // owner, 30 Nov 2026: staff do not use the piece tally
+const seesHistory = () => canSeeExp();    // owner, 30 Nov 2026: updates and history are for the owner and accountant only (enforced in the database)
+const DONE_STAGES = ["delivered","completed"];
 const ROLE_NAME = {owner:"Owner", accountant:"Accountant", freight:"Freight & expenses", staff:"Staff"};
 const visibleStages = () => can("plan") ? STAGES : STAGES.filter(([k]) => !OWNER_STAGES.includes(k));
 
@@ -453,6 +464,7 @@ async function afterLogin(){
     $("soBtn").onclick = () => sb.auth.signOut(); return;
   }
   $("navPartiesLabel").textContent = can("finance") ? "Parties" : "Mills";
+  $("navUpdates").classList.toggle("hidden", !seesHistory());
   $("navParties").href = can("finance") ? "#/parties" : "#/mills";
   await loadMasters();
   route();
@@ -484,7 +496,7 @@ async function loadLoads(silent){
     S.offline = true; if (!silent) toast(errText(e), true);
   }
   setNet();
-  const dot = $("navDot"), n = S.loads.filter(l => l.my_flag !== "ok").length;
+  const dot = $("navDot"), n = seesHistory() ? S.loads.filter(l => l.my_flag !== "ok").length : 0;
   dot.textContent = n > 99 ? "99+" : n; dot.classList.toggle("hidden", !n);
 }
 async function refresh(silent){ await loadMasters(); await loadLoads(silent); route(true); }
@@ -508,7 +520,7 @@ async function route(soft){
   if (h === "#/expenses") return canSeeExp() ? renderExpenses() : (location.hash = "#/");
   if (h === "#/rates") return canSeeRates() ? renderRates() : (location.hash = "#/");
   if ((m = h.match(/^#\/edit\/(\d+)$/))) return renderLoadForm(Number(m[1]));
-  if (h === "#/updates") return renderUpdates();
+  if (h === "#/updates") return seesHistory() ? renderUpdates() : (location.hash = "#/");
   if (h === "#/mills") return renderMills();
   if (h === "#/parties") return isAdmin() ? renderParties() : (location.hash = "#/mills");
   if ((m = h.match(/^#\/party\/(buyer|mill|transporter)\/(\d+)$/))) return isAdmin() ? renderParty(m[1], Number(m[2])) : (location.hash = "#/");
@@ -532,15 +544,15 @@ const ICON = {
   sheet:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M14 3v5h5"/>', fuel:'<path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M4 11h11M15 8h2l2 2v8a1.5 1.5 0 0 1-3 0v-4h-1"/>'
 };
 const qaItem = (href, icon, label, color) => `<a href="${href}"><i style="background:${color}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[icon]}</svg></i>${esc(label)}</a>`;
-const docsPending = l => !OWNER_STAGES.includes(l.truck_stage) && !["cancelled","delivered"].includes(l.truck_stage) && ((photoRequired() && !l.driver_photo) || (Number(l.allocs_without_slip) > 0 && ["under_loading","loaded","in_transit"].includes(l.truck_stage)));
+const docsPending = l => !OWNER_STAGES.includes(l.truck_stage) && !["cancelled", ...DONE_STAGES].includes(l.truck_stage) && ((photoRequired() && !l.driver_photo) || (Number(l.allocs_without_slip) > 0 && ["under_loading","loaded","in_transit"].includes(l.truck_stage)));
 
 async function renderHome(){
   chrome("Aditya Traders", {nav:"home", sub: [S.me.full_name, (S.me.full_name || "").toLowerCase().startsWith((ROLE_NAME[S.me.role] || S.me.role).toLowerCase()) ? "" : (ROLE_NAME[S.me.role] || S.me.role)].filter(Boolean).join(" · ")});
   const L = S.loads.filter(l => l.truck_stage !== "cancelled");
   const cnt = s => L.filter(l => l.truck_stage === s).length;
-  const toCheck = L.filter(l => l.my_flag !== "ok");
+  const toCheck = seesHistory() ? L.filter(l => l.my_flag !== "ok") : [];
   const edited = L.filter(l => l.my_flag === "edited").length;
-  const noPhoto = photoRequired() ? L.filter(l => !OWNER_STAGES.includes(l.truck_stage) && l.truck_stage !== "delivered" && !l.driver_photo).length : 0;
+  const noPhoto = photoRequired() ? L.filter(l => !OWNER_STAGES.includes(l.truck_stage) && !DONE_STAGES.includes(l.truck_stage) && !l.driver_photo).length : 0;
   const noSlip = L.filter(l => ["under_loading","loaded","in_transit"].includes(l.truck_stage)).reduce((a, l) => a + Number(l.allocs_without_slip || 0), 0);
   let h = "";
   // Quick actions: only what this person may use.
@@ -548,7 +560,7 @@ async function renderHome(){
   if (can("plan")) qa.push(qaItem("#/new", "plus", "New load", "#b85c14"));
   qa.push(qaItem("#/register", "truck", "Add Truck", "#1b4332"));
   qa.push(qaItem("#/loads", "list", "Loads", "#3a6ea5"));
-  qa.push(qaItem("#/updates", "chat", "Updates", "#7a4fb0"));
+  if (seesHistory()) qa.push(qaItem("#/updates", "chat", "Updates", "#7a4fb0"));
   if (canSeeExp()) qa.push(qaItem("#/expenses", "fuel", "Expenses", "#c2410c"));
   if (can("finance")) qa.push(qaItem("#/parties", "rupee", "Parties", "#0f766e"));
   if (canSeeRates()) qa.push(qaItem("#/rates", "rate", "Sawmill rates", "#a16207"));
@@ -584,12 +596,12 @@ async function renderHome(){
         <button class="tile ${overdue ? "alert" : ""}" data-goto="payment_pending"><div class="n num">${overdue}</div><div class="l">Payment pending</div></button>
       </div>`;
   }
-  h += `<div class="sect"><h3>Latest updates</h3><a class="small" href="#/updates">All →</a></div><div id="homeFeed" class="card"><p class="mut small">Loading…</p></div>`;
+  if (seesHistory()) h += `<div class="sect"><h3>Latest updates</h3><a class="small" href="#/updates">All →</a></div><div id="homeFeed" class="card"><p class="mut small">Loading…</p></div>`;
   h += `<a class="btn acc block" href="${can("plan") ? "#/new" : "#/register"}">${can("plan") ? "+ New load" : "+ Add Truck"}</a><footer>Version ${APP_VERSION}${S.loadedAt ? " · updated " + esc(dShort(S.loadedAt)) : ""}</footer>`;
   $("app").innerHTML = h;
   document.querySelectorAll("[data-goto]").forEach(b => b.onclick = () => { S.filter = b.dataset.goto; location.hash = "#/loads"; });
-  try {
-    const acts = await q(sb.from("activity").select("*").order("at", {ascending:false}).limit(12));
+  if (seesHistory()) try {
+    const acts = await q(sb.from("activity").select("*").eq("major", true).order("at", {ascending:false}).limit(12));
     const host = $("homeFeed"); if (host) host.innerHTML = acts.length ? acts.map(a => feedItem(a, true)).join("") : `<p class="mut small">No updates yet.</p>`;
   } catch(e) { const host = $("homeFeed"); if (host) host.innerHTML = `<p class="mut small">Updates need signal.</p>`; }
 }
@@ -600,7 +612,7 @@ async function renderHome(){
 function renderLoads(){
   chrome("Loads", {nav:"loads"});
   const L = S.loads;
-  const filters = [["all","All"],["check","To check"],["docs","Pending documents"],...visibleStages()];
+  const filters = [["all","All"], ...(seesHistory() ? [["check","To check"]] : []), ["docs","Pending documents"], ...visibleStages()];
   if (can("plan")) filters.push(["cancelled","Cancelled"]);
   if (can("finance")) filters.push(["ready_to_bill","Ready to bill"],["billed","Billed"],["payment_pending","Payment pending"],["paid","Paid"]);
   const match = (l, f) => f === "all" ? l.truck_stage !== "cancelled" : f === "check" ? l.my_flag !== "ok" : f === "docs" ? docsPending(l) : (BILL[f] ? l.bill_stage === f : l.truck_stage === f);
@@ -621,17 +633,18 @@ function renderLoads(){
 }
 function capGuide(l){ return l.capacity_cft ? Number(l.capacity_cft) : CFT_GUIDE[Number(l.capacity_t)]; }
 function loadCard(l){
-  const flag = l.my_flag === "edited" ? `<span class="flag edited">Changed</span>` : l.my_flag === "new" ? `<span class="flag new">New</span>` : "";
+  const fl = seesHistory() ? l.my_flag : "ok";
+  const flag = fl === "edited" ? `<span class="flag edited">Changed</span>` : fl === "new" ? `<span class="flag new">New</span>` : "";
   const guide = capGuide(l);
-  const pct = guide && l.cft_total ? Math.min(100, Math.round(Number(l.cft_total) / guide * 100)) : (l.lines_total ? Math.round(l.lines_done / l.lines_total * 100) : 0);
-  const docWarn = photoRequired() && !OWNER_STAGES.includes(l.truck_stage) && !["cancelled","delivered"].includes(l.truck_stage) && !l.driver_photo ? `<span class="pill b-payment_pending">No driver photo</span>` : "";
+  const pct = guide && l.cft_total ? Math.min(100, Math.round(Number(l.cft_total) / guide * 100)) : 0;
+  const docWarn = photoRequired() && !OWNER_STAGES.includes(l.truck_stage) && !["cancelled", ...DONE_STAGES].includes(l.truck_stage) && !l.driver_photo ? `<span class="pill b-payment_pending">No driver photo</span>` : "";
   const slipWarn = ["under_loading","loaded","in_transit"].includes(l.truck_stage) && Number(l.allocs_without_slip) > 0 ? `<span class="pill l-loading">${l.allocs_without_slip} weigh slip${l.allocs_without_slip > 1 ? "s" : ""} missing</span>` : "";
-  return `<button class="loadc ${l.my_flag === "ok" ? "" : l.my_flag}" data-load="${l.id}">
+  return `<button class="loadc ${fl === "ok" ? "" : fl}" data-load="${l.id}">
     <div class="t1"><span class="no">${esc(l.load_no)}</span>${l.vehicle_no ? `<span class="veh">${esc(l.vehicle_no)}</span>` : ""}${flag}<span class="grow"></span>${stagePill(l.truck_stage)}${can("finance") && l.bill_stage && l.bill_stage !== "not_ready" ? billPill(l.bill_stage) : ""}</div>
     <div class="t2">${esc(l.mills_count ? l.mills_count + (l.mills_count > 1 ? " sawmills" : " sawmill") : "No sawmills yet")} → ${esc(l.party_name || "Party not set")}${l.destination ? ", " + esc(l.destination) : ""}</div>
-    <div class="t3">${l.qty_summary ? `<span class="num">${esc(l.qty_summary)}</span>` : ""}${l.net_weight_t ? `<span class="num">Kata ${esc(Number(l.net_weight_t))} T</span>` : ""}${l.lines_total ? `<span>${l.lines_done}/${l.lines_total} items done</span>` : ""}${can("finance") && l.invoice_total != null ? `<span class="num"><b>${inr(l.invoice_total)}</b></span>` : ""}${docWarn}${slipWarn}</div>
-    ${l.lines_total ? `<div class="bar ${pct >= 100 ? "full" : ""}"><i style="width:${pct}%"></i></div>` : ""}
-    <div class="t4 ${l.my_flag === "edited" ? "" : "mut"}" ${l.my_flag === "edited" ? 'style="color:var(--red)"' : ""}>${esc(dExact(l.last_at || l.created_at))} · ${esc(person(l.last_by || l.created_by))}${l.last_reason ? " · " + esc(l.last_reason) : ""}</div>
+    <div class="t3">${l.qty_summary ? `<span class="num">${esc(l.qty_summary)}</span>` : ""}${l.net_weight_t ? `<span class="num">Kata ${esc(Number(l.net_weight_t))} T</span>` : ""}${can("finance") && l.invoice_total != null ? `<span class="num"><b>${inr(l.invoice_total)}</b></span>` : ""}${docWarn}${slipWarn}</div>
+    ${pct ? `<div class="bar ${pct >= 100 ? "full" : ""}"><i style="width:${pct}%"></i></div>` : ""}
+    <div class="t4 ${fl === "edited" ? "" : "mut"}" ${fl === "edited" ? 'style="color:var(--red)"' : ""}>${esc(dExact(l.last_at || l.created_at))} · ${esc(person(l.last_by || l.created_by))}</div>
   </button>`;
 }
 
@@ -648,7 +661,7 @@ async function renderLoad(id){
       q(sb.from("v_loads").select("*").eq("id", id).maybeSingle()),
       q(sb.from("v_allocations").select("*").eq("load_id", id).order("id")),
       q(sb.from("v_lines").select("*").eq("load_id", id).order("id")),
-      q(sb.from("activity").select("*").eq("load_id", id).order("at", {ascending:false}).order("id", {ascending:false}).limit(300)),
+      seesHistory() ? q(sb.from("activity").select("*").eq("load_id", id).eq("major", true).order("at", {ascending:false}).order("id", {ascending:false}).limit(300)) : Promise.resolve([]),
       q(sb.from("load_files").select("*").eq("load_id", id).order("id")),
       q(sb.from("app_settings").select("*")),   // loading rules may have changed on another phone
       q(sb.from("load_tallies").select("*").eq("load_id", id).order("id"))
@@ -678,19 +691,43 @@ async function renderLoad(id){
   const r = (label, val) => `<dt>${label}</dt><dd>${val}</dd>`;
   let h = "";
 
-  if (L.my_flag === "edited") h += `<div class="banner red"><span class="grow"><b>${fresh.length} change${fresh.length === 1 ? "" : "s"} since you checked</b> (${esc(dExact(since))}).<br>Last: <b>${esc(dExact(L.last_at))}</b> by ${esc(person(L.last_by))}${L.last_reason ? ` · “${esc(L.last_reason)}”` : ""}. Shown in red below.</span><button class="btn sm" id="chk">Mark checked</button></div>`;
-  if (L.my_flag === "new") h += `<div class="banner blue"><span class="grow">You have not checked this load yet.</span><button class="btn sm" id="chk">Mark checked</button></div>`;
+  if (seesHistory() && L.my_flag === "edited") h += `<div class="banner red"><span class="grow"><b>${fresh.length} change${fresh.length === 1 ? "" : "s"} since you checked</b> (${esc(dExact(since))}).<br>Last: <b>${esc(dExact(L.last_at))}</b> by ${esc(person(L.last_by))}. Shown in red below.</span><button class="btn sm" id="chk">Mark checked</button></div>`;
+  if (seesHistory() && L.my_flag === "new") h += `<div class="banner blue"><span class="grow">You have not checked this load yet.</span><button class="btn sm" id="chk">Mark checked</button></div>`;
 
   // ---- stage
-  const doneNote = () => {   // owner, 30 Nov 2026: one note at the end, with who completed the load and when
-    if (L.truck_stage !== "delivered") return "";
-    const a = acts.find(x => x.action === "stage" && x.changes && x.changes.truck_stage && x.changes.truck_stage[1] === "delivered");
+  const doneNote = () => {   // owner, 30 Nov 2026: last step "Completed" (owner only), with one optional note
+    if (L.truck_stage !== "completed") return "";
+    const a = acts.find(x => x.action === "stage" && x.changes && x.changes.truck_stage && x.changes.truck_stage[1] === "completed");
     return a ? `<div class="banner green" id="doneNote" style="margin:10px 0 0"><span class="grow">Completed by <b>${esc(person(a.actor))}</b> · ${esc(dExact(a.at))}${a.reason ? `<br>Note: ${esc(a.reason)}` : ""}</span></div>` : "";
   };
-  const next = ci >= 0 && ci < stages.length - 1 ? stages[ci + 1] : null;
+  /* Staff get one big button that says what to do next (owner, 30 Nov 2026). */
+  const staffUi = !seesHistory() && !can("plan");
+  const slipOf = a => files.some(f => f.kind === "Weigh slip" && f.allocation_id === a.id);
+  const nextStep = () => {
+    const st = L.truck_stage;
+    if (st === "under_loading") {
+      if (photoGate) return {label:"Take driver photo with truck", hint:"Compulsory before the sawmills are added.", act:() => $("up-" + encodeURIComponent("Driver with truck")).click()};
+      if (!allocs.length) return {label:"Add sawmill", hint:"The sawmill the truck is loading at.", act:() => allocForm(L, null, reload)};
+      const empty = allocs.find(a => !lines.some(x => x.allocation_id === a.id));
+      if (empty) return {label:"Add wood item · " + empty.sawmill_name, act:() => itemForm(empty, null, reload)};
+      const open = allocs.find(a => !a.loading_done_at);
+      if (open) return {label:"Loading done at " + open.sawmill_name, hint:"Take its weigh slip photo.", act:() => loadingDone(open)};
+      const noslip = slipRequired() && allocs.find(a => !slipOf(a));
+      if (noslip) return {label:"Upload weigh slip · " + noslip.sawmill_name, act:() => $("slip-" + noslip.id).click()};
+      return {label:"Truck Loaded", hint:"Going to one more sawmill? Tap + Add sawmill below instead.", act:() => moveTo("loaded")};
+    }
+    if (st === "loaded") return {label:"Truck left: In transit", act:() => moveTo("in_transit")};
+    if (st === "in_transit") return {label:"Truck delivered", act:() => moveTo("delivered")};
+    return null;
+  };
+  const step = staffUi && L.truck_stage !== "cancelled" ? nextStep() : null;
+  let next = ci >= 0 && ci < stages.length - 1 ? stages[ci + 1] : null;
+  if (next && next[0] === "completed" && !isOwner()) next = null;
   h += `<div class="card"><div class="sect"><h3>Truck stage</h3>${stagePill(L.truck_stage)}</div>
     ${L.truck_stage === "cancelled" ? `<p class="mut small">This load was cancelled.</p>` : `<div class="stepper">${stages.map(([k, n], i) => `<div class="step ${i < ci ? "done" : i === ci ? "cur" : ""}"><i></i>${esc(n)}</div>`).join("")}</div>`}
-    <div class="row">${next && L.truck_stage !== "cancelled" ? `<button class="btn pri grow" id="nextStage">Move to: ${esc(next[1])}</button>` : ""}<button class="btn" id="setStage">Change stage</button></div>${doneNote()}</div>`;
+    ${staffUi ? (step ? `<div class="small mut" style="margin-bottom:6px">Next step</div><button class="btn pri block big" id="nextStep">${esc(step.label)}</button>${step.hint ? `<p class="small mut" style="margin:6px 0 0">${esc(step.hint)}</p>` : ""}`
+        : `<p class="small mut">${DONE_STAGES.includes(L.truck_stage) ? "Delivered. Nothing more to do on this truck." : ""}</p>`) + `<div style="text-align:right"><button class="linkbtn" id="setStage">Change stage</button></div>`
+      : `<div class="row">${next && L.truck_stage !== "cancelled" ? `<button class="btn pri grow" id="nextStage">${next[0] === "completed" ? "Complete (approve)" : "Move to: " + esc(next[1])}</button>` : ""}<button class="btn" id="setStage">Change stage</button></div>${doneNote()}`}</div>`;
 
   // ---- step 1: truck and driver
   const fileTile = f => `<a id="fl-${f.id}" target="_blank" rel="noopener">${/^image\//.test(f.mime_type || "") ? `<img alt="${esc(f.kind)}" id="fi-${f.id}">` : "PDF"}</a>`;
@@ -709,7 +746,7 @@ async function renderLoad(id){
     ${r("Driver", esc([L.driver_name, L.driver_phone].filter(Boolean).join(" · ") || "—"))}${isOwner() ? r("Transporter", esc(L.transporter_name || "—")) : ""}
     ${r("Party / consignee", esc(L.party_name ? L.party_name + (L.party_city ? ", " + L.party_city : "") : "—"))}${r("Destination", esc([L.destination, L.destination_state].filter(Boolean).join(", ") || "—"))}
     ${r("E-way bill", esc(L.eway_bill_no || "—"))}${L.notes ? r("Notes", esc(L.notes)) : ""}</dl>
-    ${!hasPhoto && photoRequired() ? `<div class="mustbox" id="photoMust">Driver photo with truck is mandatory.<div class="small" style="font-weight:400">A clear photo of the driver standing beside this truck. ${OWNER_STAGES.includes(L.truck_stage) ? "Needed before sawmills are added once the truck is going to load." : "Sawmills and loading stay locked until it is uploaded."}</div></div>` : ""}
+    ${!hasPhoto && photoRequired() ? `<div class="mustbox" id="photoMust">Driver photo with truck is mandatory.<div class="small" style="font-weight:400">A clear photo of the driver standing beside this truck. ${OWNER_STAGES.includes(L.truck_stage) ? "Needed before sawmills are added once the truck is loading." : "Sawmills and loading stay locked until it is uploaded."}</div></div>` : ""}
     <div class="docs">${DOCS_LIST().map(docTile).join("")}</div>
     <div class="row" style="margin-top:12px">${L.driver_phone ? `<a class="btn sm" href="tel:${esc(String(L.driver_phone).replace(/[^\d+]/g, ""))}">Call driver</a><a class="btn sm wa" target="_blank" rel="noopener" href="https://wa.me/91${esc(String(L.driver_phone).replace(/\D/g, "").slice(-10))}?text=${encodeURIComponent(locText(L))}">Ask location</a>` : ""}</div></div>`;
 
@@ -721,30 +758,29 @@ async function renderLoad(id){
   h += allocs.length ? allocs.map(a => {
     const its = lines.filter(x => x.allocation_id === a.id);
     const chgA = freshIds.has("load_allocations:" + a.id);
-    return `<div class="alloc" ${chgA ? 'style="background:#fff7f6"' : ""}><div class="hd"><b class="grow">${esc(a.sawmill_name)}${a.sawmill_place ? `<span class="mut small">, ${esc(a.sawmill_place)}</span>` : ""}</b>${chgA ? `<span class="flag edited">Changed</span>` : ""}<span class="pill ${a.items_total && a.items_done === a.items_total ? "l-done" : "l-loading"}">${a.items_done}/${a.items_total} done</span></div>
+    return `<div class="alloc" ${chgA ? 'style="background:#fff7f6"' : ""}><div class="hd"><b class="grow">${esc(a.sawmill_name)}${a.sawmill_place ? `<span class="mut small">, ${esc(a.sawmill_place)}</span>` : ""}</b>${chgA ? `<span class="flag edited">Changed</span>` : ""}</div>
       <div class="sub">Owner: ${esc(a.owner_name || "—")}</div>
-      <div class="small" style="margin-bottom:6px">${a.reached_at ? `<span class="ok-pill">Truck reached · ${esc(dShort(a.reached_at))}</span>` : `<span class="na-pill">Truck not here yet</span>`} ${a.loading_done_at ? `<span class="ok-pill">Loading done · ${esc(dShort(a.loading_done_at))}${a.slip_net_weight_t ? " · slip " + esc(Number(a.slip_net_weight_t)) + " T" : ""}</span>` : ""}</div>
-      ${!a.reached_at && !OWNER_STAGES.includes(L.truck_stage) && L.truck_stage !== "cancelled" ? `<button class="btn pri block" data-reached="${a.id}" style="margin-bottom:8px">Truck reached ${esc(a.sawmill_name)}</button>` : ""}
+      ${a.loading_done_at ? `<div class="small" style="margin-bottom:6px"><span class="ok-pill">Loading done · ${esc(dShort(a.loading_done_at))}${a.slip_net_weight_t ? " · slip " + esc(Number(a.slip_net_weight_t)) + " T" : ""}</span></div>` : ""}
       ${(canTally() ? tallies : []).filter(t => t.allocation_id === a.id).map(t => { const tt = tallyTotals(t.counts), chgT = freshIds.has("load_tallies:" + t.id);
         return `<div class="tally" ${chgT ? 'style="background:#fff7f6"' : ""}><div class="row"><b class="grow">Piece tally · ${esc(t.wood_type)}</b>${chgT ? `<span class="flag edited">Changed</span>` : ""}<a class="btn sm" href="#/tally/${a.id}/${t.id}" data-opentally="${t.id}">Open tally</a></div>
           <div class="small"><b class="num">${esc(cft2(tt.cft))} CFT</b> · ${esc(pcsTxt(tt.pcs))} pcs · ${esc(Object.keys(tt.th).sort((x, y) => x - y).map(thTxt).join(", "))} thick</div></div>`; }).join("")}
       ${its.length ? its.map(ln => {
         const chg = freshIds.has("load_lines:" + ln.id) || freshIds.has("line_prices:" + ln.id);
-        return `<div class="item" ${chg ? 'style="background:#fff7f6"' : ""}><div class="row"><b class="grow">${esc(ln.wood_type)}${ln.dimensions ? ` <span class="mut small">${esc(ln.dimensions)}</span>` : ""}</b>${chg ? `<span class="flag edited">Changed</span>` : ""}${ln.tally_id && canTally() ? `<span class="na-pill" style="margin-right:4px">From tally</span>` : ""}<span class="pill l-${ln.line_status}">${LINE_ST[ln.line_status]}</span></div>
-          <div class="small"><b class="num">${esc(ln.tally_id ? cft2(ln.quantity) + " CFT" : qty(ln.quantity, ln.unit))}</b>${ln.pieces ? ` · ${esc(Number(ln.pieces).toLocaleString("en-IN"))} pcs` : ""} · ${esc(GRADES[ln.size_grade] || "Size not set")}${ln.length_ft ? " · " + esc(Number(ln.length_ft)) + " ft" : ""}${ln.loaded_on ? " · loaded " + esc(dDay(ln.loaded_on)) : ""}</div>
-          ${ln.notes ? `<div class="small mut">${esc(ln.notes)}</div>` : ""}
+        return `<div class="item" ${chg ? 'style="background:#fff7f6"' : ""}><div class="row"><b class="grow">${esc(ln.wood_type)}</b>${chg ? `<span class="flag edited">Changed</span>` : ""}${ln.tally_id && canTally() ? `<span class="na-pill">From tally</span>` : ""}</div>
+          <div class="small"><b class="num">${esc(ln.tally_id ? cft2(ln.quantity) + " CFT" : qty(ln.quantity, ln.unit))}</b> · ${esc(GRADES[ln.size_grade] || "Size not set")}${ln.dimensions ? " · " + esc(ln.dimensions) : ""}</div>
           ${canSeeRates() ? `<div class="price">Purchase: ${ln.rate != null ? `<b class="num">${inr(ln.rate)}</b> per ${esc(ln.unit)}${Number(ln.adjustment) ? ` ${Number(ln.adjustment) < 0 ? "−" : "+"} ${inr(Math.abs(Number(ln.adjustment)))} adj.` : ""} = <b class="num">${inr(ln.amount)}</b>` : `<span class="mut">no rate yet</span>`} ${can("rates") ? `<button class="btn sm" data-rate="${ln.id}" style="margin-left:6px">${ln.rate != null ? "Change rate" : "Set rate"}</button>` : ""}</div>` : ""}
-          <div class="row" style="margin-top:6px">${ln.line_status !== "done" ? `<button class="btn sm" data-done="${ln.id}">Mark done</button>` : ""}${ln.tally_id ? (canTally() ? `<a class="btn sm" href="#/tally/${a.id}/${ln.tally_id}">Open tally</a>` : "") : `<button class="btn sm" data-item="${ln.id}">Edit</button>`}</div></div>`;
+          <div class="row" style="margin-top:6px">${ln.tally_id ? (canTally() ? `<a class="btn sm" href="#/tally/${a.id}/${ln.tally_id}">Open tally</a>` : "") : `<button class="btn sm" data-item="${ln.id}">Edit</button>`}</div></div>`;
       }).join("") : `<p class="small mut">No wood items yet.</p>`}
-      <div class="row" style="margin-top:8px"><button class="btn sm ${a.reached_at ? "" : "pri"}" data-additem="${a.id}">+ Add wood item</button>${!canTally() || ["loaded","in_transit","delivered","cancelled"].includes(L.truck_stage) ? "" : `<a class="btn sm" href="#/tally/${a.id}/new" data-newtally="${a.id}">+ Piece tally</a>`}${a.reached_at && !a.loading_done_at && its.length ? `<button class="btn sm pri" data-ldone="${a.id}">Loading done here + weigh slip</button>` : ""}<button class="btn sm" data-alloc="${a.id}">Edit sawmill</button></div></div>`;
+      <div class="row" style="margin-top:8px"><button class="btn sm ${its.length ? "" : "pri"}" data-additem="${a.id}">+ Add wood item</button>${!canTally() || ["loaded","in_transit","delivered","completed","cancelled"].includes(L.truck_stage) ? "" : `<a class="btn sm" href="#/tally/${a.id}/new" data-newtally="${a.id}">+ Piece tally</a>`}${L.truck_stage === "under_loading" && !a.loading_done_at && its.length ? `<button class="btn sm pri" data-ldone="${a.id}">Loading done here + weigh slip</button>` : ""}<button class="btn sm" data-alloc="${a.id}">Edit sawmill</button></div></div>`;
   }).join("") : `<p class="mut small">No sawmills yet. Add each sawmill the truck loads from, then its wood items.</p>`;
   if (can("finance") && L.purchase_total != null) h += `<div class="tot big"><span>Purchase total</span><span class="num">${inr(L.purchase_total)}</span></div>`;
   h += `</div>`;
 
   // ---- step 3: staff PDF
   h += `<div class="card"><div class="sect"><h3><span class="stepno">3</span>Loading document</h3></div>
-    <p class="small mut" style="margin-top:0">Truck loading / dispatch details as a PDF: sawmills, wood, size, quantity and unit. No rates, amounts, tax or payment details.</p>
-    <button class="btn pri block" id="pdfBtn" ${lines.length ? "" : "disabled"}>Export Staff PDF</button>${lines.length ? "" : `<p class="small mut">Add the sawmills and wood items first.</p>`}</div>`;
+    ${lines.length ? docPreview(L, allocs, lines, files) : `<p class="small mut" style="margin-top:0">The truck's photo, sawmills and wood by size appear here once the wood items are added.</p>`}
+    <button class="btn pri block" id="pdfBtn" ${lines.length ? "" : "disabled"}>Export Staff PDF</button>
+    ${canSeeRates() && lines.length ? `<button class="btn block" id="ownerPdfBtn" style="margin-top:8px">Owner copy with rates (PDF)</button>` : ""}</div>`;
 
   // ---- step 4: weigh slips per sawmill
   h += `<div class="card"><div class="sect"><h3><span class="stepno">4</span>Weigh slips</h3><span class="small mut">one per sawmill</span></div>
@@ -772,7 +808,7 @@ async function renderLoad(id){
       ${Number(bill.sale_adjustment) ? r("Adjustment", `<span class="num">${inr(bill.sale_adjustment)}</span>`) : ""}${Number(bill.gst_amount) ? r("GST", `<span class="num">${inr(bill.gst_amount)}</span>`) : ""}
       ${r("Invoice total", `<b class="num">${inr(L.invoice_total)}</b>`)}${r("Due date", esc(dDay(L.due_date)))}
       ${r("Received", `<span class="num">${inr(L.received || 0)}</span>`)}${r("Balance", `<b class="num" style="color:${Number(L.invoice_total || 0) - Number(L.received || 0) > 0 ? "var(--red)" : "var(--green)"}">${inr(Number(L.invoice_total || 0) - Number(L.received || 0))}</b>`)}</dl>`;
-    else h += `<p class="mut small">${L.truck_stage === "delivered" ? "Delivered and ready to bill." : "Create the bill when the load is delivered."}</p>`;
+    else h += `<p class="mut small">${DONE_STAGES.includes(L.truck_stage) ? "Delivered and ready to bill." : "Create the bill when the load is delivered."}</p>`;
     h += `<div class="sect" style="margin-top:12px"><h3>Payments on this load</h3><button class="btn sm" id="addPay">+ Record payment</button></div>
       ${pays.length ? `<table class="t">${pays.map(p => `<tr><td>${esc(dDay(p.paid_on))}<div class="tiny mut">${esc(p.party_kind === "buyer" ? "From " + partyName(p.party_id) : p.party_kind === "mill" ? "To " + millName(p.sawmill_id) : "To " + partyName(p.party_id))} · ${esc(MODES[p.mode])}${p.reference ? " · " + esc(p.reference) : ""}</div></td><td class="r num">${p.party_kind === "buyer" ? "+" : "−"}${inr(p.amount)}</td><td class="r"><button class="btn sm" data-pay="${p.id}">Edit</button></td></tr>`).join("")}</table>` : `<p class="mut small">No payments recorded.</p>`}</div>`;
   }
@@ -784,66 +820,56 @@ async function renderLoad(id){
     <div class="row"><select class="in grow" id="fKind" aria-label="Photo type">${FILE_KINDS.map(k => `<option>${esc(k)}</option>`).join("")}</select><label class="btn" for="fPick" id="fPickBtn">+ Add photo</label></div>
     <input type="file" id="fPick" accept="image/*,application/pdf" hidden></div>`;
 
-  // ---- updates and history
-  h += `<div class="card"><div class="sect"><h3>Updates and history</h3></div>
-    <form id="noteForm" class="row" style="margin-bottom:14px;align-items:flex-start"><textarea class="in grow" id="noteText" placeholder="Post an update (e.g. truck reached the sawmill, loading started)" style="min-height:50px"></textarea>
+  // ---- updates and history: owner and accountant only, major changes only (owner, 30 Nov 2026). Staff can still send a short update.
+  if (seesHistory()) h += `<div class="card"><div class="sect"><h3>Updates and history</h3><span class="small mut">major changes</span></div>
+    <form id="noteForm" class="row" style="margin-bottom:14px;align-items:flex-start"><textarea class="in grow" id="noteText" placeholder="Post an update" style="min-height:50px"></textarea>
     <div style="display:grid;gap:6px"><button class="btn pri">Post</button>${can("finance") ? `<label class="tiny row" style="gap:4px"><input type="checkbox" id="noteAdmin"> Money only</label>` : ""}</div></form>
-    ${acts.length ? acts.map(a => tlItem(a, since, lines, allocs)).join("") : `<p class="mut small">No history yet.</p>`}</div>`;
+    ${acts.length ? acts.map(a => tlItem(a, since, lines, allocs)).join("") : `<p class="mut small">No major changes yet.</p>`}</div>`;
+  else h += `<div class="card"><div class="sect"><h3>Send an update to the office</h3></div>
+    <form id="noteForm" class="row" style="align-items:flex-start"><textarea class="in grow" id="noteText" placeholder="e.g. Crossed Nagpur" style="min-height:50px"></textarea><button class="btn pri">Send</button></form>
+    <p class="small mut" style="margin-bottom:0">The owner and accountant see it.</p></div>`;
   h += `<div class="row" style="margin-bottom:12px"><a class="btn wa grow" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(waText(L, lines))}">Share on WhatsApp</a>${isOwner() ? `<button class="btn red" id="delLoad">Delete load</button>` : ""}</div>`;
   $("app").innerHTML = h;
 
   // ---------- actions
   const reload = () => { loadLoads(true); renderLoad(id); };
   const chk = $("chk"); if (chk) chk.onclick = async () => { try { await q(sb.rpc("v2_mark_checked", {p_load_ids:[id]})); toast("Marked as checked."); reload(); } catch(e) { toast(errText(e), true); } };
-  const noteField = () => ({id:"change_reason", label:"Note (optional)", type:"text", placeholder:"e.g. Approved by Aditya", hint:"Saved with your name and the time the load was completed."});
+  const noteField = () => ({id:"change_reason", label:"Note (optional)", type:"text", placeholder:"e.g. All pieces received, approved", hint:"Saved with your name and the time."});
   const kataField = () => ({id:"net_weight_t", label:"Kata net weight (T), from the final weighbridge slip", type:"number", value:L.net_weight_t ?? "", min:0.001, hint: L.capacity_t ? "Truck capacity: " + Number(L.capacity_t) + " T" : ""});
   const stageRec = (target, v) => { const rr = {truck_stage: target, change_reason: (v.change_reason || "").trim() || null}; if (target === "loaded" && v.net_weight_t !== undefined && v.net_weight_t !== "") rr.net_weight_t = num(v.net_weight_t); return rr; };
-  const needsPhoto = t => photoRequired() && ["under_loading","loaded","in_transit","delivered"].includes(t) && !hasPhoto;
+  const needsPhoto = t => photoRequired() && ["loaded","in_transit","delivered","completed"].includes(t) && !hasPhoto;
+  const finishItems = async () => { for (const ln of lines.filter(x => x.line_status !== "done")) await q(sb.from("load_lines").update({line_status:"done", loaded_on: ln.loaded_on || today(), change_reason:null}).eq("id", ln.id)); };   // no item status on screen any more
   const blockPhoto = () => { toast("Driver photo with truck is mandatory.", true); const m = $("photoMust"); if (m) m.scrollIntoView({behavior:"smooth", block:"center"}); };
   const moveTo = async target => {
     if (needsPhoto(target)) return blockPhoto();
-    if (target === "under_loading" && !allocs.some(a => a.reached_at)) {   // Under loading starts only at a sawmill
-      if (!allocs.length) return toast("Add the sawmill the truck has reached first.", true);
-      const w = await sheet({title:"Which sawmill has the truck reached?", fields:[{id:"a", label:"Sawmill", type:"select", options:allocs.map(a => [a.id, a.sawmill_name])}], ok:"Next"});
-      if (!w) return; return markReached(allocs.find(a => a.id === Number(w.a)));
-    }
     if (target === "loaded" && slipRequired()) { const miss = allocs.filter(a => !files.some(f => f.kind === "Weigh slip" && f.allocation_id === a.id)); if (miss.length) return toast("Upload the weigh slip for: " + miss.map(a => a.sawmill_name).join(", "), true); }
-    const v = await sheet({title: "Move to " + STAGE[target], intro: `From <b>${esc(STAGE[L.truck_stage])}</b> to <b>${esc(STAGE[target])}</b>.`, fields: target === "loaded" ? [kataField()] : target === "delivered" ? [noteField()] : [], ok:"Move"});
+    const v = await sheet({title: target === "completed" ? "Complete " + L.load_no : "Move to " + STAGE[target], intro: target === "completed" ? "The last step: you approve the load as complete." : `From <b>${esc(STAGE[L.truck_stage])}</b> to <b>${esc(STAGE[target])}</b>.`, fields: target === "loaded" ? [kataField()] : target === "completed" ? [noteField()] : [], ok: target === "completed" ? "Complete" : "Move"});
     if (!v) return;
-    try { await q(sb.from("loads").update(stageRec(target, v)).eq("id", id)); toast("Stage updated."); reload(); }
+    try { if (target === "loaded") await finishItems(); await q(sb.from("loads").update(stageRec(target, v)).eq("id", id)); toast("Stage updated."); reload(); }
     catch(e) { toast(errText(e), true); }
   };
   const ns = $("nextStage"); if (ns) ns.onclick = () => moveTo(next[0]);
+  const nb = $("nextStep"); if (nb) nb.onclick = () => step.act();
   $("setStage").onclick = async () => {
-    const opts = [...stages, ...(can("plan") ? [["cancelled","Cancelled"]] : [])];
-    const v = await sheet({title:"Change stage", fields:[{id:"stage", label:"New stage", type:"select", value:L.truck_stage, options:opts}, noteField()], ok:"Change"});
+    const opts = [...stages.filter(([k]) => k !== "completed" || isOwner() || L.truck_stage === "completed"), ...(can("plan") ? [["cancelled","Cancelled"]] : [])];
+    const v = await sheet({title:"Change stage", fields:[{id:"stage", label:"New stage", type:"select", value:L.truck_stage, options:opts}], ok:"Change"});
     if (!v || v.stage === L.truck_stage) return;
+    if (v.stage === "completed") return moveTo("completed");
     if (needsPhoto(v.stage)) return blockPhoto();
-    if (v.stage === "under_loading" && !allocs.some(a => a.reached_at)) return moveTo("under_loading");
+    if (v.stage === "loaded" && slipRequired()) { const miss = allocs.filter(a => !slipOf(a)); if (miss.length) return toast("Upload the weigh slip for: " + miss.map(a => a.sawmill_name).join(", "), true); }
     if (v.stage === "loaded" && !L.net_weight_t) { const w = await sheet({title:"Kata net weight", intro:"Optional: leave empty if the slip is not here yet.", fields:[kataField()], ok:"Continue"}); if (!w) return; v.net_weight_t = w.net_weight_t; }
-    try { await q(sb.from("loads").update(stageRec(v.stage, v)).eq("id", id)); toast("Stage updated."); reload(); } catch(e) { toast(errText(e), true); }
+    try { if (["loaded","in_transit","delivered"].includes(v.stage)) await finishItems(); await q(sb.from("loads").update(stageRec(v.stage, v)).eq("id", id)); toast("Stage updated."); reload(); } catch(e) { toast(errText(e), true); }
   };
   // documents
   document.querySelectorAll("input[data-kind]").forEach(inp => inp.onchange = async () => {
     const f = inp.files[0]; if (!f) return;
     try { toast("Uploading…"); await uploadFile(id, f, inp.dataset.kind); toast(inp.dataset.kind + " saved."); reload(); } catch(e) { toast(errText(e), true); inp.value = ""; }
   });
-  // truck reached a sawmill: record it; the first arrival starts Under loading
-  const markReached = async a => {
-    const v = await sheet({title:"Truck reached " + a.sawmill_name, intro:"Loading starts here. The truck moves to <b>Under loading</b>.", fields:[reasonField(false, "Truck reached " + a.sawmill_name)], ok:"Yes, truck is here"});
-    if (!v) return;
-    try {
-      await q(sb.from("load_allocations").update({reached_at: new Date().toISOString(), change_reason: v.change_reason || "Truck reached " + a.sawmill_name}).eq("id", a.id));
-      if (["going_to_load"].includes(L.truck_stage)) await q(sb.from("loads").update({truck_stage:"under_loading", change_reason: v.change_reason || "Truck reached " + a.sawmill_name}).eq("id", id));
-      toast("Truck reached " + a.sawmill_name + "."); reload();
-    } catch(e) { toast(errText(e), true); }
-  };
-  document.querySelectorAll("[data-reached]").forEach(b => b.onclick = () => markReached(allocs.find(a => a.id === Number(b.dataset.reached))));
   // loading finished at a sawmill: weigh slip (+ optional net weight), all its items done
-  document.querySelectorAll("[data-ldone]").forEach(b => b.onclick = async () => {
-    const a = allocs.find(x => x.id === Number(b.dataset.ldone)), its = lines.filter(x => x.allocation_id === a.id);
+  const loadingDone = async a => {
+    const its = lines.filter(x => x.allocation_id === a.id);
     const hasSlip = files.some(f => f.kind === "Weigh slip" && f.allocation_id === a.id);
-    const v = await sheet({title:"Loading done · " + a.sawmill_name, intro:`${its.length} item(s) will be marked done with their current quantities. Edit any quantity first if it changed.`, fields:[
+    const v = await sheet({title:"Loading done · " + a.sawmill_name, intro:`${its.length} wood item(s) at this sawmill. Edit a quantity first if it changed.`, fields:[
       {id:"slip", label: hasSlip ? "Another weigh slip (optional)" : "Weigh slip photo" + (slipRequired() ? "" : " (optional)"), type:"file", required: slipRequired() && !hasSlip},
       {id:"slip_net_weight_t", label:"Net weight on this slip (T, optional)", type:"number", value:a.slip_net_weight_t ?? "", min:0.001},
       reasonField(false, "Loading done at " + a.sawmill_name)], ok:"Save"});
@@ -854,27 +880,17 @@ async function renderLoad(id){
       await q(sb.from("load_allocations").update({loading_done_at: new Date().toISOString(), slip_net_weight_t: num(v.slip_net_weight_t), change_reason: v.change_reason || "Loading done at " + a.sawmill_name}).eq("id", a.id));
       toast("Loading done at " + a.sawmill_name + "."); reload();
     } catch(e) { toast(errText(e), true); }
-  });
+  };
+  document.querySelectorAll("[data-ldone]").forEach(b => b.onclick = () => loadingDone(allocs.find(x => x.id === Number(b.dataset.ldone))));
   // sawmills and items
   $("addAlloc").onclick = () => photoGate ? blockPhoto() : allocForm(L, null, reload);
   document.querySelectorAll("[data-alloc]").forEach(b => { if (b.tagName === "BUTTON") b.onclick = () => allocForm(L, allocs.find(a => a.id === Number(b.dataset.alloc)), reload); });
   document.querySelectorAll("[data-additem]").forEach(b => b.onclick = () => itemForm(allocs.find(a => a.id === Number(b.dataset.additem)), null, reload));
   document.querySelectorAll("[data-item]").forEach(b => b.onclick = () => { const ln = lines.find(x => x.id === Number(b.dataset.item)); itemForm(allocs.find(a => a.id === ln.allocation_id), ln, reload); });
-  document.querySelectorAll("[data-done]").forEach(b => b.onclick = async () => {
-    const ln = lines.find(x => x.id === Number(b.dataset.done));
-    if (ln.tally_id) {
-      const w = await sheet({title:"Mark done · " + ln.sawmill_name, intro: esc(`${ln.wood_type} · ${GRADES[ln.size_grade] || ""} · ${cft2(ln.quantity)} CFT · ${pcsTxt(ln.pieces)} pcs (from the piece tally)`), fields:[reasonField(false, "Loading finished")], ok:"Mark done"});
-      if (!w) return;
-      try { await q(sb.from("load_lines").update({line_status:"done", loaded_on: today(), change_reason: w.change_reason || "Loading finished"}).eq("id", ln.id)); toast("Item done."); reload(); } catch(e) { toast(errText(e), true); }
-      return;
-    }
-    const v = await sheet({title:"Mark done · " + ln.sawmill_name, intro: esc(ln.wood_type + (ln.dimensions ? " " + ln.dimensions : "")), fields:[{id:"quantity", label:"Final quantity (" + ln.unit + ")", type:"number", value:ln.quantity ?? "", required:true, min:0}, {id:"pieces", label:"Pieces (optional)", type:"number", value:ln.pieces ?? "", min:0, step:"1"}, {id:"loaded_on", label:"Loaded on", type:"date", value:ln.loaded_on || today()}, reasonField(false, "Loading finished at this sawmill")], ok:"Mark done"});
-    if (!v) return;
-    try { await q(sb.from("load_lines").update({line_status:"done", quantity:num(v.quantity), pieces: v.pieces === "" ? null : Math.round(num(v.pieces)), loaded_on:v.loaded_on || null, change_reason:v.change_reason || "Loading finished"}).eq("id", ln.id)); toast("Item done."); reload(); } catch(e) { toast(errText(e), true); }
-  });
   document.querySelectorAll("[data-rate]").forEach(b => b.onclick = () => rateForm(L, lines.find(x => x.id === Number(b.dataset.rate)), reload));
   // PDF
-  $("pdfBtn").onclick = async () => { const b = $("pdfBtn"); b.disabled = true; b.textContent = "Preparing PDF…"; try { await exportStaffPdf(L, allocs, lines, files, tallies); toast("PDF ready."); } catch(e) { toast(errText(e), true); } b.disabled = false; b.textContent = "Export Staff PDF"; };
+  const pdfGo = (btnId, owner) => { const b = $(btnId); if (!b) return; const t = b.textContent; b.onclick = async () => { b.disabled = true; b.textContent = "Preparing PDF…"; try { await exportStaffPdf(L, allocs, lines, files, {owner}); toast("PDF ready."); } catch(e) { toast(errText(e), true); } b.disabled = false; b.textContent = t; }; };
+  pdfGo("pdfBtn", false); pdfGo("ownerPdfBtn", true);
   // weigh slips: each upload goes to its own sawmill
   document.querySelectorAll("input[data-alloc]").forEach(inp => inp.onchange = async () => {
     const list = [...inp.files]; if (!list.length) return;
@@ -901,7 +917,7 @@ async function renderLoad(id){
   });
   $("noteForm").onsubmit = async e => {
     e.preventDefault(); const t = $("noteText").value.trim(); if (!t) return;
-    try { await q(sb.rpc("v2_post_note", {p_load: id, p_message: t, p_admin_only: !!($("noteAdmin") && $("noteAdmin").checked)})); toast("Update posted."); reload(); } catch(er) { toast(errText(er), true); }
+    try { await q(sb.rpc("v2_post_note", {p_load: id, p_message: t, p_admin_only: !!($("noteAdmin") && $("noteAdmin").checked)})); toast(seesHistory() ? "Update posted." : "Update sent to the office."); reload(); } catch(er) { toast(errText(er), true); }
   };
   const dl = $("delLoad");
   if (dl) dl.onclick = async () => {
@@ -911,7 +927,7 @@ async function renderLoad(id){
 }
 
 /* One history entry: exact time, who, the load's stage then, what changed, and why. */
-function describe(a, lines){
+function describe(a, lines, allocs){
   const ch = a.changes || {};
   const fmt = (k, v) => {
     if (v === null || v === undefined || v === "") return "—";
@@ -929,6 +945,11 @@ function describe(a, lines){
   const ent = ENTITY[a.entity] || a.entity;
   const lineLabel = () => { const ln = (lines || []).find(x => String(x.id) === String(a.entity_id)); return ln ? " (" + ln.sawmill_name + " · " + ln.wood_type + ")" : ""; };
   if (a.action === "note") return `<b>${esc(person(a.actor))}:</b> ${esc(a.reason)}`;
+  if (a.entity === "load_allocations") {
+    const mill = ch.sawmill_id !== undefined && !Array.isArray(ch.sawmill_id) ? millName(ch.sawmill_id) : ((allocs || []).find(x => String(x.id) === String(a.entity_id)) || {}).sawmill_name || "a sawmill";
+    if (a.action === "insert") return `Truck at sawmill: <b>${esc(mill)}</b>${ch.owner_name ? " · " + esc(ch.owner_name) : ""}`;
+    if (a.action === "update" && ch.loading_done_at && ch.loading_done_at[1]) return `Loading done at <b>${esc(mill)}</b>${ch.slip_net_weight_t && ch.slip_net_weight_t[1] ? " · slip " + esc(Number(ch.slip_net_weight_t[1])) + " T" : ""}`;
+  }
   if (a.action === "stage") return `Stage: <b>${esc(fmt("truck_stage", ch.truck_stage?.[0]))} → ${esc(fmt("truck_stage", ch.truck_stage?.[1]))}</b>` + Object.entries(ch).filter(([k]) => k !== "truck_stage").map(([k, v]) => `<br>${esc(FIELD[k] || k)}: ${esc(fmt(k, v[0]))} → <b>${esc(fmt(k, v[1]))}</b>`).join("");
   if (a.entity === "load_tallies") {
     const tt = c => { const t = tallyTotals(c); return `${cft2(t.cft)} CFT · ${pcsTxt(t.pcs)} pcs`; };
@@ -946,16 +967,18 @@ function describe(a, lines){
   const bits = keyBits.filter(k => ch[k] !== undefined && !(k === "adjustment" && !Number(ch[k]))).map(k => k === "unit" ? "" : (k === "quantity" ? fmt(k, ch[k]) + " " + (ch.unit || "") : fmt(k, ch[k]))).filter(Boolean).join(" · ");
   return `${a.action === "insert" ? (a.entity === "load_files" ? "Uploaded" : "Added") : "Removed"} ${esc(ent.toLowerCase())}${a.entity === "line_prices" ? esc(lineLabel()) : ""}${bits ? ": <b>" + esc(bits) + "</b>" : ""}`;
 }
+/* The only written note is the owner's, when he completes a load (no "reason" boxes since 30 Nov 2026). */
+const noteLine = a => a.action === "stage" && a.reason && a.changes && a.changes.truck_stage && a.changes.truck_stage[1] === "completed" ? `<div class="why">Note: ${esc(a.reason)}</div>` : "";
 function tlItem(a, since, lines, allocs){
   const isNew = since && a.at > since && a.actor !== S.user.id;
   return `<div class="tl ${isNew ? "new" : ""} ${a.action === "note" ? "note" : ""} ${a.visibility !== "all" ? "adm" : ""}"><div class="when">${avatar(a.actor)}<b>${esc(dExact(a.at))}</b> · ${esc(person(a.actor))} · ${stagePill(a.truck_stage)}</div>
-    <div class="what">${describe(a, lines)}</div>${a.reason && a.action !== "note" ? `<div class="why">Reason: ${esc(a.reason)}</div>` : ""}</div>`;
+    <div class="what">${describe(a, lines, allocs)}</div>${noteLine(a)}</div>`;
 }
 function feedItem(a, compact){
   const L = S.loads.find(x => x.id === a.load_id);
   return `<a class="tl ${a.action === "note" ? "note" : ""} ${a.visibility !== "all" ? "adm" : ""}" href="#/load/${a.load_id}" style="display:block;text-decoration:none;color:inherit">
     <div class="when">${avatar(a.actor)}<b>${esc(L ? L.load_no + (L.vehicle_no ? " · " + L.vehicle_no : "") : "Load #" + a.load_id)}</b> · ${esc(dExact(a.at))} · ${esc(person(a.actor))}</div>
-    <div class="what">${describe(a, [])}</div>${a.reason && a.action !== "note" ? `<div class="why">Reason: ${esc(a.reason)}</div>` : ""}</a>`;
+    <div class="what">${describe(a, [])}</div>${noteLine(a)}</a>`;
 }
 
 /* ---------- sawmill allocation (one per sawmill on a truck trip) ---------- */
@@ -988,18 +1011,14 @@ async function allocForm(L, a, done){
 }
 /* ---------- wood item inside a sawmill allocation ---------- */
 async function itemForm(a, ln, done){
-  const auto = Number(S.settings.size_auto || 0) === 1;
+  /* Owner, 30 Nov 2026: wood type, size with a free note (e.g. firewood: round or split), quantity and unit. Pieces are a unit. */
+  const units = UNITS.includes(ln?.unit) || !ln ? UNITS : [...UNITS, ln.unit];
   const v = await sheet({title: (ln ? "Edit wood item · " : "Add wood item · ") + a.sawmill_name, fields: [
     {id:"wood_type", label:"Wood type", type:"text", list:S.woods, value:ln?.wood_type ?? "", required:true, placeholder:"Search: Country Wood, Acacia, Teak…", hint: can("plan") ? "A new name is added to the list for everyone." : "Pick from the list. The owner can add new wood types."},
-    {id:"size_grade", label:"Size", type:"select", options:[["", auto ? "From length" : "— choose —"], ...Object.entries(GRADES)], value:ln?.size_grade ?? ""},
+    {id:"size_grade", label:"Size", type:"select", options:[["", "— choose —"], ...Object.entries(GRADES)], value:ln?.size_grade ?? ""},
+    {id:"dimensions", label:"Other size or shape (optional)", type:"text", value:ln?.dimensions ?? "", placeholder:"e.g. Firewood: round pieces"},
     {id:"quantity", label:"Quantity", type:"number", value:ln?.quantity ?? "", min:0, required:true},
-    {id:"unit", label:"Unit", type:"select", options:UNITS.map(u => [u, u]), value:ln?.unit ?? "CFT"},
-    {id:"pieces", label:"Number of pieces (optional)", type:"number", value:ln?.pieces ?? "", min:0, step:"1", hint:"For Pieces, or alongside CFT/SFT when counted."},
-    {id:"dimensions", label:"Dimensions (optional)", type:"text", value:ln?.dimensions ?? "", placeholder:'e.g. 3" x 3" x 6\''},
-    {id:"length_ft", label:"Length in ft (optional)", type:"number", value:ln?.length_ft ?? "", min:0},
-    {id:"line_status", label:"Status", type:"select", options:Object.entries(LINE_ST), value:ln?.line_status ?? "loading"},
-    {id:"notes", label:"Notes", type:"text", value:ln?.notes ?? ""},
-    reasonField(!!ln, ln ? "" : "Wood item added")
+    {id:"unit", label:"Unit", type:"select", options:units.map(u => [u, u]), value:ln?.unit ?? "CFT"}
   ], ok: ln ? "Save" : "Add item", danger: ln ? "Remove item" : null});
   if (!v) return;
   try {
@@ -1009,13 +1028,13 @@ async function itemForm(a, ln, done){
       if (!can("plan")) return toast("Choose a wood type from the list. The owner can add new ones.", true);
       await q(sb.from("wood_types").insert({name: wood})); S.woods.push(wood);
     }
-    if (!v.size_grade && !auto) return toast("Choose the size: Small, Medium or Large.", true);
-    const len = num(v.length_ft);
-    const rec = {allocation_id:a.id, wood_type: known || wood, unit:v.unit, quantity:num(v.quantity), pieces: v.pieces === "" ? null : Math.round(num(v.pieces)), dimensions:v.dimensions || null,
-      length_ft:len, size_grade:v.size_grade || (auto ? gradeFor(len) : null), line_status:v.line_status, notes:v.notes || null, change_reason:v.change_reason || null};
-    if (rec.line_status === "done" && !ln?.loaded_on) rec.loaded_on = today();
+    if (!v.size_grade && !v.dimensions.trim()) return toast("Choose the size (Small, Medium or Large), or describe it in Other size or shape.", true);
+    const rec = {wood_type: known || wood, size_grade: v.size_grade || null, dimensions: v.dimensions.trim() || null, quantity: num(v.quantity), unit: v.unit, change_reason: null};
     if (ln) await q(sb.from("load_lines").update(rec).eq("id", ln.id));
-    else await q(sb.from("load_lines").insert(rec));
+    else {
+      const st = (S.loads.find(l => l.id === a.load_id) || {}).truck_stage;
+      await q(sb.from("load_lines").insert({...rec, allocation_id: a.id, line_status: OWNER_STAGES.includes(st) ? "planned" : "loading"}));
+    }
     toast(ln ? "Saved." : "Item added."); done();
   } catch(e) { toast(errText(e), true); }
 }
@@ -1109,13 +1128,13 @@ async function payForm(ctx, p, done){
 /* ---------- photos ---------- */
 async function showFileLinks(files){
   if (CFG.fileUrl) {   // demo page only: photos live in the browser
-    for (const f of files) { const url = await CFG.fileUrl(f.storage_path); const a = $("fl-" + f.id), i = $("fi-" + f.id); if (a) a.href = url; if (i) i.src = url; }
+    for (const f of files) { const url = await CFG.fileUrl(f.storage_path); const a = $("fl-" + f.id), i = $("fi-" + f.id), pv = $("pv-" + f.id); if (a) a.href = url; if (i) i.src = url; if (pv) pv.src = url; }
     return;
   }
   try {
     const { data, error } = await sb.storage.from(BUCKET).createSignedUrls(files.map(f => f.storage_path), 3600);
     if (error) throw error;
-    for (const f of files) { const hit = data.find(d => d.path === f.storage_path); if (!hit || !hit.signedUrl) continue; const a = $("fl-" + f.id), i = $("fi-" + f.id); if (a) a.href = hit.signedUrl; if (i) i.src = hit.signedUrl; }
+    for (const f of files) { const hit = data.find(d => d.path === f.storage_path); if (!hit || !hit.signedUrl) continue; const a = $("fl-" + f.id), i = $("fi-" + f.id), pv = $("pv-" + f.id); if (a) a.href = hit.signedUrl; if (i) i.src = hit.signedUrl; if (pv) pv.src = hit.signedUrl; }
   } catch(e) {}
 }
 async function shrink(file){
@@ -1170,7 +1189,7 @@ async function renderTally(allocId, tallyId){
   if (here() !== h0) return;
   if (!A || !L || (tallyId && !T)) { $("app").innerHTML = `<div class="empty">This tally is not available to you, or it was removed.</div>`; return; }
   chrome("Piece tally · " + A.sawmill_name, {back:true, nav:"loads", sub: L.load_no + (L.vehicle_no ? " · " + L.vehicle_no : "")});
-  const locked = ["loaded","in_transit","delivered","cancelled"].includes(L.truck_stage);
+  const locked = ["loaded","in_transit","delivered","completed","cancelled"].includes(L.truck_stage);
   const dk = "at3_tally_" + allocId + "_" + (tallyId || "new");
   const draft = locked ? null : lsGet(dk);
   let counts = JSON.parse(JSON.stringify((draft && draft.counts) || (T && T.counts) || {}));
@@ -1278,7 +1297,49 @@ async function renderTally(allocId, tallyId){
    rate, amount, tax, freight, expense or payment can never reach it.
    Columns: Sl. No. | Saw Mill Name | Name of Product | Size | Quantity | Unit
    ===================================================================== */
-async function exportStaffPdf(L, allocs, lines, files, tallies){
+/* The loading document (owner, 30 Nov 2026): one complete load, sawmill by sawmill, each sawmill's wood in Small → Medium → Large order,
+   with the photo of the driver beside the truck at the top. The staff copy has no money and no piece counts.
+   The owner copy (rates permission) adds the rate and amount he entered. Used by the on-screen preview and the PDF. */
+const SIZE_ORDER = {small:0, medium:1, large:2};
+function loadDoc(L, allocs, lines, owner){
+  const rows = []; let sl = 0;
+  allocs.forEach(a => {
+    const its = lines.filter(x => x.allocation_id === a.id).sort((x, y) => (SIZE_ORDER[x.size_grade] ?? 3) - (SIZE_ORDER[y.size_grade] ?? 3) || x.id - y.id);
+    its.forEach((x, i) => rows.push({sl: ++sl, mill: a.sawmill_name, millOwner: a.owner_name, first: i === 0, span: its.length,
+      product: [x.wood_type, x.dimensions].filter(Boolean).join(" – "), size: GRADES[x.size_grade] || "-",
+      qty: x.tally_id ? cft2(x.quantity) : (x.quantity == null ? "-" : Number(x.quantity).toLocaleString("en-IN", {maximumFractionDigits:3})), unit: x.unit,
+      rate: owner && x.rate != null ? Number(x.rate) : null, amount: owner && x.amount != null ? Number(x.amount) : null}));
+  });
+  const byUnit = {}; lines.forEach(x => { if (x.quantity != null) byUnit[x.unit] = (byUnit[x.unit] || 0) + Number(x.quantity); });
+  const qtyByUnit = Object.keys(byUnit).sort().map(u => Number(byUnit[u]).toLocaleString("en-IN", {maximumFractionDigits:2}) + " " + u).join(" + ") || "-";
+  const photo = files => [...files].reverse().find(f => f.kind === "Driver with truck" && /^image\//.test(f.mime_type || "image/"));
+  return {rows, qtyByUnit, photo};
+}
+function docPreview(L, allocs, lines, files){
+  const d = loadDoc(L, allocs, lines, false), ph = d.photo(files);
+  const head = [["Load", L.load_no], ["Date", dDay(L.load_date)], ["Truck", L.vehicle_no || "-"], ["Capacity", L.capacity_t ? Number(L.capacity_t) + " T" : "-"], ["Driver", L.driver_name || "-"], ["Destination", [L.destination, L.destination_state].filter(Boolean).join(", ") || "-"]];
+  return `<div class="docpv" id="docPreview" aria-label="Preview of the loading document">
+    <div class="pt">TRUCK LOADING / DISPATCH DETAILS</div><div class="ps">Operational document – not a tax invoice</div>
+    <div class="ph">${ph ? `<img id="pv-${ph.id}" alt="Driver with truck">` : `<div class="nophoto">Driver photo<br>Not Provided</div>`}<dl>${head.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl></div>
+    <div class="tw"><table><colgroup><col style="width:7%"><col style="width:23%"><col style="width:24%"><col style="width:18%"><col style="width:13%"><col style="width:15%"></colgroup><thead><tr><th>Sl.</th><th>Saw Mill Name</th><th>Name of Product</th><th>Size</th><th class="r">Qty</th><th>Unit</th></tr></thead><tbody>
+    ${d.rows.map(r => `<tr><td>${r.sl}</td>${r.first ? `<td rowspan="${r.span}"><b>${esc(r.mill)}</b>${r.millOwner ? `<div class="o">Owner: ${esc(r.millOwner)}</div>` : ""}</td>` : ""}<td>${esc(r.product)}</td><td>${esc(r.size)}</td><td class="r">${esc(r.qty)}</td><td>${esc(r.unit)}</td></tr>`).join("")}
+    </tbody></table></div><div class="pf"><b>Quantity by unit:</b> ${esc(d.qtyByUnit)}</div></div>`;
+}
+/* The driver's photo, made small enough for the PDF. */
+async function photoData(path){
+  const url = CFG.fileUrl ? await CFG.fileUrl(path) : await signedUrl(path);
+  const blob = await (await fetch(url)).blob();
+  const src = URL.createObjectURL(blob);
+  try {
+    const im = await new Promise((ok, bad) => { const x = new Image(); x.onload = () => ok(x); x.onerror = () => bad(new Error("photo")); x.src = src; });
+    const k = Math.min(1, 900 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
+    c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+    return {data: c.toDataURL("image/jpeg", 0.82), w: c.width, h: c.height};
+  } finally { URL.revokeObjectURL(src); }
+}
+async function exportStaffPdf(L, allocs, lines, files, {owner = false} = {}){
+  owner = owner && canSeeRates();   // the money copy only for people who may see rates
   await loadJs(JSPDF_URL, () => window.jspdf && window.jspdf.jsPDF);
   await loadJs(AUTOTABLE_URL, () => window.jspdf && window.jspdf.jsPDF && window.jspdf.jsPDF.API && window.jspdf.jsPDF.API.autoTable);
   const { jsPDF } = window.jspdf;
@@ -1287,64 +1348,67 @@ async function exportStaffPdf(L, allocs, lines, files, tallies){
   const plain = t => String(t ?? "").replace(/[–—]/g, "-").replace(/×/g, "x").replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/[^\x20-\x7E\n]/g, "");
   const dd = d => d ? new Date(String(d).length === 10 ? d + "T00:00:00+05:30" : d).toLocaleDateString("en-GB", {timeZone:"Asia/Kolkata"}).replace(/\//g, "-") : "-";
   const nf = v => v === null || v === undefined || v === "" ? "-" : Number(v).toLocaleString("en-IN", {maximumFractionDigits:3});
+  const rs = v => v == null ? "" : "Rs. " + Number(v).toLocaleString("en-IN", {maximumFractionDigits:2});
+  const d = loadDoc(L, allocs, lines, owner);
   const loadedOn = lines.map(x => x.loaded_on).filter(Boolean).sort().pop();
-  const cap = [L.capacity_t ? nf(L.capacity_t) + " T" : "", L.capacity_cft ? nf(L.capacity_cft) + " CFT" : ""].filter(Boolean).join(" / ") || "-";
   const grid = {theme:"grid", styles:{font:"helvetica", fontSize:9, cellPadding:1.8, lineColor:[60, 60, 60], lineWidth:0.2, textColor:[20, 20, 20]}, margin:{left:M, right:M}};
 
   doc.setFont("helvetica", "bold"); doc.setFontSize(15);
-  doc.text("TRUCK LOADING / DISPATCH DETAILS", 105, 15, {align:"center"});
+  doc.text(owner ? "TRUCK LOADING DETAILS - OWNER COPY" : "TRUCK LOADING / DISPATCH DETAILS", 105, 15, {align:"center"});
   doc.setFont("helvetica", "normal"); doc.setFontSize(8.5);
-  doc.text("Operational document - not a tax invoice", 105, 20, {align:"center"});
+  doc.text(owner ? "With purchase rates - for the owner and accountant only, not for staff or the driver" : "Operational document - not a tax invoice", 105, 20, {align:"center"});
 
-  // Header details (two columns of label / value)
-  const left = [["Load reference", L.load_no], ["Document date", dd(today())], ["Loading date", dd(loadedOn || L.load_date)], ["Destination", [L.destination, L.destination_state].filter(Boolean).join(", ") || "-"]];
-  const right = [["Truck number", L.vehicle_no || "-"], ["Truck capacity", cap], ["Driver name", L.driver_name || "-"], ["Kata net weight", L.net_weight_t ? nf(L.net_weight_t) + " T" : "-"]];
-  doc.autoTable({...grid, startY:24, body:left.map((x, i) => [x[0], plain(x[1]), right[i][0], plain(right[i][1])]),
-    columnStyles:{0:{fontStyle:"bold", cellWidth:32, fillColor:[244, 241, 236]}, 1:{cellWidth:W / 2 - 32}, 2:{fontStyle:"bold", cellWidth:32, fillColor:[244, 241, 236]}, 3:{cellWidth:W / 2 - 32}}});
+  // Photo of the driver beside the truck, then the header details beside it
+  let pic = null; const ph = d.photo(files);
+  if (ph) { try { pic = await photoData(ph.storage_path); } catch(e) { pic = null; } }
+  let left = M, top = 24, picBottom = top;
+  if (pic) {
+    const maxW = 62, maxH = 46, k = Math.min(maxW / pic.w, maxH / pic.h), w = pic.w * k, h = pic.h * k;
+    doc.addImage(pic.data, "JPEG", M, top, w, h); doc.setDrawColor(60); doc.setLineWidth(0.2); doc.rect(M, top, w, h);
+    doc.setFontSize(7); doc.setTextColor(90); doc.text("Driver with truck", M, top + h + 3.2); doc.setTextColor(20);
+    left = M + w + 4; picBottom = top + h + 4;
+  }
+  const head = [["Load reference", L.load_no], ["Document date", dd(today())], ["Loading date", dd(loadedOn || L.load_date)], ["Truck number", L.vehicle_no || "-"],
+    ["Truck capacity", L.capacity_t ? nf(L.capacity_t) + " T" : "-"], ["Driver name", L.driver_name || "-"], ["Kata net weight", L.net_weight_t ? nf(L.net_weight_t) + " T" : "-"],
+    ["Destination", [L.destination, L.destination_state].filter(Boolean).join(", ") || "-"]];
+  if (!pic) head.push(["Driver photo", ph ? "On record (could not be added)" : "Not Provided"]);
+  const hw = 210 - M - left;
+  doc.autoTable({...grid, startY:top, margin:{left, right:M}, body:head.map(([k, v]) => [k, plain(v)]),
+    columnStyles:{0:{fontStyle:"bold", cellWidth:32, fillColor:[244, 241, 236]}, 1:{cellWidth:hw - 32}}});
+  const y1 = Math.max(doc.lastAutoTable.finalY, picBottom) + 3;
   // Dispatch from / consignee
   const buyer = S.parties.find(p => p.id === L.party_id);
   const mills = allocs.map(a => a.sawmill_name + (a.sawmill_place ? " (" + a.sawmill_place + ")" : "")).join(", ");
-  doc.autoTable({...grid, startY:doc.lastAutoTable.finalY + 3, head:[["Dispatch From (Consignor)", "Consignee / Party"]],
+  doc.autoTable({...grid, startY:y1, head:[["Dispatch From (Consignor)", "Consignee / Party"]],
     headStyles:{fillColor:[27, 67, 50], textColor:255, fontStyle:"bold"},
     body:[[plain("ADITYA TRADERS\nLoaded at: " + (mills || "-")), plain(buyer ? [buyer.name, [buyer.city, buyer.state].filter(Boolean).join(", ")].filter(Boolean).join("\n") : (L.party_name || "-"))]],
     columnStyles:{0:{cellWidth:W / 2}, 1:{cellWidth:W / 2}}});
 
-  // Item table — Sl. No. first, Saw Mill Name second. Same sawmill may repeat on several rows.
-  const rows = [];
-  allocs.forEach(a => lines.filter(x => x.allocation_id === a.id).forEach(x => {
-    const product = [x.wood_type, x.dimensions, x.length_ft ? nf(x.length_ft) + " ft long" : "", x.pieces ? nf(x.pieces) + " pcs" : ""].filter(Boolean).join(" - ");
-    rows.push([String(rows.length + 1), plain(a.sawmill_name + (a.owner_name ? "\nOwner: " + a.owner_name : "")), plain(product), GRADES[x.size_grade] || "-", x.tally_id ? cft2(x.quantity) : nf(x.quantity), x.unit]);
-  }));
+  // Item table: Sl. No. first, Saw Mill Name second; each sawmill once, its wood Small → Medium → Large.
+  const body = d.rows.map(r => {
+    const row = [String(r.sl)];
+    if (r.first) row.push({content: plain(r.mill + (r.millOwner ? "\nOwner: " + r.millOwner : "")), rowSpan: r.span, styles:{fontStyle:"bold", valign:"middle"}});
+    row.push(plain(r.product), r.size, r.qty, r.unit);
+    if (owner) row.push(r.rate == null ? "" : rs(r.rate), r.amount == null ? "" : rs(r.amount));
+    return row;
+  });
+  const cols = owner
+    ? {0:{cellWidth:10, halign:"center"}, 1:{cellWidth:36}, 2:{cellWidth:44}, 3:{cellWidth:17, halign:"center"}, 4:{cellWidth:20, halign:"right"}, 5:{cellWidth:14, halign:"center"}, 6:{cellWidth:21, halign:"right"}, 7:{cellWidth:24, halign:"right"}}
+    : {0:{cellWidth:16, halign:"center"}, 1:{cellWidth:46}, 2:{cellWidth:68}, 3:{cellWidth:20, halign:"center"}, 4:{cellWidth:22, halign:"right"}, 5:{cellWidth:14, halign:"center"}};
   doc.autoTable({...grid, startY:doc.lastAutoTable.finalY + 3, showHead:"everyPage",
-    head:[["Sl. No.", "Saw Mill Name", "Name of Product / Wood Details", "Size", "Quantity", "Unit"]],
+    head:[["Sl. No.", "Saw Mill Name", "Name of Product / Wood Details", "Size", "Quantity", "Unit", ...(owner ? ["Rate", "Amount"] : [])]],
     headStyles:{fillColor:[27, 67, 50], textColor:255, fontStyle:"bold", halign:"center"},
-    body:rows,
-    columnStyles:{0:{cellWidth:17, halign:"center"}, 1:{cellWidth:45}, 2:{cellWidth:65}, 3:{cellWidth:19, halign:"center"}, 4:{cellWidth:22, halign:"right"}, 5:{cellWidth:18, halign:"center"}}});
-
-  // Piece tally summary (operational numbers only): CFT and pieces by size and thickness
-  if ((tallies || []).length) {
-    const trow = [];
-    tallies.forEach(t => {
-      const a = allocs.find(x => x.id === t.allocation_id) || {}, tt = tallyTotals(t.counts);
-      const cell = (o, k) => o.th[k] ? nf(Math.round(o.th[k].cft * 100) / 100) + " CFT\n" + nf(o.th[k].pcs) + " pcs" : "-";
-      Object.keys(tt.th).sort((x, y) => x - y).forEach(k => trow.push([plain(a.sawmill_name || ""), plain(t.wood_type), k + '"', cell(tt.size.small, k), cell(tt.size.medium, k), cell(tt.size.large, k), nf(Math.round(tt.th[k].cft * 100) / 100) + " CFT\n" + nf(tt.th[k].pcs) + " pcs"]));
-      trow.push([{content: plain((a.sawmill_name || "") + " - " + t.wood_type + ", all thicknesses"), colSpan:3, styles:{fontStyle:"bold"}}, ...["small", "medium", "large"].map(g => tt.size[g].pcs ? nf(Math.round(tt.size[g].cft * 100) / 100) + " CFT\n" + nf(tt.size[g].pcs) + " pcs" : "-"), {content: nf(Math.round(tt.cft * 100) / 100) + " CFT\n" + nf(tt.pcs) + " pcs", styles:{fontStyle:"bold"}}]);
-    });
-    doc.autoTable({...grid, startY:doc.lastAutoTable.finalY + 3, showHead:"everyPage",
-      head:[[{content: plain("Piece tally - Small " + sizeBand("small") + ", Medium " + sizeBand("medium") + ", Large " + sizeBand("large")), colSpan:7, styles:{halign:"left"}}],
-            ["Saw Mill Name", "Wood", "Thick", "Small", "Medium", "Large", "All sizes"]],
-      headStyles:{fillColor:[27, 67, 50], textColor:255, fontStyle:"bold", halign:"center"},
-      body:trow,
-      columnStyles:{0:{cellWidth:38}, 1:{cellWidth:24}, 2:{cellWidth:14, halign:"center"}, 3:{cellWidth:27, halign:"right"}, 4:{cellWidth:27, halign:"right"}, 5:{cellWidth:27, halign:"right"}, 6:{cellWidth:29, halign:"right"}}});
+    body, columnStyles:cols});
+  if (owner) {
+    const tot = d.rows.reduce((a, r) => a + (r.amount || 0), 0), missing = d.rows.filter(r => r.rate == null).length;
+    doc.autoTable({...grid, startY:doc.lastAutoTable.finalY, body:[[{content:"Purchase amount" + (missing ? ` (${missing} item${missing > 1 ? "s" : ""} without a rate)` : ""), styles:{fontStyle:"bold"}}, {content:rs(tot), styles:{fontStyle:"bold", halign:"right"}}]],
+      columnStyles:{0:{cellWidth:W - 24}, 1:{cellWidth:24}}});
   }
-  // Operational summary: quantity per unit (units are never added together), weigh slips, remarks
-  const byUnit = {}; lines.forEach(x => { if (x.quantity != null) byUnit[x.unit] = (byUnit[x.unit] || 0) + Number(x.quantity); });
+
+  // Quantity per unit (units are never added together), weigh slips, remarks
   const slips = allocs.map(a => { const n = files.filter(f => f.kind === "Weigh slip" && f.allocation_id === a.id).length; return a.sawmill_name + ": " + (n ? n + " uploaded" : "not uploaded") + (a.slip_net_weight_t ? " (net " + nf(a.slip_net_weight_t) + " T)" : ""); }).join("; ");
   doc.autoTable({...grid, startY:doc.lastAutoTable.finalY + 3,
-    body:[["Quantity by unit", plain(Object.keys(byUnit).sort().map(u => nf(byUnit[u]) + " " + u).join(" + ") || "-")],
-          ["Weigh slips", plain(slips || "-")],
-          ["Driver photo", files.some(f => f.kind === "Driver with truck") ? "On record" : "Not Provided"],
-          ["Remarks", plain(L.notes || "-")]],
+    body:[["Quantity by unit", plain(d.qtyByUnit)], ["Weigh slips", plain(slips || "-")], ["Remarks", plain(L.notes || "-")]],
     columnStyles:{0:{fontStyle:"bold", cellWidth:36, fillColor:[244, 241, 236]}, 1:{cellWidth:W - 36}}});
 
   // Footer: prepared by and signatures
@@ -1354,8 +1418,8 @@ async function exportStaffPdf(L, allocs, lines, files, tallies){
     bodyStyles:{minCellHeight:24}, columnStyles:{0:{cellWidth:W / 3}, 1:{cellWidth:W / 3}, 2:{cellWidth:W / 3}}});
 
   const n = doc.getNumberOfPages();
-  for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFontSize(7.5); doc.setTextColor(110); doc.text(plain(`Aditya Traders - ${L.load_no} - page ${i} of ${n}`), 105, 290, {align:"center"}); }
-  doc.save(`${L.load_no}_loading_details.pdf`);
+  for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFontSize(7.5); doc.setTextColor(110); doc.text(plain(`Aditya Traders - ${L.load_no}${owner ? " - owner copy" : ""} - page ${i} of ${n}`), 105, 290, {align:"center"}); }
+  doc.save(`${L.load_no}_${owner ? "owner_copy" : "loading_details"}.pdf`);
 }
 /* WhatsApp message asking the driver for his live location (idea from the Grok build). */
 function locText(L){
@@ -1366,7 +1430,7 @@ function waText(L, lines){
   if (L.vehicle_no) out.push(`Truck: ${L.vehicle_no}${L.capacity_t ? " (" + Number(L.capacity_t) + " T)" : ""}`);
   if (L.driver_name || L.driver_phone) out.push(`Driver: ${[L.driver_name, L.driver_phone].filter(Boolean).join(", ")}`);
   if (L.party_name) out.push(`Buyer: ${L.party_name}${L.destination ? ", " + L.destination : ""}`);
-  (lines || []).forEach(ln => out.push(`• ${ln.sawmill_name}: ${ln.wood_type}${ln.size_grade ? " " + GRADES[ln.size_grade] : ""} ${qty(ln.quantity, ln.unit)}${ln.pieces ? " (" + ln.pieces + " pcs)" : ""} (${LINE_ST[ln.line_status]})`));
+  (lines || []).forEach(ln => out.push(`• ${ln.sawmill_name}: ${ln.wood_type}${ln.size_grade ? " " + GRADES[ln.size_grade] : ""}${ln.dimensions ? " (" + ln.dimensions + ")" : ""} ${qty(ln.quantity, ln.unit)}`));
   if (L.net_weight_t) out.push(`Kata net weight: ${Number(L.net_weight_t)} T`);
   if (L.eway_bill_no) out.push(`E-way bill: ${L.eway_bill_no}`);
   out.push(`Updated: ${dExact(L.last_at || L.created_at)}`);
@@ -1410,7 +1474,7 @@ async function renderLoadForm(id, register){
        <label class="f"><span>State</span><input class="in" name="destination_state" list="states" value="${esc(L.destination_state || "")}"><datalist id="states"><option value="Rajasthan"><option value="Haryana"><option value="Punjab"><option value="Uttar Pradesh"><option value="Delhi"><option value="Gujarat"><option value="Odisha"></datalist></label></div>
      <label class="f"><span>E-way bill no</span><input class="in" name="eway_bill_no" inputmode="numeric" value="${esc(L.eway_bill_no || "")}"></label>
      <label class="f"><span>Notes</span><textarea class="in" name="notes">${esc(L.notes || "")}</textarea></label></div>`}
-   ${register ? `<p class="small mut">Next: add the sawmills and their wood items on the truck's page.</p>` : id ? "" : `<p class="small mut">This load starts in Planning (owner only). Staff see it from Going to load.</p>`}
+   ${register ? `<p class="small mut">Next: add the sawmills and their wood items on the truck's page.</p>` : id ? "" : `<p class="small mut">This load starts in Planning (owner only). Staff see it from Under loading.</p>`}
   </form>
   <div class="savebar"><div class="in2"><button class="btn" id="fCancel">Cancel</button><button class="btn pri" id="fSave">${id ? "Save changes" : register ? "Save and continue" : "Save load"}</button></div></div>`;
   $("nav").classList.add("hidden");
@@ -1457,7 +1521,7 @@ async function renderLoadForm(id, register){
         $("regMust").classList.remove("hidden"); $("reg-driver").scrollIntoView({behavior:"smooth", block:"center"});
         return toast("Driver photo with truck is mandatory.", true);
       }
-      rec.truck_stage = "going_to_load"; rec.change_reason = "Truck added";
+      rec.truck_stage = "under_loading"; rec.change_reason = "Truck added";   // no "Going to load" since 30 Nov 2026
     }
     const b = $("fSave"); b.disabled = true; b.textContent = "Saving…";
     try {
@@ -1482,9 +1546,9 @@ async function renderUpdates(){
   chrome("Updates", {nav:"updates"});
   $("app").innerHTML = `<div class="empty">Loading…</div>`;
   try {
-    const acts = await q(sb.from("activity").select("*").order("at", {ascending:false}).order("id", {ascending:false}).limit(150));
+    const acts = await q(sb.from("activity").select("*").eq("major", true).order("at", {ascending:false}).order("id", {ascending:false}).limit(150));
     if (here() !== "#/updates") return;
-    $("app").innerHTML = `<p class="small mut" style="margin-top:0">Every change and update across all loads: exact time, who, the load's stage, and the reason.</p><div class="card">${acts.length ? acts.map(a => feedItem(a)).join("") : `<p class="mut">No updates yet.</p>`}</div>`;
+    $("app").innerHTML = `<p class="small mut" style="margin-top:0">Major changes across all loads: trucks, sawmills, quantities, Loaded, Delivered, rates, freight, bills and payments, and staff updates. Everything else is still recorded and comes out in the Excel export.</p><div class="card">${acts.length ? acts.map(a => feedItem(a)).join("") : `<p class="mut">No updates yet.</p>`}</div>`;
   } catch(e) { $("app").innerHTML = `<div class="empty">${esc(errText(e))}</div>`; }
 }
 
@@ -1782,7 +1846,7 @@ async function renderSettings(){
 /* ---------- Excel ---------- */
 function renderExport(){
   chrome("Excel export", {back:true, nav:"more"});
-  $("app").innerHTML = `<div class="card"><h2>Download Excel</h2><p class="mut small">Sheets: Loads, Sawmill items, Piece tally, Documents, History${canSeeExp() ? ", Expenses" : ""}${can("finance") ? ", Payments, Balances (prices included)" : ""}.</p>
+  $("app").innerHTML = `<div class="card"><h2>Download Excel</h2><p class="mut small">Sheets: Loads, Sawmill items, Piece tally, Documents${seesHistory() ? ", History (every change, major or not)" : ""}${canSeeExp() ? ", Expenses" : ""}${can("finance") ? ", Payments, Balances (prices included)" : ""}.</p>
     <div class="two"><label class="f"><span>From</span><input class="in" type="date" id="xFrom" value="${today().slice(0, 7)}-01"></label><label class="f"><span>To</span><input class="in" type="date" id="xTo" value="${today()}"></label></div>
     <button class="btn pri block" id="xGo">Download Excel</button><p class="small mut" id="xMsg"></p></div>`;
   $("xGo").onclick = async () => {
@@ -1796,7 +1860,7 @@ function renderExport(){
       for (let i = 0; i < ids.length; i += 150) {
         const part = ids.slice(i, i + 150);
         lines = lines.concat(await q(sb.from("v_lines").select("*").in("load_id", part).order("id")));
-        acts = acts.concat(await q(sb.from("activity").select("*").in("load_id", part).order("at")));
+        if (seesHistory()) acts = acts.concat(await q(sb.from("activity").select("*").in("load_id", part).order("at")));
         files = files.concat(await q(sb.from("load_files").select("load_id,allocation_id,kind,created_at,created_by").in("load_id", part).order("id")));
         tallies = tallies.concat(await q(sb.from("load_tallies").select("*").in("load_id", part).order("id")));
         if (canSeeExp()) exps = exps.concat(await q(sb.from("load_costs").select("*").in("load_id", part).order("id")));
@@ -1806,7 +1870,7 @@ function renderExport(){
       const s1 = loads.map(l => ({"Load":l.load_no, "Date":l.load_date, "Stage":STAGE[l.truck_stage], "Truck":l.vehicle_no, "Capacity (T)":n(l.capacity_t), "Capacity (CFT)":n(l.capacity_cft), "Kata net (T)":n(l.net_weight_t), "Driver":l.driver_name, "Driver phone":l.driver_phone, "Driver photo":l.driver_photo ? "Yes" : "No", "Transporter":l.transporter_name, "Party":l.party_name, "Destination":l.destination, "State":l.destination_state, "E-way bill":l.eway_bill_no, "Sawmills":n(l.mills_count), "Quantity":l.qty_summary,
         ...(X ? {"Freight (₹)":n(l.freight_total), "All expenses (₹)":n(l.costs_total)} : {}),
         ...(F ? {"Purchase total (₹)":n(l.purchase_total), "Invoice no":l.invoice_no, "Invoice date":l.invoice_date, "Invoice total (₹)":n(l.invoice_total), "Due date":l.due_date, "Received (₹)":n(l.received), "Bill stage":BILL[l.bill_stage]} : {}),
-        "Last change":dExact(l.last_at), "Last change by":person(l.last_by), "Last reason":l.last_reason}));
+        ...(seesHistory() ? {"Last major change":dExact(l.last_at), "Last change by":person(l.last_by)} : {})}));
       const s2 = lines.map(x => ({"Load":byId[x.load_id]?.load_no, "Saw Mill Name":x.sawmill_name, "Place":x.sawmill_place, "Sawmill owner":x.owner_name, "Party name":x.party_name, "Wood":x.wood_type, "Dimensions":x.dimensions, "Size":GRADES[x.size_grade] || "", "Quantity":n(x.quantity), "Unit":x.unit, "Pieces":n(x.pieces), "Length (ft)":n(x.length_ft), "Status":LINE_ST[x.line_status], "Loaded on":x.loaded_on, ...(F ? {"Rate (₹)":n(x.rate), "Adjustment (₹)":n(x.adjustment), "Amount (₹)":n(x.amount)} : {})}));
       const s3 = files.map(f => ({"Load":byId[f.load_id]?.load_no, "Document":f.kind, "Saw Mill Name":f.allocation_id ? (lines.find(x => x.allocation_id === f.allocation_id) || {}).sawmill_name : "", "Uploaded":dExact(f.created_at), "By":person(f.created_by)}));
       const s4 = acts.map(a => ({"When (exact)":dExact(a.at), "Load":byId[a.load_id]?.load_no, "Who":person(a.actor), "Stage then":STAGE[a.truck_stage] || "", "What":(ENTITY[a.entity] || a.entity) + " " + a.action, "Details":a.action === "note" ? a.reason : JSON.stringify(a.changes || {}), "Reason":a.action === "note" ? "" : (a.reason || "")}));
@@ -1815,7 +1879,7 @@ function renderExport(){
       const s5 = [];
       tallies.forEach(t => Object.entries(t.counts || {}).sort((x, y) => x[0] - y[0]).forEach(([th, cells]) => Object.entries(cells).map(([k, n]) => [...k.split("|").map(Number), Number(n)]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).forEach(([len, w, n]) =>
         s5.push({"Load":byId[t.load_id]?.load_no, "Saw Mill Name":(lines.find(x => x.allocation_id === t.allocation_id) || {}).sawmill_name || millName(t.sawmill_id), "Wood":t.wood_type, "Thickness (in)":Number(th), "Length (ft)":len, "Length":ftIn(len), "Width (in)":w, "Pieces":n, "Size":GRADES[gradeFor(len)], "CFT":Number(th) * w * len * n / 144}))));
-      add(s1, "Loads"); add(s2, "Sawmill items"); add(s5, "Piece tally"); add(s3, "Documents"); add(s4, "History");
+      add(s1, "Loads"); add(s2, "Sawmill items"); add(s5, "Piece tally"); add(s3, "Documents"); if (seesHistory()) add(s4, "History");
       if (X) add(exps.map(c => ({"Date":c.paid_on, "Load":byId[c.load_id]?.load_no, "Category":c.cost_type, "Saw Mill Name":c.allocation_id ? (lines.find(x => x.allocation_id === c.allocation_id) || {}).sawmill_name : "Whole trip", "Amount (₹)":n(c.amount), "Paid to":c.paid_to, "Description":c.note, "Entered by":person(c.created_by)})), "Expenses");
       if (F) {
         add(pays.map(p => ({"Date":p.paid_on, "Load":byId[p.load_id]?.load_no, "Type":p.party_kind === "buyer" ? "Received" : "Paid", "Party":p.party_kind === "mill" ? millName(p.sawmill_id) : partyName(p.party_id), "Amount (₹)":n(p.amount), "Mode":MODES[p.mode], "Reference":p.reference, "Note":p.note})), "Payments");
@@ -1823,7 +1887,7 @@ function renderExport(){
         add(bal.map(x => ({"Kind":x.party_kind, "Name":x.name, "Place":x.place, "Total (₹)":n(x.total_due), "Paid (₹)":n(x.total_paid), "Balance (₹)":Number(x.total_due) - Number(x.total_paid)})), "Balances");
       }
       XLSX.writeFile(wb, `Aditya_Traders_${from}_to_${to}.xlsx`);
-      $("xMsg").textContent = `Downloaded: ${s1.length} loads, ${s2.length} wood items, ${s4.length} history rows.`;
+      $("xMsg").textContent = `Downloaded: ${s1.length} loads, ${s2.length} wood items${seesHistory() ? `, ${s4.length} history rows` : ""}.`;
     } catch(e) { toast(errText(e), true); }
     b.disabled = false; b.textContent = "Download Excel";
   };

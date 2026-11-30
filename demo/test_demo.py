@@ -1,4 +1,4 @@
-"""Browser test of the DEMO page (app 3.4) + screenshots for the walkthrough guide.
+"""Browser test of the DEMO page (app 3.5) + screenshots for the walkthrough guide.
 Serves demo2/out on localhost; supabase-js, SheetJS and jsPDF are served from local copies.
 Phone-sized screens (390 x 844)."""
 import json, os, re, subprocess, sys, time
@@ -16,7 +16,7 @@ WB = json.load(open(WORKBOOK))
 srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "-d", OUT, "-b", "127.0.0.1"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(.8)
 res = []; errs = []
-STAGES = {"planning": "5", "truck_fixed": "5", "going_to_load": "5", "under_loading": "6", "loaded": "5", "in_transit": "6", "delivered": "20"}
+STAGES = {"planning": "5", "truck_fixed": "5", "under_loading": "11", "loaded": "5", "in_transit": "6", "delivered": "15", "completed": "5"}
 
 
 def ok(name, fn):
@@ -103,7 +103,7 @@ try:
     # ================================================= OWNER (one login for Aditya and Bharat)
     pg.click("[data-l='owner@adityatraders.demo']"); pg.wait_for_selector("#nav:not(.hidden)", timeout=10000); pg.wait_for_timeout(500)
     counts = {k: pg.locator(f".tile[data-goto={k}] .n").inner_text() for k in STAGES}
-    ok("owner home: 5-6 loads at every stage (20 delivered)", lambda: truthy(counts == STAGES, counts))
+    ok("owner home: loads at every stage, no 'Going to load', 5 Completed", lambda: truthy(counts == STAGES, counts))
     ok("top bar: no '+ New load' and no refresh button", lambda: (expect(pg.locator("#topNew")).to_have_count(0), expect(pg.locator("#refreshBtn")).to_have_count(0)))
     ok("owner quick actions: New load, Add Truck, Expenses, Sawmill rates, Team", lambda: [expect(pg.locator(".qa a", has_text=t)).to_be_visible() for t in ["New load", "Add Truck", "Expenses", "Sawmill rates", "Team"]])
     ok("owner sees loads changed since last checked", lambda: expect(pg.locator(".banner.red")).to_contain_text("to check"))
@@ -114,7 +114,7 @@ try:
 
     for key in STAGES:
         open_filter(key); shot(f"10_list_{key}")
-        pg.locator(".loadc").first.click(); wait_load()
+        (pg.locator(".loadc:not(:has-text('No sawmills yet'))").first if key == "under_loading" else pg.locator(".loadc").first).click(); wait_load()
         shot(f"11_load_{key}")
         if key == "under_loading": shot("11b_load_under_loading_mills", ".card:has(h3:has-text('Sawmills'))")
         if key == "in_transit": shot("11b_load_in_transit_slips", ".card:has(h3:has-text('Weigh slips'))")
@@ -129,7 +129,7 @@ try:
     pg.select_option("#rMill", label="Sri Lakshmi Saw Mill, Rajanagaram"); pg.wait_for_timeout(500); shot("15_rates")
     shot("15b_rates_history", ".card:has(h3:has-text('Rate history'))")
     ok("rate card keeps history (the 15 Nov large-size rise and the earlier rate)", lambda: truthy(pg.locator(".tl").count() >= 2, pg.locator(".tl").count()))
-    tl = pg.evaluate("JSON.parse(localStorage.getItem('at3_demo_db_v2')).t.load_tallies.map(t => [t.load_id, t.allocation_id, t.id])")
+    tl = pg.evaluate("JSON.parse(localStorage.getItem('at3_demo_db_v35')).t.load_tallies.map(t => [t.load_id, t.allocation_id, t.id])")
     ok("sample data has piece tallies", lambda: truthy(len(tl) >= 10, len(tl)))
     pg.goto(BASE + f"#/load/{tl[0][0]}"); wait_load()
     ok("a sample load shows its piece tally and From-tally items", lambda: (expect(pg.locator(".tally").first).to_contain_text("CFT"), expect(pg.locator(".item .na-pill", has_text="From tally").first).to_be_visible()))
@@ -162,7 +162,9 @@ try:
     shot("21_register_missing_photo", "#regMust")
     pg.set_input_files("#reg-driver-in", DRIVER); pg.wait_for_timeout(200)
     pg.click("#fSave"); wait_load()
-    ok("truck saved at Going to load with the driver photo", lambda: (expect(pg.locator(".sect .pill.s-going_to_load")).to_be_visible(), expect(pg.locator("#doc-driver .st")).not_to_have_text("Not Provided")))
+    ok("truck saved straight at Under loading with the driver photo", lambda: (expect(pg.locator(".sect .pill.s-under_loading")).to_be_visible(), expect(pg.locator("#doc-driver .st")).not_to_have_text("Not Provided")))
+    ok("staff see one big next-step button: Add sawmill", lambda: expect(pg.locator("#nextStep")).to_have_text("Add sawmill"))
+    shot("21c_staff_next_step", ".card:has(h3:has-text('Truck stage'))")
     load_no = pg.locator("#title").inner_text().split(" ")[0]
 
     def add_alloc(name, typed=None):
@@ -176,7 +178,12 @@ try:
     ok("saved party names reused: the saved owner name is filled in", lambda: (expect(pg.locator(".alloc:has-text('Durga Saw Mill') .sub")).to_have_text("Owner: Satyanarayana"), expect(pg.locator(".alloc:has-text('Sai Ram Saw Mill') .sub")).to_have_text("Owner: Chinna Rao")))
     add_item("Durga Saw Mill", {"wood_type": "Country Wood", "size_grade": "Large", "quantity": "700", "unit": "CFT", "dimensions": '3" x 3" x 6\''})
     add_item("Durga Saw Mill", {"wood_type": "Acacia", "size_grade": "Medium", "quantity": "200", "unit": "CFT"})
-    add_item("Sai Ram Saw Mill", {"wood_type": "Teak", "size_grade": "Small", "quantity": "100", "unit": "Pieces", "pieces": "100"})
+    pg.locator(".alloc:has-text('Sai Ram Saw Mill') [data-additem]").click(); pg.wait_for_selector("#sf_wood_type")
+    ok("Add wood item: wood type, size, other size or shape, quantity, unit only", lambda: truthy(pg.locator(".sheet .f > span").all_inner_texts() == ["Wood type", "Size", "Other size or shape (optional)", "Quantity", "Unit"], pg.locator(".sheet .f > span").all_inner_texts()))
+    ok("units: CFT, CBM, RFT, SFT, Tons, Pieces (no Quintal or Kg)", lambda: truthy(pg.locator("#sf_unit option").all_inner_texts() == ["CFT", "CBM", "RFT", "SFT", "Tons", "Pieces"], pg.locator("#sf_unit option").all_inner_texts()))
+    pg.locator("#sf_wood_type").fill("Teak"); pg.select_option("#sf_size_grade", label="Small"); pg.locator("#sf_quantity").fill("100"); pg.select_option("#sf_unit", label="Pieces")
+    shot("22a_add_wood_item")
+    pg.click("#sheetOk"); pg.wait_for_selector(".sheet", state="detached", timeout=8000); wait_load()
     ok("one truck, two sawmills, three wood items", lambda: (expect(pg.locator(".alloc")).to_have_count(2), expect(pg.locator(".item")).to_have_count(3)))
     shot("22_staff_sawmills", ".card:has(h3:has-text('Sawmills'))")
     ok("staff: no '+ Piece tally' (the office enters tallies)", lambda: expect(pg.locator("[data-newtally]")).to_have_count(0))
@@ -199,27 +206,27 @@ try:
     shot("30_load_with_tally", ".alloc:has-text('Durga Saw Mill') .tally")
     as_person("9848000001"); pg.goto(staff_load); wait_load()
 
-    pg.click("#nextStage"); sheet({"a": "Durga Saw Mill"}); sheet({})
-    pg.wait_for_selector(".sect .pill.s-under_loading", timeout=8000); wait_load()
-    ok("Under loading starts when the truck reaches the first sawmill", lambda: expect(pg.locator(".alloc:has-text('Durga Saw Mill') .ok-pill", has_text="Reached")).to_be_visible())
+    ok("next step is loading done at the first sawmill", lambda: expect(pg.locator("#nextStep")).to_have_text("Loading done at Durga Saw Mill"))
     ok("two sawmills → two weigh-slip sections, 'Not Uploaded'", lambda: (expect(pg.locator(".slip")).to_have_count(2), expect(pg.locator(".slip .na-pill")).to_have_count(2)))
 
     def loading_done(mill, net):
-        pg.locator(f".alloc:has-text('{mill}') [data-ldone]").click()
+        pg.click("#nextStep")      # the big button: "Loading done at <mill>"
         sheet({"slip": IMG, "slip_net_weight_t": net})
         pg.wait_for_selector(f".alloc:has-text('{mill}') .ok-pill:has-text('Loading done')", timeout=10000); wait_load()
     loading_done("Durga Saw Mill", "24.1")
-    pg.locator(".alloc:has-text('Sai Ram Saw Mill') [data-reached]").click(); sheet({}); wait_load()
-    pg.click("#nextStage"); pg.wait_for_timeout(400)
+    pg.click("#setStage"); sheet({"stage": "Loaded"}); pg.wait_for_timeout(400)
     ok("Loaded refused while Sai Ram has no weigh slip", lambda: expect(pg.locator(".toast")).to_contain_text("Upload the weigh slip for: Sai Ram Saw Mill"))
     loading_done("Sai Ram Saw Mill", "9.8")
     shot("23_weigh_slips", ".card:has(h3:has-text('Weigh slips'))")
-    pg.click("#nextStage"); sheet({"net_weight_t": "34.1"}); pg.wait_for_selector(".sect .pill.s-loaded", timeout=8000); wait_load()
+    ok("then the big button says Truck Loaded", lambda: expect(pg.locator("#nextStep")).to_have_text("Truck Loaded"))
+    pg.click("#nextStep"); sheet({"net_weight_t": "34.1"}); pg.wait_for_selector(".sect .pill.s-loaded", timeout=8000); wait_load()
     ok("staff marks the truck Loaded (kata 34.1 T)", lambda: expect(pg.locator("dd:has-text('34.1 T')")).to_be_visible())
-    pg.fill("#noteText", "Tarpaulin tied, leaving at 6 pm"); pg.click("#noteForm button"); pg.wait_for_selector(".tl.note:has-text('Tarpaulin tied')")
+    ok("staff see no updates or history: no Updates tab, no history list", lambda: (expect(pg.locator("#navUpdates")).to_be_hidden(), expect(pg.locator("h3", has_text="Updates and history")).to_have_count(0), expect(pg.locator(".tl")).to_have_count(0)))
+    pg.fill("#noteText", "Tarpaulin tied, leaving at 6 pm"); pg.click("#noteForm button"); pg.wait_for_selector("text=Update sent to the office")
     shot("24_staff_after_loading")
+    ok("loading document preview: driver photo, then each sawmill with its wood Small → Medium → Large", lambda: (expect(pg.locator("#docPreview img")).to_have_count(1), truthy([c.split("\n")[0] for c in pg.locator("#docPreview tbody td:nth-child(2)").all_inner_texts()][:1] == ["Durga Saw Mill"]), truthy(pg.locator("#docPreview").inner_text().find("Small") < pg.locator("#docPreview").inner_text().find("Large"))))
     shot("25_staff_pdf_button", ".card:has(h3:has-text('Loading document'))")
-    shot("26_staff_history", ".card:has(h3:has-text('Updates and history'))")
+    shot("26_staff_send_update", ".card:has(h3:has-text('Send an update'))")
     body = pg.locator("main").inner_text()
     ok("staff load page shows no ₹, rates, freight or expenses", lambda: truthy(not [w for w in ["₹", "Purchase", "Freight", "expense", "Billing", "Payments"] if w in body], [w for w in ["₹", "Purchase", "Freight", "expense", "Billing", "Payments"] if w in body]))
 
@@ -230,7 +237,9 @@ try:
     pos = [text.find(h) for h in ["Sl. No.", "Saw Mill Name", "Name of Product", "Size", "Quantity", "Unit"]]
     ok("PDF: TRUCK LOADING / DISPATCH DETAILS, Sl. No. then Saw Mill Name", lambda: truthy("TRUCK LOADING / DISPATCH DETAILS" in text and all(p >= 0 for p in pos) and pos == sorted(pos), pos))
     ok("PDF rows carry sawmill, wood, size, quantity, unit", lambda: truthy(all(t in text for t in ["Durga Saw Mill", "Sai Ram Saw Mill", "Country Wood", "Acacia", "Teak", "Large", "700", "Pieces", "AP39TB5678", "Sankar"]), text[:300]))
-    ok("PDF has the piece tally table (36.91 CFT, 477 pcs)", lambda: truthy("Piece tally - Small 1'6\" to 2'9\"" in text and "36.91 CFT" in text and "477 pcs" in text, text[-700:]))
+    ok("PDF: Durga's tally items by size, Small first (20.36 before 700)", lambda: truthy("Mango" in text and 0 <= text.find("20.36") < text.find("700"), text[:600]))
+    ok("PDF starts with the photo of the driver beside the truck", lambda: truthy(len(PdfReader(pdf).pages[0].images) >= 1))
+    ok("PDF has no piece counts", lambda: truthy(" pcs" not in text))
     bad = [w for w in ["Rate", "Amount", "GST", "Taxable", "Total", "Balance", "Freight", "Bank", "Payment", "₹", "Rs."] if w in text]
     ok("PDF has no financial values or fields", lambda: truthy(not bad, bad))
 
@@ -241,12 +250,12 @@ try:
       for (const t of ['load_costs','line_prices','load_billing','payments','sawmill_rates','v_balances','expense_categories']) { const r = await sb.from(t).select('*'); out[t] = (r.data||[]).length; }
       const v = await sb.from('v_loads').select('freight_total,costs_total,purchase_total,invoice_total,bill_stage'); out.v_loads_money = (v.data||[]).filter(x => Object.values(x).some(y => y !== null)).length;
       const r = await sb.from('v_lines').select('rate,amount'); out.line_money = (r.data||[]).filter(x => x.rate !== null || x.amount !== null).length;
-      const a = await sb.from('activity').select('visibility,truck_stage'); out.money_or_planning_history = (a.data||[]).filter(x => x.visibility !== 'all' || ['planning','truck_fixed'].includes(x.truck_stage)).length;
+      const a = await sb.from('activity').select('visibility,truck_stage'); out.history_rows = (a.data||[]).length; out.money_or_planning_history = (a.data||[]).filter(x => x.visibility !== 'all' || ['planning','truck_fixed'].includes(x.truck_stage)).length;
       const pl = await sb.from('loads').select('id').in('truck_stage', ['planning','truck_fixed']); out.planning_loads = (pl.data||[]).length;
       const w = await sb.from('load_costs').insert({load_id: 1, cost_type: 'Fuel', amount: 1}); out.expense_insert_ok = w.error ? 0 : 1;
       try { await window.ADITYA_CONFIG.fileUrl('expenses/1/x.jpg'); out.receipt_link = 1; } catch (e) { out.receipt_link = 0; }
       return out; }""")
-    ok("demo keeps the staff rules: no expenses, rates, bills, payments, balances, money history or planning loads", lambda: truthy(all(v == 0 for v in leak.values()), leak))
+    ok("demo keeps the staff rules: no expenses, rates, bills, payments, balances, history or planning loads", lambda: truthy(all(v == 0 for v in leak.values()), leak))
 
     # ================================================= ACCOUNTANT: sees changes, bills; views but cannot enter rates/charges
     as_person("accounts@adityatraders.demo")
@@ -292,15 +301,21 @@ try:
     # ================================================= OWNER completes Ravi's truck with one note
     pg.goto(BASE + "#/loads"); pg.wait_for_selector(".loadc")
     pg.locator(".loadc", has_text="AP39TB5678").first.click(); wait_load()
+    with pg.expect_download(timeout=20000) as dl3:
+        pg.click("#ownerPdfBtn")
+    otext = "\n".join(p.extract_text() for p in PdfReader(dl3.value.path()).pages)
+    ok("owner copy PDF: same table plus Rate and Amount (700 × Rs. 350 = Rs. 2,45,000)", lambda: truthy("OWNER COPY" in otext and "Rate" in otext and "Amount" in otext and "Rs. 2,45,000" in otext, otext[:800]))
     pg.click("#nextStage"); sheet({}); pg.wait_for_selector(".sect .pill.s-in_transit", timeout=8000); wait_load()
-    pg.click("#nextStage"); sheet({"change_reason": "Approved by Aditya, all pieces received"}); pg.wait_for_selector(".sect .pill.s-delivered", timeout=8000); wait_load()
+    pg.click("#nextStage"); sheet({}); pg.wait_for_selector(".sect .pill.s-delivered", timeout=8000); wait_load()
+    ok("the owner's last step is Complete (approve)", lambda: expect(pg.locator("#nextStage")).to_have_text("Complete (approve)"))
+    pg.click("#nextStage"); sheet({"change_reason": "Approved by Aditya, all pieces received"}); pg.wait_for_selector(".sect .pill.s-completed", timeout=8000); wait_load()
     ok("completed truck shows who completed it, when, and the note", lambda: (expect(pg.locator("#doneNote")).to_contain_text("Completed by"), expect(pg.locator("#doneNote")).to_contain_text("Approved by Aditya")))
     shot("45_completed_note", ".card:has(h3:has-text('Truck stage'))")
 
     # ================================================= reset
     pg.goto(BASE + "#/"); pg.wait_for_timeout(300)
     pg.click("#demoReset"); pg.wait_for_selector("#nav:not(.hidden)", timeout=10000); pg.wait_for_timeout(500)
-    ok("Reset puts the sample back", lambda: (expect(pg.locator(".tile[data-goto=loaded] .n")).to_have_text("5"), expect(pg.locator(".tile[data-goto=going_to_load] .n")).to_have_text("5")))
+    ok("Reset puts the sample back", lambda: (expect(pg.locator(".tile[data-goto=loaded] .n")).to_have_text("5"), expect(pg.locator(".tile[data-goto=under_loading] .n")).to_have_text("11")))
     ok("no JavaScript errors", lambda: truthy(not errs, errs[:3]))
 except Exception as e:
     import traceback; traceback.print_exc(); res.append(False)

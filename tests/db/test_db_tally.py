@@ -124,7 +124,7 @@ ok("large item updated without the 1-inch pieces: 76.92 CFT, 211 pcs", round(ite
 ok("an unchanged size is left alone (medium not rewritten)", one("owner", "select count(*) from public.activity where entity='load_lines' and entity_id=%s and action='update'", (str(one("staff", "select id from public.load_lines where tally_id=%s and size_grade='medium'", (T,))),)) == 0)
 acts = run("owner", "select entity, action, reason from public.activity where load_id=%s order by id desc limit 3", (L,))
 ok("history: the tally change and the item changes carry the reason", acts[0] == ("load_tallies", "update", "Recounted 2 inch, 4 inch wide") and all(a[2] == "Recounted 2 inch, 4 inch wide" for a in acts), acts)
-ok("history entries are visible to everyone (no money in a tally)", one("staff", "select count(*) from public.activity where entity='load_tallies' and load_id=%s", (L,)) == 2)
+ok("tally history is for the owner and accountant (staff read no history, 3.5)", one("staff", "select count(*) from public.activity where entity='load_tallies' and load_id=%s", (L,)) == 0 and one("owner", "select count(*) from public.activity where entity='load_tallies' and load_id=%s and major", (L,)) == 2)
 run("staff", "update public.load_tallies set counts=%s, change_reason='Only small pieces' where id=%s", (json.dumps({"2": {"2|4": 10}}), T), fetch=False)
 ok("sizes that drop to zero pieces lose their item", [r[0] for r in run("staff", "select size_grade from public.load_lines where tally_id=%s", (T,))] == ["small"])
 run("staff", "update public.load_tallies set wood_type='Country Wood', change_reason='Wrong wood picked' where id=%s", (T,), fetch=False)

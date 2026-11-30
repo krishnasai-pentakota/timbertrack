@@ -1,14 +1,15 @@
-"""Builds the SAMPLE data for the Aditya Traders demo (app 3.3).
+"""Builds the SAMPLE data for the Aditya Traders demo (app 3.5).
 
-Every action runs as a named person through the REAL migrations (001-012) on
+Every action runs as a named person through the REAL database (supabase/schema.sql) on
 the local test Postgres, so history, flags, stage rules, permissions and money
 maths are exactly what the live app does. Times are moved onto a realistic
 timeline (1 to 26 Nov 2026, IST).
 
 People: one shared owner login (Aditya & Bharat), the accountant Lakshmi, 10 staff.
 Owner enters sawmill rates and all freight / charges; the accountant bills and
-records payments; staff register trucks, add sawmills and wood items, mark arrival,
-finish loading with the weigh slip, and move the truck along.
+records payments; staff add trucks (straight at Under loading), add each sawmill when the truck
+is there, add wood items, finish loading with the weigh slip, move the truck along and send short
+updates; the owner completes delivered loads with a note.
 All names, sawmills, buyers, rates and amounts are invented SAMPLE values.
 GST is left at 0: the rate is the accountant's call and is not confirmed.
 Output: sample_data.json (rows of every table) for the demo page."""
@@ -37,7 +38,7 @@ for i, (k, name, role, phone, email, fin) in enumerate(people, 1):
 conn.execute("update public.profiles set created_at = '2026-10-30 10:00+05:30'")
 
 CLOCK = [dt.datetime(2026, 11, 1, 9, 0, tzinfo=IST)]
-STAMPED = {"activity": ["at"], "load_reviews": ["reviewed_at"], "loads": ["created_at", "updated_at"], "load_allocations": ["created_at", "updated_at"],
+STAMPED = {"activity": ["at"], "load_reviews": ["reviewed_at"], "loads": ["created_at", "updated_at"], "load_allocations": ["created_at", "updated_at", "reached_at"],
            "load_lines": ["created_at", "updated_at"], "line_prices": ["updated_at"], "load_costs": ["created_at", "updated_at"], "load_billing": ["updated_at"],
            "payments": ["created_at", "updated_at"], "load_files": ["created_at"], "sawmill_rates": ["created_at"], "load_tallies": ["created_at", "updated_at"]}
 
@@ -92,6 +93,7 @@ def step(h):
 
 # ---------------------------------------------------------------- masters (owner)
 run("owner", "insert into public.wood_types (name, sort) values ('Neem', 5) on conflict (name) do nothing")
+run("owner", "insert into public.wood_types (name, sort) values ('Firewood', 6) on conflict (name) do nothing")
 mills = [("Sri Lakshmi Saw Mill", "Rajanagaram", "Appa Rao"), ("Durga Saw Mill", "Peddapuram", "Satyanarayana"), ("Venkateswara Timber Depot", "Peddapuram", "Ramana"),
          ("Sai Ram Saw Mill", "Narsipatnam", "Chinna Rao"), ("Annapurna Saw Mill", "Rajam", "Krishna"), ("Sri Rama Wood Works", "Anandapuram", "Ramu"),
          ("Kanaka Durga Saw Mill", "Yelamanchili", "Nookaraju"), ("Satya Sai Saw Mill", "Pendurthi", "Babji"), ("Padmavathi Saw Mill", "Pithapuram", "Suri Babu"),
@@ -115,7 +117,7 @@ for m in M[:2]:
 
 STAFF = ["ravi", "suresh", "prasad", "naidu", "kiran", "srinu", "raju"]
 DRIVERS = ["Ramesh", "Sankar", "Yadagiri", "Balu", "Raju Singh", "Mohan Lal", "Appala Naidu", "Sattibabu", "Harpal", "Govind"]
-ORDER = ["planning", "truck_fixed", "going_to_load", "under_loading", "loaded", "in_transit", "delivered"]
+ORDER = ["planning", "truck_fixed", "under_loading", "loaded", "in_transit", "delivered", "completed"]
 
 
 def plate():
@@ -126,13 +128,13 @@ def card_rate(mill, wood, grade, unit, day):
     return one("owner", "select rate from public.sawmill_rates where sawmill_id=%s and wood_type=%s and unit=%s and (size_grade=%s or size_grade is null) and effective_from <= %s order by (size_grade is null), effective_from desc, id desc limit 1", (mill, wood, unit, grade, day))
 
 
-def build(target, start, bill=None, cancel=False, single=False, staff_registered=False):
+def build(target, start, bill=None, cancel=False, single=False, staff_registered=False, fresh=False):
     at(start)
     s1, s2 = random.sample(STAFF, 2)
     buyer = random.choice(B); dest = buyers[B.index(buyer)]; cap = random.choice([30, 35, 35])
     tgt = ORDER.index(target)
     if staff_registered and tgt >= 2 and not cancel:   # staff registers a truck that arrived; the owner fixes the party
-        lid = one(s1, "insert into public.loads (load_date, vehicle_no, capacity_t, driver_name, driver_phone, truck_stage, change_reason) values (%s,%s,%s,%s,%s,'going_to_load','Truck reached the yard') returning id",
+        lid = one(s1, "insert into public.loads (load_date, vehicle_no, capacity_t, driver_name, driver_phone, truck_stage, change_reason) values (%s,%s,%s,%s,%s,'under_loading','Truck added') returning id",
                   (start.date(), plate(), cap, random.choice(DRIVERS), f"9{random.randint(100000000, 999999999)}"))
         run(s1, "insert into public.load_files (load_id, kind, storage_path, file_name, mime_type) values (%s,'Driver with truck',%s,'driver.jpg','image/svg+xml')", (lid, f"demo/driver-{lid}.svg"))
         step(2); run("owner", "update public.loads set party_id=%s, destination=%s, destination_state=%s, change_reason='Party fixed' where id=%s", (buyer, dest[1], dest[2], lid))
@@ -151,23 +153,20 @@ def build(target, start, bill=None, cancel=False, single=False, staff_registered
         run("owner", "insert into public.load_costs (load_id, cost_type, amount, paid_to, paid_on, change_reason) values (%s,'Truck Freight',%s,%s,%s,'Freight agreed')",
             (lid, random.choice([85000, 92000, 95000, 98000, 105000]), trans[T.index(tr)][0], CLOCK[0].date()))
         if tgt < 2: return lid
-        step(random.randint(3, 12)); run("owner", "update public.loads set truck_stage='going_to_load', change_reason='Driver started from Rajahmundry' where id=%s", (lid,))
+        step(random.randint(3, 12)); run("owner", "update public.loads set truck_stage='under_loading', change_reason='Truck at the first sawmill' where id=%s", (lid,))
         step(1); run(s1, "insert into public.load_files (load_id, kind, storage_path, file_name, mime_type) values (%s,'Driver with truck',%s,'driver.jpg','image/svg+xml')", (lid, f"demo/driver-{lid}.svg"))
         if random.random() < .5:
             run(s1, "insert into public.load_files (load_id, kind, storage_path, file_name, mime_type) values (%s,'Driving licence',%s,'dl.jpg','image/svg+xml')", (lid, f"demo/doc-{lid}.svg"))
+    if fresh: return lid           # just added: no sawmill yet
     step(random.randint(2, 6))
     n_m = 1 if single else random.choice([1, 2, 2, 3]); mm = random.sample(M, n_m)
     guide = 1350 if cap == 35 else 1150
     allocs = []
-    for mid in mm:
-        a = one(s1, "insert into public.load_allocations (load_id, sawmill_id, change_reason) values (%s,%s,'Sawmill booked for this truck') returning id", (lid, mid))
-        allocs.append((a, mid)); step(.3)
-    if tgt < 3: return lid
-    for j, (a, mid) in enumerate(allocs):
+    for j, mid in enumerate(mm):
         who = s1 if j == 0 else s2
-        step(random.uniform(1, 4))
-        run(who, "update public.load_allocations set reached_at=%s, change_reason=%s where id=%s", (CLOCK[0], f"Truck reached {mills[M.index(mid)][0]}", a))
-        if j == 0: run(who, "update public.loads set truck_stage='under_loading', change_reason=%s where id=%s", (f"Truck reached {mills[M.index(mid)][0]}", lid))
+        step(random.uniform(1, 4))       # the sawmill is added when the truck is there (its arrival time is recorded)
+        a = one(who, "insert into public.load_allocations (load_id, sawmill_id) values (%s,%s) returning id", (lid, mid))
+        allocs.append((a, mid))
         share = guide / n_m
         if random.random() < .35:      # piece tally (Mango): the database makes the Small / Medium / Large items
             step(.6)
@@ -178,18 +177,20 @@ def build(target, start, bill=None, cancel=False, single=False, staff_registered
             items = []
         elif random.random() < .15:
             items = [("Teak", "small", round(random.uniform(4, 9), 2), "Tons", None, None)]
+        elif random.random() < .12:      # firewood: no Small / Medium / Large, the shape is written instead
+            items = [("Firewood", None, round(random.uniform(5, 9), 2), "Tons", None, random.choice(["Round pieces", "Split pieces"]))]
         else:
             big = round(share * random.uniform(.55, .7))
             items = [("Country Wood", "large", big, "CFT", None, random.choice(['3" x 3" x 6\'', '4" x 4" x 7\'', None])),
                      (random.choice(["Country Wood", "Acacia", "Mango"]), random.choice(["medium", "small"]), round(share - big + random.uniform(-30, 20)), "CFT", None, None)]
-            if random.random() < .25: items.append(("Country Wood", "small", (q := random.choice([400, 600, 800])), "Pieces", q, '3" x 3" x 4\''))
+            if random.random() < .25: items.append(("Country Wood", "small", random.choice([400, 600, 800]), "Pieces", None, None))
         for (w, g, q, u, pcs, dims) in items:
             step(.4)
-            ln = one(who, "insert into public.load_lines (allocation_id, wood_type, size_grade, quantity, unit, pieces, dimensions, line_status, change_reason) values (%s,%s,%s,%s,%s,%s,%s,'loading','Tally at sawmill') returning id",
-                     (a, w, g, q, u, pcs, dims))
-            r = 45 if u == "Pieces" else card_rate(mid, "Country Wood" if w == "Mango" else w, g, u, start.date())
+            ln = one(who, "insert into public.load_lines (allocation_id, wood_type, size_grade, quantity, unit, dimensions, line_status) values (%s,%s,%s,%s,%s,%s,'loading') returning id",
+                     (a, w, g, q, u, dims))
+            r = 45 if u == "Pieces" else 2800 if w == "Firewood" else card_rate(mid, "Country Wood" if w == "Mango" else w, g, u, start.date())
             run("owner", "insert into public.line_prices (line_id, rate, adjustment, change_reason) values (%s,%s,%s,'From rate card')", (ln, r or 350, random.choice([0, 0, -500, 250])))
-        if tgt < 4 and j == len(allocs) - 1:
+        if tgt < 3 and j == len(mm) - 1:
             return lid        # still loading at the last sawmill
         step(random.uniform(2, 5))
         run(who, "insert into public.load_files (load_id, allocation_id, kind, storage_path, file_name, mime_type) values (%s,%s,'Weigh slip',%s,'slip.jpg','image/svg+xml')", (lid, a, f"demo/kata-{lid}-{a}.svg"))
@@ -201,14 +202,14 @@ def build(target, start, bill=None, cancel=False, single=False, staff_registered
     step(.5); kata = round(cap - random.uniform(.2, 1.4), 2)
     run(s1, "update public.loads set truck_stage='loaded', net_weight_t=%s, change_reason=%s where id=%s", (kata, f"All sawmills loaded, kata {kata} T", lid))
     run("owner", "insert into public.load_costs (load_id, cost_type, amount, paid_to, paid_on, change_reason) values (%s,'Weighbridge Charges',%s,'Kata',%s,'Final kata')", (lid, random.choice([200, 250, 300]), CLOCK[0].date()))
-    if tgt < 5: return lid
+    if tgt < 4: return lid
     step(random.randint(2, 6)); run("acc", "update public.loads set eway_bill_no=%s, change_reason='E-way bill generated' where id=%s", (str(random.randint(321000000000, 321999999999)), lid))
     step(1); run(s1, "update public.loads set truck_stage='in_transit', change_reason='Truck left with e-way bill' where id=%s", (lid,))
     if random.random() < .6:
         step(random.randint(20, 40)); run(s2, "select public.v2_post_note(%s,%s,false)", (lid, random.choice(["Driver called: crossed Nagpur", "Driver called: near Indore, 2 days more", "Truck at Hyderabad, tyre changed, moving"])))
         run("owner", "insert into public.load_costs (load_id, cost_type, amount, paid_on, change_reason) values (%s,'Toll',%s,%s,'Toll paid on the way')", (lid, random.choice([1800, 2400, 3100]), CLOCK[0].date()))
-    if tgt < 6: return lid
-    step(random.randint(40, 70)); run(random.choice(["owner", s1]), "update public.loads set truck_stage='delivered', change_reason='Party confirmed unloading' where id=%s", (lid,))
+    if tgt < 5: return lid
+    step(random.randint(40, 70)); run(random.choice(["owner", s1]), "update public.loads set truck_stage='delivered' where id=%s", (lid,))
     for (a, mid) in allocs:
         if random.random() < .7:
             step(2); amt = one("acc", "select sum(amount) from public.v_lines where allocation_id=%s", (a,))
@@ -222,37 +223,47 @@ def build(target, start, bill=None, cancel=False, single=False, staff_registered
         (lid, f"INV/26-27/{100 + lid}", inv_date, qty, random.choice([420, 425, 430, 440, 450]), random.choice([0, 0, -1000, -500])))
     total = one("acc", "select invoice_total from public.v_loads where id=%s", (lid,))
     if bill in ("part", "paid"):
-        step(random.randint(24, 60)); first = round(float(total) * (1 if bill == "paid" else random.choice([.4, .5, .6])), 0)
+        step(random.randint(24, 60)); first = float(total) if bill == "paid" else round(float(total) * random.choice([.4, .5, .6]), 0)
         run("acc", "insert into public.payments (load_id, party_kind, party_id, amount, paid_on, mode, reference, change_reason) values (%s,'buyer',%s,%s,%s,'bank',%s,'Payment received')",
             (lid, buyer, first, CLOCK[0].date(), f"UTR{random.randint(100000, 999999)}"))
+    if target == "completed":     # the owner's last step, with his note
+        step(random.randint(2, 8)); run("owner", "update public.loads set truck_stage='completed', change_reason=%s where id=%s", (random.choice(["All pieces received, approved", "Party confirmed count, approved", "Approved"]), lid))
     return lid
 
 
 END = dt.datetime(2026, 11, 26, 10, 45, tzinfo=IST)
 plan = []
-plan += [("delivered", "paid", d) for d in (1, 2, 3, 4, 5)]
+plan += [("completed", "paid", d) for d in (1, 2, 3, 4, 5)]
 plan += [("delivered", "part", d) for d in (4, 5, 6, 7)] + [("delivered", "overdue", 3)]
 plan += [("delivered", "billed", d) for d in (9, 10, 11, 12, 13)]
 plan += [("delivered", None, d) for d in (13, 14, 15, 16, 17)]
 plan += [("in_transit", None, d) for d in (18, 19, 19, 20, 21, 21)]
 plan += [("loaded", None, d) for d in (20, 21, 22, 22, 23)]
 plan += [("under_loading", None, d) for d in (22, 23, 23, 24, 24, 25)]
-plan += [("going_to_load", None, d) for d in (24, 24, 25, 25, 25)]
+plan += [("fresh", None, d) for d in (24, 24, 25, 25, 25)]   # trucks just added, no sawmill yet
 plan += [("truck_fixed", None, d) for d in (24, 25, 25, 25, 26)]
 plan += [("planning", None, d) for d in (25, 25, 26, 26, 26)]
 plan.append(("cancel", None, 8))
 plan.sort(key=lambda x: x[2])
 for i, (stage, bill, day) in enumerate(plan):
     start = dt.datetime(2026, 11, day, random.randint(8, 11), random.choice([5, 20, 35, 50]), tzinfo=IST) if day < 26 else dt.datetime(2026, 11, 26, 8, 10 + i % 40, tzinfo=IST)
-    build("planning" if stage == "cancel" else stage, start, bill, cancel=(stage == "cancel"), single=(i % 4 == 0), staff_registered=(i % 5 == 2))
+    build("planning" if stage == "cancel" else "under_loading" if stage == "fresh" else stage, start, bill, cancel=(stage == "cancel"), single=(i % 4 == 0),
+          staff_registered=(i % 5 == 2 or stage == "fresh"), fresh=(stage == "fresh"))
 
+# the last hour: two drivers' updates the owner and accountant have not seen yet (red flags in the demo)
+at(END - dt.timedelta(minutes=50))
+for lid, msg in zip([r[0] for r in conn.execute("select id from public.loads where truck_stage='in_transit' order by id desc limit 2").fetchall()],
+                    ["Driver called: crossed Nagpur", "Driver called: unloading tomorrow morning"]):
+    step(.2); run("suresh", "select public.v2_post_note(%s,%s,false)", (lid, msg))
 late = conn.execute("select count(*) from public.activity where at > %s", (END,)).fetchone()[0]
 conn.execute("update public.activity set at = %s - (random() * interval '40 minutes') where at > %s", (END, END))
 for tbl, cols in STAMPED.items():
     for c in cols:
         if c != "at": conn.execute(f"update public.{tbl} set {c} = %s where {c} > %s", (END, END))
+conn.execute("set session_replication_role = replica")     # moving sample timestamps is not a business change: no triggers
 for c in ["reached_at", "loading_done_at"]:
     conn.execute(f"update public.load_allocations set {c} = %s where {c} > %s", (END, END))
+conn.execute("set session_replication_role = origin")
 for who, when in [("owner", "2026-11-25 20:30+05:30"), ("acc", "2026-11-25 19:00+05:30"), ("ravi", "2026-11-24 18:00+05:30")]:
     conn.execute("""insert into public.load_reviews (load_id, user_id, reviewed_at) select id, %s, %s from public.loads where created_at < %s
                     on conflict (load_id, user_id) do update set reviewed_at = greatest(public.load_reviews.reviewed_at, excluded.reviewed_at)""", (P[who], when, when))
