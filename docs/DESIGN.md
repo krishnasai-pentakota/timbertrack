@@ -1,4 +1,4 @@
-# TimberTrack: design notes (version 3.8)
+# TimberTrack: design notes (version 3.10)
 
 ## People and permissions
 
@@ -66,6 +66,7 @@ The **piece tally** is for the office (owner or accountant), from the paper shee
 - **Who:** the owner and the money logins (finance or expenses). Staff read none of it; the database does not return it to them. Staff can still post a short update, which the owner and accountant see.
 - **Major only:** each history row is marked `major` by the database (`v2_is_major`). Major (owner, 30 Nov 2026): rates (sawmill rate cards by size, the rate on each wood item), freight and charges, bills, payments, short updates (notes) and the owner's Completed step with its note. Trucks, sawmills, wood items, tallies, weigh slips and stage moves are recorded but not shown, and come out in the Excel export.
 - **Red flags** count major changes only.
+- **Labels (3.10):** every update starts with the truck number and the sawmill (party) it is about. An update about one sawmill (its wood-item rate, a charge linked to it, a payment to it, its rate card) names that sawmill; an update about the whole truck (freight, bill, a note, Completed) names every sawmill on the truck. Bills and buyer payments also name the buyer.
 - **Search (3.7):** the Updates screen searches by truck number (spaces and dashes ignored) or mill name. A truck number finds every major update on that truck's loads. A mill name finds the mill's rate cards and payments, its own wood-item rates and sawmill-linked charges, and the truck-level updates (freight, bills, notes, Completed) of the loads that went to that mill. Rate cards, which belong to no load, are headed with the sawmill's name and open the rates page at that sawmill.
 
 ## Loading PDF (staff)
