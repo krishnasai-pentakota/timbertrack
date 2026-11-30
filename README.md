@@ -26,7 +26,7 @@ Personal project, designed and built end to end by Krishna Sai Pentakota for **A
 - **Loads and stages:** Planning → Truck fixed → Under loading → Loaded → In transit → Delivered → Completed (the owner's approval, with an optional note), then the bill moves through Ready to bill → Billed → Payment pending → Paid.
 - **Add a truck:** truck number, capacity (30 or 35 ton) and driver; the truck starts at Under loading. A **photo of the driver beside the truck is compulsory**: without it a red warning shows and nothing is saved. The driving licence and C-Book are optional and show "Not Provided" when missing.
 - **One big next-step button for staff:** it always says what to do next on that truck: Add sawmill, Add wood item, Loading done at the sawmill (with its weigh slip), Truck Loaded, In transit, Delivered.
-- **Sawmills and wood items:** add any number of sawmills to one truck, each by the name everyone calls it (pick a saved one or type a new one) and its owner's name, and any number of wood items to each sawmill: wood type, size Small / Medium / Large or Other (Other opens a box for the size or shape, such as round firewood), quantity and unit. Units are never mixed (CFT, CBM, RFT, SFT, Tons, Pieces).
+- **Sawmills and wood items:** add any number of sawmills to one truck, each by the name everyone calls it (pick a saved one or type a new one) and its owner's name, and any number of wood items to each sawmill: wood type, size Small / Medium / Large or Other, an item description for the size, shape or other details (such as round firewood; needed when the size is Other), quantity and unit. Units are never mixed (CFT, CBM, RFT, SFT, Tons, Pieces).
 - **Arrival and loading:** adding a sawmill to a truck records the time the truck is there. "Loading done" takes that sawmill's weigh slip, and the truck can't be marked Loaded until every sawmill has one.
 - **Piece tally (office only):** a phone version of the paper grid, entered by the owner or accountant from the paper sheet. Pick Small, Medium or Large to see only that size's lengths. The database works out CFT exactly as the owner's Excel workbook does, and splits it into Small, Medium and Large (details below).
 - **Loading PDF for staff:** *TRUCK LOADING / DISPATCH DETAILS*, previewed on the load page. It opens with the photo of the driver beside the truck, then the whole load sawmill by sawmill, each sawmill's wood in Small → Medium → Large order, with the columns Sl. No. · Saw Mill Name · Name of Product · Size · Quantity · Unit. It contains no rates, amounts, GST, freight, bank details or piece counts. The owner also gets an owner copy with the rate and amount.
@@ -167,6 +167,7 @@ Each suite rebuilds a local database from `supabase/schema.sql`, using a small s
 | 30 Nov | 3.4 | Simpler after the owner's review: Add Truck, nothing at the top right, no reason boxes (one completion note at the end), no CFT capacity, transporter on the owner login only, Add sawmill with just the party name and owner name, piece tally in the office with a size picker. |
 | 30 Nov | 3.5 | The owner's second review: no "Going to load" (a truck starts at Under loading), a Completed step for the owner with one note, a big next-step button for staff, a shorter wood item form, the loading PDF with the driver photo, sawmill-by-size rows, an on-screen preview and an owner copy with rates, and updates for the owner and accountant only, major changes only. |
 | 30 Nov | 3.6 | Updates list only money entries and messages: rates, freight and charges, bills, payments, staff updates and the Completed note. The size list gets "Other", which opens the box for the size or shape. |
+| 30 Nov | 3.7 | Every wood item has an Item description box under Size (needed when the size is Other). The Updates screen has a search by truck number or mill name, and rate cards show the sawmill and size. |
 
 Design notes: [docs/DESIGN.md](docs/DESIGN.md).
 
@@ -185,7 +186,7 @@ Design notes: [docs/DESIGN.md](docs/DESIGN.md).
 
 ```
 app/index.html                   the app (same file as the live site)
-supabase/schema.sql              the whole database (version 3.6)
+supabase/schema.sql              the whole database (version 3.6; app 3.7 needs no database change)
 supabase/functions/team-admin/   login service (Edge Function)
 demo/                            in-browser demo backend, sample-data maker, demo, walkthrough and README picture builders
 tests/                           database and browser tests, shared settings, Supabase stand-in

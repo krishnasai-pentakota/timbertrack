@@ -257,7 +257,7 @@ footer{text-align:center;color:var(--mut);font-size:12.5px;margin-top:18px}
 const CFG = window.ADITYA_CONFIG || {};
 const SUPABASE_URL = CFG.url || "https://yqcsmuycditxkhvdfwyz.supabase.co";
 const SUPABASE_KEY = CFG.key || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlxY3NtdXljZGl0eGtodmRmd3l6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzI3MzcsImV4cCI6MjExMTEwODczN30.qNVM2PJWVsK35nxS8da07YMh4xxrHpu4r2YNFpxSOJU";
-const APP_VERSION = "3.6 (30 Nov 2026)";
+const APP_VERSION = "3.7 (30 Nov 2026)";
 const JSPDF_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
 const AUTOTABLE_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js";
 const XLSX_URL = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
@@ -391,6 +391,7 @@ function sheet({title, intro = "", fields = [], ok = "Save", danger = null}){
     const showHide = () => fields.filter(f => f.showIf).forEach(f => $("sf_" + f.id).closest("label").classList.toggle("hidden", !shown(f)));
     fields.filter(f => f.showIf).forEach(f => $("sf_" + f.showIf[0]).addEventListener("change", () => { showHide(); if (shown(f)) $("sf_" + f.id).focus(); }));
     showHide();
+    fields.filter(f => f.requiredIf).forEach(f => $("sf_" + f.requiredIf[0]).addEventListener("change", e => { if (e.target.value === f.requiredIf[1]) $("sf_" + f.id).focus(); }));
     const close = v => { bg.remove(); resolve(v); };
     const first = bg.querySelector("input,select,textarea"); if (first) first.focus({preventScroll:true});   // immediately: a delayed focus could steal typing from another box
     bg.addEventListener("click", e => { if (e.target === bg) close(null); });
@@ -404,6 +405,7 @@ function sheet({title, intro = "", fields = [], ok = "Save", danger = null}){
         if (!shown(f)) { out[f.id] = ""; continue; }
         out[f.id] = f.type === "check" ? el.checked : f.type === "file" ? (el.files[0] || null) : el.value.trim();
         if (f.required && !out[f.id]) { $("sheetErr").textContent = (f.type === "file" ? "Add: " : "Fill in: ") + f.label; el.focus(); return; }
+        if (f.requiredIf && !out[f.id] && $("sf_" + f.requiredIf[0]).value === f.requiredIf[1]) { $("sheetErr").textContent = f.requiredMsg || "Fill in: " + f.label; el.focus(); return; }
         if (f.type === "number" && out[f.id] !== "" && (isNaN(Number(out[f.id])) || (f.min !== undefined && Number(out[f.id]) < f.min))) { $("sheetErr").textContent = "Check the number in: " + f.label; el.focus(); return; }
       }
       close(out);
@@ -607,7 +609,8 @@ async function renderHome(){
   document.querySelectorAll("[data-goto]").forEach(b => b.onclick = () => { S.filter = b.dataset.goto; location.hash = "#/loads"; });
   if (seesHistory()) try {
     const acts = await q(sb.from("activity").select("*").eq("major", true).order("at", {ascending:false}).limit(12));
-    const host = $("homeFeed"); if (host) host.innerHTML = acts.length ? acts.map(a => feedItem(a, true)).join("") : `<p class="mut small">No updates yet.</p>`;
+    const lines = await feedLines(acts);
+    const host = $("homeFeed"); if (host) { host.innerHTML = acts.length ? acts.map(a => feedItem(a, true, lines)).join("") : `<p class="mut small">No updates yet.</p>`; feedLinks(); }
   } catch(e) { const host = $("homeFeed"); if (host) host.innerHTML = `<p class="mut small">Updates need signal.</p>`; }
 }
 
@@ -772,7 +775,7 @@ async function renderLoad(id){
       ${its.length ? its.map(ln => {
         const chg = freshIds.has("load_lines:" + ln.id) || freshIds.has("line_prices:" + ln.id);
         return `<div class="item" ${chg ? 'style="background:#fff7f6"' : ""}><div class="row"><b class="grow">${esc(ln.wood_type)}</b>${chg ? `<span class="flag edited">Changed</span>` : ""}${ln.tally_id && canTally() ? `<span class="na-pill">From tally</span>` : ""}</div>
-          <div class="small"><b class="num">${esc(ln.tally_id ? cft2(ln.quantity) + " CFT" : qty(ln.quantity, ln.unit))}</b> · ${esc(GRADES[ln.size_grade] || "Size not set")}${ln.dimensions ? " · " + esc(ln.dimensions) : ""}</div>
+          <div class="small"><b class="num">${esc(ln.tally_id ? cft2(ln.quantity) + " CFT" : qty(ln.quantity, ln.unit))}</b> · ${esc(GRADES[ln.size_grade] || (ln.dimensions ? "Other size" : "Size not set"))}${ln.dimensions ? " · " + esc(ln.dimensions) : ""}</div>
           ${canSeeRates() ? `<div class="price">Purchase: ${ln.rate != null ? `<b class="num">${inr(ln.rate)}</b> per ${esc(ln.unit)}${Number(ln.adjustment) ? ` ${Number(ln.adjustment) < 0 ? "−" : "+"} ${inr(Math.abs(Number(ln.adjustment)))} adj.` : ""} = <b class="num">${inr(ln.amount)}</b>` : `<span class="mut">no rate yet</span>`} ${can("rates") ? `<button class="btn sm" data-rate="${ln.id}" style="margin-left:6px">${ln.rate != null ? "Change rate" : "Set rate"}</button>` : ""}</div>` : ""}
           <div class="row" style="margin-top:6px">${ln.tally_id ? (canTally() ? `<a class="btn sm" href="#/tally/${a.id}/${ln.tally_id}">Open tally</a>` : "") : `<button class="btn sm" data-item="${ln.id}">Edit</button>`}</div></div>`;
       }).join("") : `<p class="small mut">No wood items yet.</p>`}
@@ -968,6 +971,12 @@ function describe(a, lines, allocs){
     return `${a.action === "insert" ? "Added" : "Removed"} piece tally${ch.wood_type ? " (" + esc(ch.wood_type) + ")" : ""}: <b>${esc(tt(ch.counts || {}))}</b>`;
   }
   if (a.action === "update") return `${esc(ent)}${a.entity === "load_lines" || a.entity === "line_prices" ? esc(lineLabel()) : ""} changed:` + Object.entries(ch).filter(([k]) => k !== "transporter_id" || isOwner()).map(([k, v]) => `<br>${esc(FIELD[k] || k)}: ${esc(fmt(k, v[0]))} → <b>${esc(fmt(k, v[1]))}</b>`).join("");
+  if (a.entity === "line_prices" && a.action === "insert") {
+    const ln = (lines || []).find(x => String(x.id) === String(a.entity_id)), adj = Number(ch.adjustment) || 0;
+    return `Added purchase rate${esc(lineLabel())}: <b>${esc(inr(ch.rate) + (ln && ln.unit ? " per " + ln.unit : ""))}</b>${adj ? " · adjustment " + esc((adj > 0 ? "+" : "−") + inr(Math.abs(adj))) : ""}`;
+  }
+  if (a.entity === "sawmill_rates" && a.action === "insert")
+    return `Sawmill rate set: <b>${esc([millName(ch.sawmill_id), ch.wood_type, ch.size_grade ? GRADES[ch.size_grade] : "Any size", inr(ch.rate) + " per " + (ch.unit || "unit"), ch.effective_from ? "from " + dDay(ch.effective_from) : ""].filter(Boolean).join(" · "))}</b>`;
   const keyBits = {loads: ["vehicle_no","truck_stage"], load_allocations:["sawmill_id","owner_name"], sawmill_rates:["sawmill_id","wood_type","rate","unit","effective_from"], load_lines:["sawmill_id","wood_type","size_grade","quantity","unit"], line_prices:["rate","adjustment"], load_costs:["cost_type","amount"], load_billing:["invoice_no","sale_rate","gst_amount"], payments:["party_kind","amount","mode"], load_files:["kind"]}[a.entity] || [];
   const bits = keyBits.filter(k => ch[k] !== undefined && !(k === "adjustment" && !Number(ch[k]))).map(k => k === "unit" ? "" : (k === "quantity" ? fmt(k, ch[k]) + " " + (ch.unit || "") : fmt(k, ch[k]))).filter(Boolean).join(" · ");
   return `${a.action === "insert" ? (a.entity === "load_files" ? "Uploaded" : "Added") : "Removed"} ${esc(ent.toLowerCase())}${a.entity === "line_prices" ? esc(lineLabel()) : ""}${bits ? ": <b>" + esc(bits) + "</b>" : ""}`;
@@ -979,12 +988,22 @@ function tlItem(a, since, lines, allocs){
   return `<div class="tl ${isNew ? "new" : ""} ${a.action === "note" ? "note" : ""} ${a.visibility !== "all" ? "adm" : ""}"><div class="when">${avatar(a.actor)}<b>${esc(dExact(a.at))}</b> · ${esc(person(a.actor))} · ${stagePill(a.truck_stage)}</div>
     <div class="what">${describe(a, lines, allocs)}</div>${noteLine(a)}</div>`;
 }
-function feedItem(a, compact){
-  const L = S.loads.find(x => x.id === a.load_id);
-  return `<a class="tl ${a.action === "note" ? "note" : ""} ${a.visibility !== "all" ? "adm" : ""}" href="#/load/${a.load_id}" style="display:block;text-decoration:none;color:inherit">
-    <div class="when">${avatar(a.actor)}<b>${esc(L ? L.load_no + (L.vehicle_no ? " · " + L.vehicle_no : "") : "Load #" + a.load_id)}</b> · ${esc(dExact(a.at))} · ${esc(person(a.actor))}</div>
-    <div class="what">${describe(a, [])}</div>${noteLine(a)}</a>`;
+function feedItem(a, compact, lines){
+  const L = S.loads.find(x => x.id === a.load_id), ch = a.changes || {};
+  let head, href = "#/load/" + a.load_id, extra = "";
+  if (a.load_id != null) head = L ? L.load_no + (L.vehicle_no ? " · " + L.vehicle_no : "") : "Load #" + a.load_id;
+  else if (a.entity === "sawmill_rates") { head = "Sawmill rates · " + millName(pick(ch.sawmill_id)); href = "#/rates"; extra = ` data-ratemill="${esc(pick(ch.sawmill_id) ?? "")}"`; }
+  else if (a.entity === "payments" && pick(ch.sawmill_id) != null) { head = "Payment · " + millName(pick(ch.sawmill_id)); href = "#/party/mill/" + pick(ch.sawmill_id); }
+  else if (a.entity === "payments" && pick(ch.party_id) != null) { head = "Payment · " + partyName(pick(ch.party_id)); href = "#/party/" + (pick(ch.party_kind) || "buyer") + "/" + pick(ch.party_id); }
+  else { head = ENTITY[a.entity] || a.entity; href = "#/updates"; }
+  return `<a class="tl ${a.action === "note" ? "note" : ""} ${a.visibility !== "all" ? "adm" : ""}" href="${href}"${extra} style="display:block;text-decoration:none;color:inherit">
+    <div class="when">${avatar(a.actor)}<b>${esc(head)}</b> · ${esc(dExact(a.at))} · ${esc(person(a.actor))}</div>
+    <div class="what">${describe(a, lines || [])}</div>${noteLine(a)}</a>`;
 }
+/* The value in a history row: an insert or delete stores the value, an update stores [old, new]. */
+const pick = v => Array.isArray(v) ? (v[1] ?? v[0]) : v;
+/* A rate-card update opens the rates page at that sawmill. */
+const feedLinks = () => document.querySelectorAll("[data-ratemill]").forEach(x => x.addEventListener("click", () => { if (x.dataset.ratemill) S.rateMill = Number(x.dataset.ratemill); }));
 
 /* ---------- sawmill allocation (one per sawmill on a truck trip) ---------- */
 async function allocForm(L, a, done){
@@ -1016,13 +1035,13 @@ async function allocForm(L, a, done){
 }
 /* ---------- wood item inside a sawmill allocation ---------- */
 async function itemForm(a, ln, done){
-  /* Owner, 30 Nov 2026: wood type, size with a free note (e.g. firewood: round or split), quantity and unit. Pieces are a unit. */
+  /* Owner, 30 Nov 2026: wood type, size (Small / Medium / Large / Other), an item description box (e.g. firewood: round pieces), quantity and unit. Pieces are a unit. */
   const units = UNITS.includes(ln?.unit) || !ln ? UNITS : [...UNITS, ln.unit];
   const other = !!ln && !ln.size_grade && !!ln.dimensions;   // saved earlier with "Other"
   const v = await sheet({title: (ln ? "Edit wood item · " : "Add wood item · ") + a.sawmill_name, fields: [
     {id:"wood_type", label:"Wood type", type:"text", list:S.woods, value:ln?.wood_type ?? "", required:true, placeholder:"Search: Country Wood, Acacia, Teak…", hint: can("plan") ? "A new name is added to the list for everyone." : "Pick from the list. The owner can add new wood types."},
     {id:"size_grade", label:"Size", type:"select", options:[["", "— choose —"], ...Object.entries(GRADES), ["other", "Other (write the size or shape)"]], value: other ? "other" : (ln?.size_grade ?? ""), required:true},
-    {id:"dimensions", label:"Other size or shape", type:"text", value: other ? ln.dimensions : "", placeholder:"e.g. Firewood: round pieces", required:true, showIf:["size_grade", "other"]},
+    {id:"dimensions", label:"Item description", type:"text", value: ln?.dimensions ?? "", placeholder:"e.g. Firewood: round pieces", hint:"Size, shape or other details (optional). Needed when Size is Other.", requiredIf:["size_grade", "other"], requiredMsg:"Size is Other: write the size or shape in Item description."},
     {id:"quantity", label:"Quantity", type:"number", value:ln?.quantity ?? "", min:0, required:true},
     {id:"unit", label:"Unit", type:"select", options:units.map(u => [u, u]), value:ln?.unit ?? "CFT"}
   ], ok: ln ? "Save" : "Add item", danger: ln ? "Remove item" : null});
@@ -1034,9 +1053,7 @@ async function itemForm(a, ln, done){
       if (!can("plan")) return toast("Choose a wood type from the list. The owner can add new ones.", true);
       await q(sb.from("wood_types").insert({name: wood})); S.woods.push(wood);
     }
-    const rec = {wood_type: known || wood, size_grade: v.size_grade === "other" ? null : v.size_grade, quantity: num(v.quantity), unit: v.unit, change_reason: null};
-    if (v.size_grade === "other") rec.dimensions = v.dimensions.trim();
-    else if (!ln || other) rec.dimensions = null;   // an older note on a Small/Medium/Large item is kept
+    const rec = {wood_type: known || wood, size_grade: v.size_grade === "other" ? null : v.size_grade, dimensions: v.dimensions || null, quantity: num(v.quantity), unit: v.unit, change_reason: null};
     if (ln) await q(sb.from("load_lines").update(rec).eq("id", ln.id));
     else {
       const st = (S.loads.find(l => l.id === a.load_id) || {}).truck_stage;
@@ -1313,7 +1330,7 @@ function loadDoc(L, allocs, lines, owner){
   allocs.forEach(a => {
     const its = lines.filter(x => x.allocation_id === a.id).sort((x, y) => (SIZE_ORDER[x.size_grade] ?? 3) - (SIZE_ORDER[y.size_grade] ?? 3) || x.id - y.id);
     its.forEach((x, i) => rows.push({sl: ++sl, mill: a.sawmill_name, millOwner: a.owner_name, first: i === 0, span: its.length,
-      product: [x.wood_type, x.dimensions].filter(Boolean).join(" – "), size: GRADES[x.size_grade] || "-",
+      product: [x.wood_type, x.dimensions].filter(Boolean).join(" – "), size: GRADES[x.size_grade] || (x.dimensions ? "Other" : "-"),
       qty: x.tally_id ? cft2(x.quantity) : (x.quantity == null ? "-" : Number(x.quantity).toLocaleString("en-IN", {maximumFractionDigits:3})), unit: x.unit,
       rate: owner && x.rate != null ? Number(x.rate) : null, amount: owner && x.amount != null ? Number(x.amount) : null}));
   });
@@ -1549,14 +1566,76 @@ async function renderLoadForm(id, register){
 /* =====================================================================
    Updates feed (all loads)
    ===================================================================== */
+/* Which sawmill and wood each purchase-rate update is about (so the list can say it). */
+async function feedLines(acts){
+  const ids = [...new Set(acts.filter(a => a.entity === "line_prices" && a.entity_id).map(a => Number(a.entity_id)))];
+  const out = [];
+  for (let i = 0; i < ids.length; i += 100)
+    try { out.push(...await q(sb.from("v_lines").select("id,load_id,sawmill_id,sawmill_name,wood_type,unit").in("id", ids.slice(i, i + 100)))); } catch(e) {}
+  return out;
+}
+/* Updates: the major changes across all loads, newest first.
+   Owner, 30 Nov 2026: search by truck number or mill name.
+   A truck number finds every update on that truck's loads. A mill name finds the mill's rate cards and payments,
+   its own wood-item rates and expenses, and the truck-level updates (freight, bills) of loads that went to that mill. */
 async function renderUpdates(){
   chrome("Updates", {nav:"updates"});
-  $("app").innerHTML = `<div class="empty">Loading…</div>`;
-  try {
-    const acts = await q(sb.from("activity").select("*").eq("major", true).order("at", {ascending:false}).order("id", {ascending:false}).limit(150));
-    if (here() !== "#/updates") return;
-    $("app").innerHTML = `<p class="small mut" style="margin-top:0">Major changes across all loads: rates (sawmill rates by size and the rate on each wood item), freight and charges, bills and payments, staff updates and the owner's Completed note. Everything else is still recorded and comes out in the Excel export.</p><div class="card">${acts.length ? acts.map(a => feedItem(a)).join("") : `<p class="mut">No updates yet.</p>`}</div>`;
-  } catch(e) { $("app").innerHTML = `<div class="empty">${esc(errText(e))}</div>`; }
+  const h0 = here();
+  $("app").innerHTML = `<p class="small mut" style="margin-top:0">Major changes across all loads: rates (sawmill rates by size and the rate on each wood item), freight and charges, bills and payments, staff updates and the owner's Completed note. Everything else is still recorded and comes out in the Excel export.</p>
+    <input class="search" id="upSearch" type="search" placeholder="Search truck number or mill name" value="${esc(S.upQ || "")}" aria-label="Search updates by truck number or mill name" autocomplete="off">
+    <div id="upInfo" class="small mut" style="margin:-4px 0 8px"></div>
+    <div class="card" id="upList"><p class="mut">Loading…</p></div>`;
+  const key = x => String(x ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  let allocs = null, seq = 0, timer = null;
+  const draw = async () => {
+    const my = ++seq, typed = (S.upQ || "").trim(), k = key(typed);
+    const list = $("upList"), info = $("upInfo");
+    try {
+      let acts;
+      if (!k) acts = await q(sb.from("activity").select("*").eq("major", true).order("at", {ascending:false}).order("id", {ascending:false}).limit(150));
+      else {
+        if (!allocs) allocs = await q(sb.from("load_allocations").select("id,load_id,sawmill_id"));
+        const mills = new Set(S.sawmills.filter(m => key(m.name).includes(k)).map(m => m.id));
+        const truckLoads = new Set(S.loads.filter(l => key(l.vehicle_no).includes(k) || key(l.load_no).includes(k)).map(l => l.id));
+        const millLoads = new Set(allocs.filter(a => mills.has(a.sawmill_id)).map(a => a.load_id));
+        const allocMill = Object.fromEntries(allocs.map(a => [a.id, a.sawmill_id]));
+        const ids = [...new Set([...truckLoads, ...millLoads])], parts = [];
+        for (let i = 0; i < ids.length; i += 100)
+          parts.push(q(sb.from("activity").select("*").eq("major", true).in("load_id", ids.slice(i, i + 100)).order("at", {ascending:false}).limit(1000)));
+        if (mills.size) parts.push(q(sb.from("activity").select("*").eq("major", true).is("load_id", null).order("at", {ascending:false}).limit(1000)));
+        const found = (await Promise.all(parts)).flat();
+        const lines = await feedLines(found), lineMill = Object.fromEntries(lines.map(x => [String(x.id), x.sawmill_id]));
+        const rowMill = a => {   // the one sawmill an update is about, or null when it is about the whole truck
+          const ch = a.changes || {};
+          if (a.entity === "sawmill_rates" || a.entity === "payments") return pick(ch.sawmill_id) ?? null;
+          if (a.entity === "line_prices") return lineMill[String(a.entity_id)] ?? null;
+          if (a.entity === "load_costs") { const al = pick(ch.allocation_id); return al != null ? allocMill[al] ?? null : null; }
+          return null;
+        };
+        const seen = new Set();
+        acts = found.filter(a => {
+          if (seen.has(a.id)) return false; seen.add(a.id);
+          if (truckLoads.has(a.load_id)) return true;
+          const m = rowMill(a);
+          return m != null ? mills.has(Number(m)) : millLoads.has(a.load_id);
+        }).sort((x, y) => (y.at > x.at) - (y.at < x.at) || y.id - x.id).slice(0, 300);
+        if (my !== seq || here() !== h0) return;
+        info.textContent = acts.length ? `${acts.length} update${acts.length === 1 ? "" : "s"} for "${typed}"` : "";
+        list.innerHTML = acts.length ? acts.map(a => feedItem(a, false, lines)).join("")
+          : `<p class="mut">${truckLoads.size || mills.size ? `No rates, freight, bills or payments yet for "${esc(typed)}".` : `No truck or mill matches "${esc(typed)}".`}</p>`;
+        feedLinks(); return;
+      }
+      const lines = await feedLines(acts);
+      if (my !== seq || here() !== h0) return;
+      info.textContent = "";
+      list.innerHTML = acts.length ? acts.map(a => feedItem(a, false, lines)).join("") : `<p class="mut">No updates yet.</p>`;
+      feedLinks();
+    } catch(e) { if (my === seq && here() === h0) list.innerHTML = `<p class="mut">${esc(errText(e))}</p>`; }
+  };
+  const box = $("upSearch");
+  box.oninput = () => { S.upQ = box.value; clearTimeout(timer); timer = setTimeout(draw, 300); };
+  box.onsearch = () => { S.upQ = box.value; clearTimeout(timer); draw(); };
+  draw();
 }
 
 /* =====================================================================
