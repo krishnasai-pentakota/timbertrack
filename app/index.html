@@ -185,6 +185,8 @@ textarea.in{min-height:76px}
 .seg button{flex:1;min-width:64px;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);font-weight:700;cursor:pointer;font-size:14.5px}
 .seg button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}
 .hint{font-size:13px;color:var(--mut);margin-top:4px}
+.drow{display:grid;grid-template-columns:1fr 84px auto;gap:6px;margin-bottom:6px}
+.dets{margin:4px 0 0;padding-left:18px;font-size:13px}.dets li{margin:1px 0}
 .req::after{content:" *";color:var(--red)}
 .savebar{position:fixed;left:0;right:0;bottom:0;z-index:35;background:var(--card);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
 .savebar .in2{max-width:860px;margin:0 auto;display:flex;gap:8px}
@@ -257,7 +259,7 @@ footer{text-align:center;color:var(--mut);font-size:12.5px;margin-top:18px}
 const CFG = window.ADITYA_CONFIG || {};
 const SUPABASE_URL = CFG.url || "https://yqcsmuycditxkhvdfwyz.supabase.co";
 const SUPABASE_KEY = CFG.key || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlxY3NtdXljZGl0eGtodmRmd3l6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzI3MzcsImV4cCI6MjExMTEwODczN30.qNVM2PJWVsK35nxS8da07YMh4xxrHpu4r2YNFpxSOJU";
-const APP_VERSION = "3.7 (30 Nov 2026)";
+const APP_VERSION = "3.8 (30 Nov 2026)";
 const JSPDF_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
 const AUTOTABLE_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js";
 const XLSX_URL = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
@@ -272,6 +274,17 @@ const LINE_ST = {planned:"Planned", loading:"Loading", done:"Done"};
 /* Units used by sawmills (owner, 26 Nov). */
 const UNITS = ["CFT","CBM","RFT","SFT","Tons","Pieces"];
 const GRADES = {small:"Small", medium:"Medium", large:"Large"};
+/* Item descriptions (owner, 30 Nov 2026): any number on one wood item, each with its own number of pieces
+   (e.g. Teak, Small: "6 ft × 5 in" 20 pcs, "4 ft round" 12 pcs). Items saved before keep their one text. */
+const detailsOf = ln => Array.isArray(ln?.details) && ln.details.length ? ln.details : (ln?.dimensions ? [{d: ln.dimensions, pcs: null}] : []);
+const detailText = arr => (arr || []).map(x => x.d + (x.pcs != null && x.pcs !== "" ? " – " + x.pcs + " pcs" : "")).join("; ");
+const detHtml = ln => {
+  const ds = detailsOf(ln); if (!ds.length) return "";
+  const counted = ds.filter(x => x.pcs != null), tot = counted.reduce((a, x) => a + Number(x.pcs), 0);
+  return `<ul class="dets">${ds.map(x => `<li>${esc(x.d)}${x.pcs != null ? ` <b class="num">· ${esc(x.pcs)} pcs</b>` : ""}</li>`).join("")}${counted.length > 1 ? `<li class="mut">Total in descriptions: <b class="num">${tot} pcs</b></li>` : ""}</ul>`;
+};
+/* The weighbridge slip at the end of the trip (owner, 30 Nov 2026): the owner uploads it; owner and accountant see it. */
+const FINAL_SLIP = "Final weigh slip";
 const TALLY_TH = [1, 1.5, 2];   // thickness classes in the client's workbook (inches)
 /* Planning and Truck fixed belong to the owner (and anyone given the "plan" permission). */
 const OWNER_STAGES = ["planning","truck_fixed"];
@@ -284,7 +297,7 @@ const DOCS_LIST = () => [{kind:"Driver with truck", label:"Driver with truck", m
 const CFT_GUIDE = {30:1150, 35:1350};
 const FILE_KINDS = ["Loading photo","E-way bill","Lorry receipt (LR)","Invoice copy","Other"];   // general photos; driver documents and weigh slips have their own sections
 const MODES = {cash:"Cash", upi:"UPI", bank:"Bank", cheque:"Cheque", other:"Other"};
-const FIELD = {load_date:"Date",truck_stage:"Stage",vehicle_no:"Truck no",capacity_t:"Capacity (T)",driver_name:"Driver",driver_phone:"Driver phone",transporter_id:"Transporter",capacity_cft:"Capacity (CFT)",reached_at:"Truck reached",loading_done_at:"Loading done",slip_net_weight_t:"Slip net weight (T)",allocation_id:"Sawmill",owner_name:"Sawmill owner",party_name:"Party name",dimensions:"Dimensions",pieces:"Pieces",receipt_path:"Receipt",effective_from:"Effective from",party_id:"Buyer",destination:"Destination",destination_state:"State",eway_bill_no:"E-way bill no",net_weight_t:"Kata net weight (T)",notes:"Notes",
+const FIELD = {details:"Item description", load_date:"Date",truck_stage:"Stage",vehicle_no:"Truck no",capacity_t:"Capacity (T)",driver_name:"Driver",driver_phone:"Driver phone",transporter_id:"Transporter",capacity_cft:"Capacity (CFT)",reached_at:"Truck reached",loading_done_at:"Loading done",slip_net_weight_t:"Slip net weight (T)",allocation_id:"Sawmill",owner_name:"Sawmill owner",party_name:"Party name",dimensions:"Item description (text)",pieces:"Pieces",receipt_path:"Receipt",effective_from:"Effective from",party_id:"Buyer",destination:"Destination",destination_state:"State",eway_bill_no:"E-way bill no",net_weight_t:"Kata net weight (T)",notes:"Notes",
   sawmill_id:"Mill",wood_type:"Wood",unit:"Unit",quantity:"Quantity",length_ft:"Length (ft)",size_grade:"Size",line_status:"Line status",loaded_on:"Loaded on",
   rate:"Rate (₹)",adjustment:"Adjustment (₹)",line_id:"Item",cost_type:"Category",amount:"Amount (₹)",paid_to:"Paid to",paid_on:"Paid on",note:"Note",
   invoice_no:"Invoice no",invoice_date:"Invoice date",sale_unit:"Sale unit",sale_qty:"Sale qty",sale_rate:"Sale rate (₹)",sale_adjustment:"Sale adjustment (₹)",gst_amount:"GST (₹)",credit_days:"Credit days",
@@ -375,9 +388,11 @@ function sheet({title, intro = "", fields = [], ok = "Save", danger = null}){
   fields = fields.filter(Boolean);   // a field can be switched off (e.g. the old reason box)
   return new Promise(resolve => {
     const bg = document.createElement("div"); bg.className = "sheetbg";
+    const detRow = r => `<div class="drow"><input class="in dd" type="text" placeholder="e.g. 6 ft × 5 in" value="${esc(r.d ?? "")}"><input class="in dp" type="number" inputmode="numeric" min="0" step="1" placeholder="Pieces" value="${esc(r.pcs ?? "")}"><button type="button" class="btn sm dx" aria-label="Remove this description">×</button></div>`;
     const field = f => {
       const req = f.required ? " req" : "";
       if (f.type === "select") return `<label class="f"><span class="${req}">${esc(f.label)}</span><select class="in" id="sf_${f.id}">${f.options.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(f.value ?? "") ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>${f.hint ? `<div class="hint">${esc(f.hint)}</div>` : ""}</label>`;
+      if (f.type === "details") return `<div class="f"><span>${esc(f.label)}</span><div id="sf_${f.id}_rows">${(f.value && f.value.length ? f.value : [{}]).map(detRow).join("")}</div><button type="button" class="btn sm" id="sf_${f.id}_add">+ Add description</button>${f.hint ? `<div class="hint">${esc(f.hint)}</div>` : ""}</div>`;
       if (f.type === "textarea") return `<label class="f"><span class="${req}">${esc(f.label)}</span><textarea class="in" id="sf_${f.id}" placeholder="${esc(f.placeholder || "")}">${esc(f.value ?? "")}</textarea>${f.hint ? `<div class="hint">${esc(f.hint)}</div>` : ""}</label>`;
       if (f.type === "file") return `<label class="f"><span>${esc(f.label)}</span><input class="in" id="sf_${f.id}" type="file" accept="image/*,application/pdf"></label>`;
       if (f.type === "check") return `<label class="row" style="margin-bottom:12px"><input type="checkbox" id="sf_${f.id}" ${f.value ? "checked" : ""} style="width:22px;height:22px"> <span>${esc(f.label)}</span></label>`;
@@ -391,6 +406,15 @@ function sheet({title, intro = "", fields = [], ok = "Save", danger = null}){
     const showHide = () => fields.filter(f => f.showIf).forEach(f => $("sf_" + f.id).closest("label").classList.toggle("hidden", !shown(f)));
     fields.filter(f => f.showIf).forEach(f => $("sf_" + f.showIf[0]).addEventListener("change", () => { showHide(); if (shown(f)) $("sf_" + f.id).focus(); }));
     showHide();
+    fields.filter(f => f.type === "details").forEach(f => {
+      const box = $("sf_" + f.id + "_rows"), add = $("sf_" + f.id + "_add");
+      const fix = () => { const rows = [...box.querySelectorAll(".drow")];
+        rows.forEach((r, i) => { const d = r.querySelector(".dd"); if (i) d.removeAttribute("id"); else d.id = "sf_" + f.id; d.setAttribute("aria-label", f.label + " " + (i + 1)); r.querySelector(".dp").setAttribute("aria-label", "Pieces " + (i + 1)); });
+        add.disabled = rows.length >= 50; };
+      box.addEventListener("click", e => { const x = e.target.closest(".dx"); if (!x) return; x.closest(".drow").remove(); if (!box.querySelector(".drow")) box.insertAdjacentHTML("beforeend", detRow({})); fix(); });
+      add.onclick = () => { box.insertAdjacentHTML("beforeend", detRow({})); fix(); box.lastElementChild.querySelector(".dd").focus(); };
+      fix();
+    });
     fields.filter(f => f.requiredIf).forEach(f => $("sf_" + f.requiredIf[0]).addEventListener("change", e => { if (e.target.value === f.requiredIf[1]) $("sf_" + f.id).focus(); }));
     const close = v => { bg.remove(); resolve(v); };
     const first = bg.querySelector("input,select,textarea"); if (first) first.focus({preventScroll:true});   // immediately: a delayed focus could steal typing from another box
@@ -401,6 +425,16 @@ function sheet({title, intro = "", fields = [], ok = "Save", danger = null}){
       e.preventDefault();
       const out = {};
       for (const f of fields) {
+        if (f.type === "details") {
+          const rows = [...document.querySelectorAll(`#sf_${f.id}_rows .drow`)].map(r => ({de: r.querySelector(".dd"), pe: r.querySelector(".dp"), d: r.querySelector(".dd").value.trim(), pcs: r.querySelector(".dp").value.trim()}));
+          const bad = rows.find(r => r.pcs !== "" && !/^\d+$/.test(r.pcs)) || rows.find(r => r.pe.validity && r.pe.validity.badInput);
+          if (bad) { $("sheetErr").textContent = "Pieces must be a whole number."; bad.pe.focus(); return; }
+          const noText = rows.find(r => !r.d && r.pcs !== "");
+          if (noText) { $("sheetErr").textContent = "Write the description for the " + noText.pcs + " pieces."; noText.de.focus(); return; }
+          out[f.id] = rows.filter(r => r.d).map(r => ({d: r.d, pcs: r.pcs === "" ? null : Number(r.pcs)}));
+          if (f.requiredIf && !out[f.id].length && $("sf_" + f.requiredIf[0]).value === f.requiredIf[1]) { $("sheetErr").textContent = f.requiredMsg || "Fill in: " + f.label; rows[0].de.focus(); return; }
+          continue;
+        }
         const el = $("sf_" + f.id);
         if (!shown(f)) { out[f.id] = ""; continue; }
         out[f.id] = f.type === "check" ? el.checked : f.type === "file" ? (el.files[0] || null) : el.value.trim();
@@ -775,7 +809,7 @@ async function renderLoad(id){
       ${its.length ? its.map(ln => {
         const chg = freshIds.has("load_lines:" + ln.id) || freshIds.has("line_prices:" + ln.id);
         return `<div class="item" ${chg ? 'style="background:#fff7f6"' : ""}><div class="row"><b class="grow">${esc(ln.wood_type)}</b>${chg ? `<span class="flag edited">Changed</span>` : ""}${ln.tally_id && canTally() ? `<span class="na-pill">From tally</span>` : ""}</div>
-          <div class="small"><b class="num">${esc(ln.tally_id ? cft2(ln.quantity) + " CFT" : qty(ln.quantity, ln.unit))}</b> · ${esc(GRADES[ln.size_grade] || (ln.dimensions ? "Other size" : "Size not set"))}${ln.dimensions ? " · " + esc(ln.dimensions) : ""}</div>
+          <div class="small"><b class="num">${esc(ln.tally_id ? cft2(ln.quantity) + " CFT" : qty(ln.quantity, ln.unit))}</b> · ${esc(GRADES[ln.size_grade] || (detailsOf(ln).length ? "Other size" : "Size not set"))}</div>${detHtml(ln)}
           ${canSeeRates() ? `<div class="price">Purchase: ${ln.rate != null ? `<b class="num">${inr(ln.rate)}</b> per ${esc(ln.unit)}${Number(ln.adjustment) ? ` ${Number(ln.adjustment) < 0 ? "−" : "+"} ${inr(Math.abs(Number(ln.adjustment)))} adj.` : ""} = <b class="num">${inr(ln.amount)}</b>` : `<span class="mut">no rate yet</span>`} ${can("rates") ? `<button class="btn sm" data-rate="${ln.id}" style="margin-left:6px">${ln.rate != null ? "Change rate" : "Set rate"}</button>` : ""}</div>` : ""}
           <div class="row" style="margin-top:6px">${ln.tally_id ? (canTally() ? `<a class="btn sm" href="#/tally/${a.id}/${ln.tally_id}">Open tally</a>` : "") : `<button class="btn sm" data-item="${ln.id}">Edit</button>`}</div></div>`;
       }).join("") : `<p class="small mut">No wood items yet.</p>`}
@@ -801,6 +835,19 @@ async function renderLoad(id){
         <input type="file" id="slip-${a.id}" data-alloc="${a.id}" accept="image/*,application/pdf" multiple hidden></div>`;
     }).join("") : `<p class="mut small">Weigh-slip sections appear here, one for each sawmill on this truck.</p>`}</div>`;
 
+  // ---- step 5 (owner, 30 Nov 2026): once the truck is dispatched (In transit) or delivered, the final weigh slip and the export.
+  // The owner uploads the slip; the owner and the accountant see it and export. Staff never get this card or the slip.
+  if (can("finance") && ["in_transit","delivered","completed"].includes(L.truck_stage)) {
+    const fs = files.filter(f => f.kind === FINAL_SLIP);
+    h += `<div class="card" id="endCard"><div class="sect"><h3><span class="stepno">5</span>Final weigh slip and export</h3></div>
+      <div class="slip"><div class="hd"><b class="grow">Final weigh slip</b>${fs.length ? `<span class="ok-pill">${fs.length} uploaded</span>` : `<span class="na-pill">Not Uploaded</span>`}</div>
+        ${fs.length ? `<div class="thumbs">${fs.map(f => fileTile(f)).join("")}</div>${isOwner() ? `<div class="row" style="margin-top:6px">${fs.map((f, i) => `<button class="btn sm" data-delfile="${f.id}">Remove ${fs.length > 1 ? "slip " + (i + 1) : "slip"}</button>`).join("")}</div>` : ""}`
+          : `<p class="small mut" style="margin:4px 0 0">The weighbridge slip after the truck is dispatched or delivered.</p>`}
+        ${isOwner() ? `<label class="btn sm" style="margin-top:8px" for="finalPick">Upload final weigh slip</label><input type="file" id="finalPick" accept="image/*,application/pdf" multiple hidden>` : ""}</div>
+      <div class="row" style="margin-top:12px"><button class="btn pri grow" id="endPdf">Export PDF</button><button class="btn grow" id="endXlsx">Export Excel</button></div>
+      <p class="tiny mut" style="margin:6px 0 0">PDF: the owner copy with rates and amounts, with the final weigh slip on the last page. Excel: this load's details, wood items, documents${canSeeExp() ? ", expenses" : ""}, payments and history.</p></div>`;
+  }
+
   // ---- expenses (expense / finance people only)
   if (canSeeExp()) {
     h += `<div class="card"><div class="sect"><h3>Freight and expenses</h3>${can("expenses") ? `<button class="btn sm" id="addExp">+ Add expense</button>` : ""}</div>
@@ -822,7 +869,7 @@ async function renderLoad(id){
   }
 
   // ---- other photos
-  const others = files.filter(f => !["Driver with truck","Driving licence","C-Book / RC","Weigh slip"].includes(f.kind));
+  const others = files.filter(f => !["Driver with truck","Driving licence","C-Book / RC","Weigh slip", FINAL_SLIP].includes(f.kind));
   h += `<div class="card"><div class="sect"><h3>Other photos and documents</h3></div>
     ${others.length ? `<div class="files">${others.map(f => `<div class="file">${fileTile(f)}<div class="cap"><b>${esc(f.kind)}</b>${freshIds.has("load_files:" + f.id) ? ' <span class="flag edited">New</span>' : ""}<div class="mut">${esc(dShort(f.created_at))} · ${esc(person(f.created_by))}</div>${isOwner() || f.created_by === S.user.id ? `<button class="btn sm red" style="margin-top:6px;width:100%" data-delfile="${f.id}">Remove</button>` : ""}</div></div>`).join("")}</div>` : `<p class="mut small">E-way bill, lorry receipt, loading photos.</p>`}
     <div class="row"><select class="in grow" id="fKind" aria-label="Photo type">${FILE_KINDS.map(k => `<option>${esc(k)}</option>`).join("")}</select><label class="btn" for="fPick" id="fPickBtn">+ Add photo</label></div>
@@ -836,7 +883,7 @@ async function renderLoad(id){
   else h += `<div class="card"><div class="sect"><h3>Send an update to the office</h3></div>
     <form id="noteForm" class="row" style="align-items:flex-start"><textarea class="in grow" id="noteText" placeholder="e.g. Crossed Nagpur" style="min-height:50px"></textarea><button class="btn pri">Send</button></form>
     <p class="small mut" style="margin-bottom:0">The owner and accountant see it.</p></div>`;
-  h += `<div class="row" style="margin-bottom:12px"><a class="btn wa grow" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(waText(L, lines))}">Share on WhatsApp</a>${isOwner() ? `<button class="btn red" id="delLoad">Delete load</button>` : ""}</div>`;
+  h += `<div class="row" style="margin-bottom:12px;flex-wrap:wrap"><button class="btn pri" id="saveLoad" style="flex:1 1 auto;white-space:nowrap">Save load</button><a class="btn wa" style="flex:2 1 auto;white-space:nowrap;padding-left:12px;padding-right:12px" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(waText(L, lines))}">Share on WhatsApp</a>${isOwner() ? `<button class="btn red" id="delLoad" style="flex:0 0 auto;white-space:nowrap;margin-left:auto">Delete load</button>` : ""}</div>`;
   $("app").innerHTML = h;
 
   // ---------- actions
@@ -899,6 +946,17 @@ async function renderLoad(id){
   // PDF
   const pdfGo = (btnId, owner) => { const b = $(btnId); if (!b) return; const t = b.textContent; b.onclick = async () => { b.disabled = true; b.textContent = "Preparing PDF…"; try { await exportStaffPdf(L, allocs, lines, files, {owner}); toast("PDF ready."); } catch(e) { toast(errText(e), true); } b.disabled = false; b.textContent = t; }; };
   pdfGo("pdfBtn", false); pdfGo("ownerPdfBtn", true);
+  const fp = $("finalPick");
+  if (fp) fp.onchange = async () => {
+    const list = [...fp.files]; if (!list.length) return;
+    const lb = document.querySelector('label[for="finalPick"]'); if (lb) lb.textContent = "Uploading…";
+    try { for (const f of list) await uploadFile(id, f, FINAL_SLIP, null, `final/${id}`); toast(list.length > 1 ? list.length + " final weigh slips saved." : "Final weigh slip saved."); reload(); }
+    catch(e) { toast(errText(e), true); fp.value = ""; if (lb) lb.textContent = "Upload final weigh slip"; }
+  };
+  const ep = $("endPdf");
+  if (ep) ep.onclick = async () => { ep.disabled = true; ep.textContent = "Preparing PDF…"; try { await exportStaffPdf(L, allocs, lines, files, {owner:true, finalSlips:true}); toast("PDF ready."); } catch(e) { toast(errText(e), true); } ep.disabled = false; ep.textContent = "Export PDF"; };
+  const ex = $("endXlsx");
+  if (ex) ex.onclick = async () => { ex.disabled = true; ex.textContent = "Preparing…"; try { await excelFor([L], `${L.load_no}${L.vehicle_no ? "_" + L.vehicle_no : ""}.xlsx`, {balances:false}); toast("Excel ready."); } catch(e) { toast(errText(e), true); } ex.disabled = false; ex.textContent = "Export Excel"; };
   // weigh slips: each upload goes to its own sawmill
   document.querySelectorAll("input[data-alloc]").forEach(inp => inp.onchange = async () => {
     const list = [...inp.files]; if (!list.length) return;
@@ -927,10 +985,30 @@ async function renderLoad(id){
     e.preventDefault(); const t = $("noteText").value.trim(); if (!t) return;
     try { await q(sb.rpc("v2_post_note", {p_load: id, p_message: t, p_admin_only: !!($("noteAdmin") && $("noteAdmin").checked)})); toast(seesHistory() ? "Update posted." : "Update sent to the office."); reload(); } catch(er) { toast(errText(er), true); }
   };
+  /* Save load (owner, 30 Nov 2026): every entry is saved the moment it is added; this checks the office has it and goes back to the list. */
+  $("saveLoad").onclick = async () => {
+    const b = $("saveLoad"), nt = $("noteText");
+    if (nt && nt.value.trim()) { toast("Send or clear the update you typed first.", true); nt.focus(); return; }
+    b.disabled = true; b.textContent = "Saving…";
+    try {
+      await q(sb.from("loads").select("id").eq("id", id));
+      await loadLoads(true); if (S.offline) throw new Error("offline");
+      const fresh = S.loads.find(x => x.id === id) || L;
+      toast(L.load_no + " saved." + (docsPending(fresh) ? " Some documents are still pending." : ""));
+      location.hash = "#/loads";
+    } catch(e) { b.disabled = false; b.textContent = "Save load"; toast("No signal: could not reach the office. Your entries so far are saved; try again when there is signal.", true); }
+  };
   const dl = $("delLoad");
   if (dl) dl.onclick = async () => {
     if (!confirm("Delete " + L.load_no + " with all its sawmills, items, expenses and bill? The history keeps a record. This cannot be undone.")) return;
-    try { await q(sb.from("loads").delete().eq("id", id)); toast("Deleted."); location.hash = "#/loads"; } catch(e) { toast(errText(e), true); }
+    try {
+      // the photos, slips and receipts go too, so they do not fill the file storage
+      const paths = (await q(sb.from("load_files").select("storage_path").eq("load_id", id))).map(f => f.storage_path)
+        .concat(canSeeExp() ? (await q(sb.from("load_costs").select("receipt_path").eq("load_id", id))).map(c => c.receipt_path) : []).filter(Boolean);
+      await q(sb.from("loads").delete().eq("id", id));
+      if (paths.length) { try { await sb.storage.from(BUCKET).remove(paths); } catch(e) {} }
+      toast("Deleted."); location.hash = "#/loads";
+    } catch(e) { toast(errText(e), true); }
   };
 }
 
@@ -939,6 +1017,7 @@ function describe(a, lines, allocs){
   const ch = a.changes || {};
   const fmt = (k, v) => {
     if (v === null || v === undefined || v === "") return "—";
+    if (Array.isArray(v)) return k === "details" ? detailText(v) : v.join(", ");
     if (k === "truck_stage") return STAGE[v] || v;
     if (k === "line_status") return LINE_ST[v] || v;
     if (k === "size_grade") return GRADES[v] || v;
@@ -1035,13 +1114,13 @@ async function allocForm(L, a, done){
 }
 /* ---------- wood item inside a sawmill allocation ---------- */
 async function itemForm(a, ln, done){
-  /* Owner, 30 Nov 2026: wood type, size (Small / Medium / Large / Other), an item description box (e.g. firewood: round pieces), quantity and unit. Pieces are a unit. */
+  /* Owner, 30 Nov 2026: wood type, size (Small / Medium / Large / Other), item descriptions (any number, each with its pieces), quantity and unit. Pieces are a unit. */
   const units = UNITS.includes(ln?.unit) || !ln ? UNITS : [...UNITS, ln.unit];
-  const other = !!ln && !ln.size_grade && !!ln.dimensions;   // saved earlier with "Other"
+  const other = !!ln && !ln.size_grade && detailsOf(ln).length > 0;   // saved earlier with "Other"
   const v = await sheet({title: (ln ? "Edit wood item · " : "Add wood item · ") + a.sawmill_name, fields: [
     {id:"wood_type", label:"Wood type", type:"text", list:S.woods, value:ln?.wood_type ?? "", required:true, placeholder:"Search: Country Wood, Acacia, Teak…", hint: can("plan") ? "A new name is added to the list for everyone." : "Pick from the list. The owner can add new wood types."},
     {id:"size_grade", label:"Size", type:"select", options:[["", "— choose —"], ...Object.entries(GRADES), ["other", "Other (write the size or shape)"]], value: other ? "other" : (ln?.size_grade ?? ""), required:true},
-    {id:"dimensions", label:"Item description", type:"text", value: ln?.dimensions ?? "", placeholder:"e.g. Firewood: round pieces", hint:"Size, shape or other details (optional). Needed when Size is Other.", requiredIf:["size_grade", "other"], requiredMsg:"Size is Other: write the size or shape in Item description."},
+    {id:"details", label:"Item description", type:"details", value: detailsOf(ln), hint:"Size, shape or other details, with the number of pieces (optional). Add a line for each size. Needed when Size is Other.", requiredIf:["size_grade", "other"], requiredMsg:"Size is Other: write the size or shape in Item description."},
     {id:"quantity", label:"Quantity", type:"number", value:ln?.quantity ?? "", min:0, required:true},
     {id:"unit", label:"Unit", type:"select", options:units.map(u => [u, u]), value:ln?.unit ?? "CFT"}
   ], ok: ln ? "Save" : "Add item", danger: ln ? "Remove item" : null});
@@ -1053,7 +1132,7 @@ async function itemForm(a, ln, done){
       if (!can("plan")) return toast("Choose a wood type from the list. The owner can add new ones.", true);
       await q(sb.from("wood_types").insert({name: wood})); S.woods.push(wood);
     }
-    const rec = {wood_type: known || wood, size_grade: v.size_grade === "other" ? null : v.size_grade, dimensions: v.dimensions || null, quantity: num(v.quantity), unit: v.unit, change_reason: null};
+    const rec = {wood_type: known || wood, size_grade: v.size_grade === "other" ? null : v.size_grade, details: v.details.length ? v.details : null, dimensions: v.details.length ? detailText(v.details) : null, quantity: num(v.quantity), unit: v.unit, change_reason: null};
     if (ln) await q(sb.from("load_lines").update(rec).eq("id", ln.id));
     else {
       const st = (S.loads.find(l => l.id === a.load_id) || {}).truck_stage;
@@ -1181,8 +1260,8 @@ async function uploadObject(original, folder){
   return path;
 }
 /* Upload a document to a load (optionally to one sawmill allocation, for weigh slips). */
-async function uploadFile(loadId, original, kind, allocationId){
-  const path = await uploadObject(original, `v2/${loadId}`);
+async function uploadFile(loadId, original, kind, allocationId, folder){
+  const path = await uploadObject(original, folder || `v2/${loadId}`);
   const file = {name: original.name, type: original.type};
   try { await q(sb.from("load_files").insert({load_id:loadId, allocation_id: allocationId || null, kind, storage_path:path, file_name:file.name, mime_type:/^image\//.test(file.type) ? "image/jpeg" : (file.type || null), size_bytes:original.size})); }
   catch(e) { await sb.storage.from(BUCKET).remove([path]); throw e; }
@@ -1330,7 +1409,7 @@ function loadDoc(L, allocs, lines, owner){
   allocs.forEach(a => {
     const its = lines.filter(x => x.allocation_id === a.id).sort((x, y) => (SIZE_ORDER[x.size_grade] ?? 3) - (SIZE_ORDER[y.size_grade] ?? 3) || x.id - y.id);
     its.forEach((x, i) => rows.push({sl: ++sl, mill: a.sawmill_name, millOwner: a.owner_name, first: i === 0, span: its.length,
-      product: [x.wood_type, x.dimensions].filter(Boolean).join(" – "), size: GRADES[x.size_grade] || (x.dimensions ? "Other" : "-"),
+      product: (ds => x.wood_type + (ds.length === 1 ? " – " + detailText(ds) : ds.length ? "\n" + ds.map(y => "- " + detailText([y])).join("\n") : ""))(detailsOf(x)), size: GRADES[x.size_grade] || (detailsOf(x).length ? "Other" : "-"),
       qty: x.tally_id ? cft2(x.quantity) : (x.quantity == null ? "-" : Number(x.quantity).toLocaleString("en-IN", {maximumFractionDigits:3})), unit: x.unit,
       rate: owner && x.rate != null ? Number(x.rate) : null, amount: owner && x.amount != null ? Number(x.amount) : null}));
   });
@@ -1346,24 +1425,25 @@ function docPreview(L, allocs, lines, files){
     <div class="pt">TRUCK LOADING / DISPATCH DETAILS</div><div class="ps">Operational document – not a tax invoice</div>
     <div class="ph">${ph ? `<img id="pv-${ph.id}" alt="Driver with truck">` : `<div class="nophoto">Driver photo<br>Not Provided</div>`}<dl>${head.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl></div>
     <div class="tw"><table><colgroup><col style="width:7%"><col style="width:23%"><col style="width:24%"><col style="width:18%"><col style="width:13%"><col style="width:15%"></colgroup><thead><tr><th>Sl.</th><th>Saw Mill Name</th><th>Name of Product</th><th>Size</th><th class="r">Qty</th><th>Unit</th></tr></thead><tbody>
-    ${d.rows.map(r => `<tr><td>${r.sl}</td>${r.first ? `<td rowspan="${r.span}"><b>${esc(r.mill)}</b>${r.millOwner ? `<div class="o">Owner: ${esc(r.millOwner)}</div>` : ""}</td>` : ""}<td>${esc(r.product)}</td><td>${esc(r.size)}</td><td class="r">${esc(r.qty)}</td><td>${esc(r.unit)}</td></tr>`).join("")}
+    ${d.rows.map(r => `<tr><td>${r.sl}</td>${r.first ? `<td rowspan="${r.span}"><b>${esc(r.mill)}</b>${r.millOwner ? `<div class="o">Owner: ${esc(r.millOwner)}</div>` : ""}</td>` : ""}<td>${esc(r.product).replace(/\n/g, "<br>")}</td><td>${esc(r.size)}</td><td class="r">${esc(r.qty)}</td><td>${esc(r.unit)}</td></tr>`).join("")}
     </tbody></table></div><div class="pf"><b>Quantity by unit:</b> ${esc(d.qtyByUnit)}</div></div>`;
 }
 /* The driver's photo, made small enough for the PDF. */
-async function photoData(path){
+async function photoData(path, maxSide = 900){
   const url = CFG.fileUrl ? await CFG.fileUrl(path) : await signedUrl(path);
   const blob = await (await fetch(url)).blob();
   const src = URL.createObjectURL(blob);
   try {
     const im = await new Promise((ok, bad) => { const x = new Image(); x.onload = () => ok(x); x.onerror = () => bad(new Error("photo")); x.src = src; });
-    const k = Math.min(1, 900 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
+    const k = Math.min(1, maxSide / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
     c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
     const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
     return {data: c.toDataURL("image/jpeg", 0.82), w: c.width, h: c.height};
   } finally { URL.revokeObjectURL(src); }
 }
-async function exportStaffPdf(L, allocs, lines, files, {owner = false} = {}){
+async function exportStaffPdf(L, allocs, lines, files, {owner = false, finalSlips = false} = {}){
   owner = owner && canSeeRates();   // the money copy only for people who may see rates
+  finalSlips = finalSlips && owner && can("finance");
   await loadJs(JSPDF_URL, () => window.jspdf && window.jspdf.jsPDF);
   await loadJs(AUTOTABLE_URL, () => window.jspdf && window.jspdf.jsPDF && window.jspdf.jsPDF.API && window.jspdf.jsPDF.API.autoTable);
   const { jsPDF } = window.jspdf;
@@ -1432,7 +1512,9 @@ async function exportStaffPdf(L, allocs, lines, files, {owner = false} = {}){
   // Quantity per unit (units are never added together), weigh slips, remarks
   const slips = allocs.map(a => { const n = files.filter(f => f.kind === "Weigh slip" && f.allocation_id === a.id).length; return a.sawmill_name + ": " + (n ? n + " uploaded" : "not uploaded") + (a.slip_net_weight_t ? " (net " + nf(a.slip_net_weight_t) + " T)" : ""); }).join("; ");
   doc.autoTable({...grid, startY:doc.lastAutoTable.finalY + 3,
-    body:[["Quantity by unit", plain(d.qtyByUnit)], ["Weigh slips", plain(slips || "-")], ["Remarks", plain(L.notes || "-")]],
+    body:[["Quantity by unit", plain(d.qtyByUnit)], ["Weigh slips", plain(slips || "-")],
+      ...(finalSlips ? [["Final weigh slip", (n => n ? n + " uploaded (on the last page" + (n > 1 ? "s" : "") + ")" : "Not uploaded")(files.filter(f => f.kind === FINAL_SLIP).length)]] : []),
+      ["Remarks", plain(L.notes || "-")]],
     columnStyles:{0:{fontStyle:"bold", cellWidth:36, fillColor:[244, 241, 236]}, 1:{cellWidth:W - 36}}});
 
   // Footer: prepared by and signatures
@@ -1441,6 +1523,15 @@ async function exportStaffPdf(L, allocs, lines, files, {owner = false} = {}){
     body:[[plain((S.me.full_name || "") + "\n" + dExact(new Date().toISOString())), "\n\n\nSignature", "\n\n\nSignature"]],
     bodyStyles:{minCellHeight:24}, columnStyles:{0:{cellWidth:W / 3}, 1:{cellWidth:W / 3}, 2:{cellWidth:W / 3}}});
 
+  if (finalSlips) for (const f of files.filter(x => x.kind === FINAL_SLIP)) {
+    doc.addPage();
+    doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.text("Final weigh slip", M, 16);
+    doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.text(plain(`${L.load_no} - ${L.vehicle_no || ""} - uploaded ${dExact(f.created_at)} by ${person(f.created_by)}`), M, 21);
+    if (/^image\//.test(f.mime_type || "")) {
+      try { const p = await photoData(f.storage_path, 1600), k = Math.min(W / p.w, 255 / p.h); doc.addImage(p.data, "JPEG", M, 25, p.w * k, p.h * k); }
+      catch(e) { doc.text("The photo could not be added. Open it in the app.", M, 30); }
+    } else doc.text(plain(`PDF file "${f.file_name || "final weigh slip"}": open it in the app.`), M, 30);
+  }
   const n = doc.getNumberOfPages();
   for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFontSize(7.5); doc.setTextColor(110); doc.text(plain(`Aditya Traders - ${L.load_no}${owner ? " - owner copy" : ""} - page ${i} of ${n}`), 105, 290, {align:"center"}); }
   doc.save(`${L.load_no}_${owner ? "owner_copy" : "loading_details"}.pdf`);
@@ -1454,7 +1545,7 @@ function waText(L, lines){
   if (L.vehicle_no) out.push(`Truck: ${L.vehicle_no}${L.capacity_t ? " (" + Number(L.capacity_t) + " T)" : ""}`);
   if (L.driver_name || L.driver_phone) out.push(`Driver: ${[L.driver_name, L.driver_phone].filter(Boolean).join(", ")}`);
   if (L.party_name) out.push(`Buyer: ${L.party_name}${L.destination ? ", " + L.destination : ""}`);
-  (lines || []).forEach(ln => out.push(`• ${ln.sawmill_name}: ${ln.wood_type}${ln.size_grade ? " " + GRADES[ln.size_grade] : ""}${ln.dimensions ? " (" + ln.dimensions + ")" : ""} ${qty(ln.quantity, ln.unit)}`));
+  (lines || []).forEach(ln => out.push(`• ${ln.sawmill_name}: ${ln.wood_type}${ln.size_grade ? " " + GRADES[ln.size_grade] : ""}${detailsOf(ln).length ? " (" + detailText(detailsOf(ln)) + ")" : ""} ${qty(ln.quantity, ln.unit)}`));
   if (L.net_weight_t) out.push(`Kata net weight: ${Number(L.net_weight_t)} T`);
   if (L.eway_bill_no) out.push(`E-way bill: ${L.eway_bill_no}`);
   out.push(`Updated: ${dExact(L.last_at || L.created_at)}`);
@@ -1930,6 +2021,42 @@ async function renderSettings(){
 }
 
 /* ---------- Excel ---------- */
+/* One Excel file for the given loads (the Excel screen's date range, or one load from its page). */
+async function excelFor(loads, fileName, {balances = true} = {}){
+  await loadScript(XLSX_URL);
+  const ids = loads.map(l => l.id); let lines = [], acts = [], pays = [], exps = [], files = [], tallies = [];
+  for (let i = 0; i < ids.length; i += 150) {
+    const part = ids.slice(i, i + 150);
+    lines = lines.concat(await q(sb.from("v_lines").select("*").in("load_id", part).order("id")));
+    if (seesHistory()) acts = acts.concat(await q(sb.from("activity").select("*").in("load_id", part).order("at")));
+    files = files.concat(await q(sb.from("load_files").select("load_id,allocation_id,kind,created_at,created_by").in("load_id", part).order("id")));
+    tallies = tallies.concat(await q(sb.from("load_tallies").select("*").in("load_id", part).order("id")));
+    if (canSeeExp()) exps = exps.concat(await q(sb.from("load_costs").select("*").in("load_id", part).order("id")));
+    if (can("finance")) pays = pays.concat(await q(sb.from("payments").select("*").in("load_id", part).order("paid_on")));
+  }
+  const byId = Object.fromEntries(loads.map(l => [l.id, l])), n = v => v == null ? null : Number(v), F = can("finance"), X = canSeeExp();
+  const s1 = loads.map(l => ({"Load":l.load_no, "Date":l.load_date, "Stage":STAGE[l.truck_stage], "Truck":l.vehicle_no, "Capacity (T)":n(l.capacity_t), "Capacity (CFT)":n(l.capacity_cft), "Kata net (T)":n(l.net_weight_t), "Driver":l.driver_name, "Driver phone":l.driver_phone, "Driver photo":l.driver_photo ? "Yes" : "No", "Transporter":l.transporter_name, "Party":l.party_name, "Destination":l.destination, "State":l.destination_state, "E-way bill":l.eway_bill_no, "Sawmills":n(l.mills_count), "Quantity":l.qty_summary,
+    ...(X ? {"Freight (₹)":n(l.freight_total), "All expenses (₹)":n(l.costs_total)} : {}),
+    ...(F ? {"Purchase total (₹)":n(l.purchase_total), "Invoice no":l.invoice_no, "Invoice date":l.invoice_date, "Invoice total (₹)":n(l.invoice_total), "Due date":l.due_date, "Received (₹)":n(l.received), "Bill stage":BILL[l.bill_stage]} : {}),
+    ...(seesHistory() ? {"Last major change":dExact(l.last_at), "Last change by":person(l.last_by)} : {})}));
+  const s2 = lines.map(x => ({"Load":byId[x.load_id]?.load_no, "Saw Mill Name":x.sawmill_name, "Place":x.sawmill_place, "Sawmill owner":x.owner_name, "Party name":x.party_name, "Wood":x.wood_type, "Item description":detailText(detailsOf(x)) || null, "Size":GRADES[x.size_grade] || "", "Quantity":n(x.quantity), "Unit":x.unit, "Pieces":n(x.pieces), "Length (ft)":n(x.length_ft), "Status":LINE_ST[x.line_status], "Loaded on":x.loaded_on, ...(F ? {"Rate (₹)":n(x.rate), "Adjustment (₹)":n(x.adjustment), "Amount (₹)":n(x.amount)} : {})}));
+  const s3 = files.map(f => ({"Load":byId[f.load_id]?.load_no, "Document":f.kind, "Saw Mill Name":f.allocation_id ? (lines.find(x => x.allocation_id === f.allocation_id) || {}).sawmill_name : "", "Uploaded":dExact(f.created_at), "By":person(f.created_by)}));
+  const s4 = acts.map(a => ({"When (exact)":dExact(a.at), "Load":byId[a.load_id]?.load_no, "Who":person(a.actor), "Stage then":STAGE[a.truck_stage] || "", "What":(ENTITY[a.entity] || a.entity) + " " + a.action, "Details":a.action === "note" ? a.reason : JSON.stringify(a.changes || {}), "Reason":a.action === "note" ? "" : (a.reason || "")}));
+  const wb = XLSX.utils.book_new();
+  const add = (rows, name) => { const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{"Info":"Nothing in these dates"}]); XLSX.utils.book_append_sheet(wb, ws, name); };
+  const s5 = [];
+  tallies.forEach(t => Object.entries(t.counts || {}).sort((x, y) => x[0] - y[0]).forEach(([th, cells]) => Object.entries(cells).map(([k, n]) => [...k.split("|").map(Number), Number(n)]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).forEach(([len, w, n]) =>
+    s5.push({"Load":byId[t.load_id]?.load_no, "Saw Mill Name":(lines.find(x => x.allocation_id === t.allocation_id) || {}).sawmill_name || millName(t.sawmill_id), "Wood":t.wood_type, "Thickness (in)":Number(th), "Length (ft)":len, "Length":ftIn(len), "Width (in)":w, "Pieces":n, "Size":GRADES[gradeFor(len)], "CFT":Number(th) * w * len * n / 144}))));
+  add(s1, "Loads"); add(s2, "Sawmill items"); add(s5, "Piece tally"); add(s3, "Documents"); if (seesHistory()) add(s4, "History");
+  if (X) add(exps.map(c => ({"Date":c.paid_on, "Load":byId[c.load_id]?.load_no, "Category":c.cost_type, "Saw Mill Name":c.allocation_id ? (lines.find(x => x.allocation_id === c.allocation_id) || {}).sawmill_name : "Whole trip", "Amount (₹)":n(c.amount), "Paid to":c.paid_to, "Description":c.note, "Entered by":person(c.created_by)})), "Expenses");
+  if (F) {
+    add(pays.map(p => ({"Date":p.paid_on, "Load":byId[p.load_id]?.load_no, "Type":p.party_kind === "buyer" ? "Received" : "Paid", "Party":p.party_kind === "mill" ? millName(p.sawmill_id) : partyName(p.party_id), "Amount (₹)":n(p.amount), "Mode":MODES[p.mode], "Reference":p.reference, "Note":p.note})), "Payments");
+    if (balances) { const bal = await q(sb.from("v_balances").select("*"));
+    add(bal.map(x => ({"Kind":x.party_kind, "Name":x.name, "Place":x.place, "Total (₹)":n(x.total_due), "Paid (₹)":n(x.total_paid), "Balance (₹)":Number(x.total_due) - Number(x.total_paid)})), "Balances"); }
+  }
+  XLSX.writeFile(wb, fileName);
+  return {loads: s1.length, items: s2.length, history: s4.length};
+}
 function renderExport(){
   chrome("Excel export", {back:true, nav:"more"});
   $("app").innerHTML = `<div class="card"><h2>Download Excel</h2><p class="mut small">Sheets: Loads, Sawmill items, Piece tally, Documents${seesHistory() ? ", History (every change, major or not)" : ""}${canSeeExp() ? ", Expenses" : ""}${can("finance") ? ", Payments, Balances (prices included)" : ""}.</p>
@@ -1940,40 +2067,9 @@ function renderExport(){
     if (!from || !to || from > to) return toast("Check the dates.", true);
     b.disabled = true; b.textContent = "Preparing…";
     try {
-      await loadScript(XLSX_URL);
       const loads = await q(sb.from("v_loads").select("*").gte("load_date", from).lte("load_date", to).order("load_date").order("id"));
-      const ids = loads.map(l => l.id); let lines = [], acts = [], pays = [], exps = [], files = [], tallies = [];
-      for (let i = 0; i < ids.length; i += 150) {
-        const part = ids.slice(i, i + 150);
-        lines = lines.concat(await q(sb.from("v_lines").select("*").in("load_id", part).order("id")));
-        if (seesHistory()) acts = acts.concat(await q(sb.from("activity").select("*").in("load_id", part).order("at")));
-        files = files.concat(await q(sb.from("load_files").select("load_id,allocation_id,kind,created_at,created_by").in("load_id", part).order("id")));
-        tallies = tallies.concat(await q(sb.from("load_tallies").select("*").in("load_id", part).order("id")));
-        if (canSeeExp()) exps = exps.concat(await q(sb.from("load_costs").select("*").in("load_id", part).order("id")));
-        if (can("finance")) pays = pays.concat(await q(sb.from("payments").select("*").in("load_id", part).order("paid_on")));
-      }
-      const byId = Object.fromEntries(loads.map(l => [l.id, l])), n = v => v == null ? null : Number(v), F = can("finance"), X = canSeeExp();
-      const s1 = loads.map(l => ({"Load":l.load_no, "Date":l.load_date, "Stage":STAGE[l.truck_stage], "Truck":l.vehicle_no, "Capacity (T)":n(l.capacity_t), "Capacity (CFT)":n(l.capacity_cft), "Kata net (T)":n(l.net_weight_t), "Driver":l.driver_name, "Driver phone":l.driver_phone, "Driver photo":l.driver_photo ? "Yes" : "No", "Transporter":l.transporter_name, "Party":l.party_name, "Destination":l.destination, "State":l.destination_state, "E-way bill":l.eway_bill_no, "Sawmills":n(l.mills_count), "Quantity":l.qty_summary,
-        ...(X ? {"Freight (₹)":n(l.freight_total), "All expenses (₹)":n(l.costs_total)} : {}),
-        ...(F ? {"Purchase total (₹)":n(l.purchase_total), "Invoice no":l.invoice_no, "Invoice date":l.invoice_date, "Invoice total (₹)":n(l.invoice_total), "Due date":l.due_date, "Received (₹)":n(l.received), "Bill stage":BILL[l.bill_stage]} : {}),
-        ...(seesHistory() ? {"Last major change":dExact(l.last_at), "Last change by":person(l.last_by)} : {})}));
-      const s2 = lines.map(x => ({"Load":byId[x.load_id]?.load_no, "Saw Mill Name":x.sawmill_name, "Place":x.sawmill_place, "Sawmill owner":x.owner_name, "Party name":x.party_name, "Wood":x.wood_type, "Dimensions":x.dimensions, "Size":GRADES[x.size_grade] || "", "Quantity":n(x.quantity), "Unit":x.unit, "Pieces":n(x.pieces), "Length (ft)":n(x.length_ft), "Status":LINE_ST[x.line_status], "Loaded on":x.loaded_on, ...(F ? {"Rate (₹)":n(x.rate), "Adjustment (₹)":n(x.adjustment), "Amount (₹)":n(x.amount)} : {})}));
-      const s3 = files.map(f => ({"Load":byId[f.load_id]?.load_no, "Document":f.kind, "Saw Mill Name":f.allocation_id ? (lines.find(x => x.allocation_id === f.allocation_id) || {}).sawmill_name : "", "Uploaded":dExact(f.created_at), "By":person(f.created_by)}));
-      const s4 = acts.map(a => ({"When (exact)":dExact(a.at), "Load":byId[a.load_id]?.load_no, "Who":person(a.actor), "Stage then":STAGE[a.truck_stage] || "", "What":(ENTITY[a.entity] || a.entity) + " " + a.action, "Details":a.action === "note" ? a.reason : JSON.stringify(a.changes || {}), "Reason":a.action === "note" ? "" : (a.reason || "")}));
-      const wb = XLSX.utils.book_new();
-      const add = (rows, name) => { const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{"Info":"Nothing in these dates"}]); XLSX.utils.book_append_sheet(wb, ws, name); };
-      const s5 = [];
-      tallies.forEach(t => Object.entries(t.counts || {}).sort((x, y) => x[0] - y[0]).forEach(([th, cells]) => Object.entries(cells).map(([k, n]) => [...k.split("|").map(Number), Number(n)]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).forEach(([len, w, n]) =>
-        s5.push({"Load":byId[t.load_id]?.load_no, "Saw Mill Name":(lines.find(x => x.allocation_id === t.allocation_id) || {}).sawmill_name || millName(t.sawmill_id), "Wood":t.wood_type, "Thickness (in)":Number(th), "Length (ft)":len, "Length":ftIn(len), "Width (in)":w, "Pieces":n, "Size":GRADES[gradeFor(len)], "CFT":Number(th) * w * len * n / 144}))));
-      add(s1, "Loads"); add(s2, "Sawmill items"); add(s5, "Piece tally"); add(s3, "Documents"); if (seesHistory()) add(s4, "History");
-      if (X) add(exps.map(c => ({"Date":c.paid_on, "Load":byId[c.load_id]?.load_no, "Category":c.cost_type, "Saw Mill Name":c.allocation_id ? (lines.find(x => x.allocation_id === c.allocation_id) || {}).sawmill_name : "Whole trip", "Amount (₹)":n(c.amount), "Paid to":c.paid_to, "Description":c.note, "Entered by":person(c.created_by)})), "Expenses");
-      if (F) {
-        add(pays.map(p => ({"Date":p.paid_on, "Load":byId[p.load_id]?.load_no, "Type":p.party_kind === "buyer" ? "Received" : "Paid", "Party":p.party_kind === "mill" ? millName(p.sawmill_id) : partyName(p.party_id), "Amount (₹)":n(p.amount), "Mode":MODES[p.mode], "Reference":p.reference, "Note":p.note})), "Payments");
-        const bal = await q(sb.from("v_balances").select("*"));
-        add(bal.map(x => ({"Kind":x.party_kind, "Name":x.name, "Place":x.place, "Total (₹)":n(x.total_due), "Paid (₹)":n(x.total_paid), "Balance (₹)":Number(x.total_due) - Number(x.total_paid)})), "Balances");
-      }
-      XLSX.writeFile(wb, `Aditya_Traders_${from}_to_${to}.xlsx`);
-      $("xMsg").textContent = `Downloaded: ${s1.length} loads, ${s2.length} wood items${seesHistory() ? `, ${s4.length} history rows` : ""}.`;
+      const r = await excelFor(loads, `Aditya_Traders_${from}_to_${to}.xlsx`);
+      $("xMsg").textContent = `Downloaded: ${r.loads} loads, ${r.items} wood items${seesHistory() ? `, ${r.history} history rows` : ""}.`;
     } catch(e) { toast(errText(e), true); }
     b.disabled = false; b.textContent = "Download Excel";
   };

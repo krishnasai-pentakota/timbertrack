@@ -176,7 +176,7 @@
     sawmills: c => () => c.member, parties: c => () => c.member, app_settings: c => () => c.member, wood_types: c => () => c.member,
     expense_categories: c => () => c.money,
     loads: c => r => loadVisible(c, r),
-    load_allocations: c => r => c.member && visLoad(c, r.load_id), load_lines: c => r => c.member && visLoad(c, r.load_id), load_files: c => r => c.member && visLoad(c, r.load_id),
+    load_allocations: c => r => c.member && visLoad(c, r.load_id), load_lines: c => r => c.member && visLoad(c, r.load_id), load_files: c => r => c.member && visLoad(c, r.load_id) && (r.kind !== "Final weigh slip" || c.has("finance")),
     load_tallies: c => r => c.member && visLoad(c, r.load_id),
     load_costs: c => () => c.money, line_prices: c => () => c.seeRates, sawmill_rates: c => () => c.seeRates,
     load_billing: c => () => c.has("finance"), payments: c => () => c.has("finance"),
@@ -264,7 +264,7 @@
       throw ruleErr(`This load is already ${L.truck_stage.replace("_", " ")}. Move it back to Under loading first to change its mill lines.`);
     if (!tallyWrite) {   // items made by a piece tally change only through the tally
       if (op === "insert" && newR.tally_id) throw ruleErr("Items from a piece tally are made by the tally.");
-      if (op === "update" && (oldR.tally_id || newR.tally_id) && ["quantity", "pieces", "size_grade", "wood_type", "unit", "tally_id", "allocation_id", "dimensions", "length_ft"].some(k => !same(oldR[k], newR[k])))
+      if (op === "update" && (oldR.tally_id || newR.tally_id) && ["quantity", "pieces", "size_grade", "wood_type", "unit", "tally_id", "allocation_id", "dimensions", "length_ft", "details"].some(k => !same(oldR[k], newR[k])))
         throw ruleErr("This item comes from the piece tally. Change the tally instead.");
       if (op === "delete" && oldR.tally_id && D.t.load_tallies.some(x => x.id === oldR.tally_id) && D.t.load_allocations.some(x => x.id === oldR.allocation_id))
         throw ruleErr("This item comes from the piece tally. Remove the tally instead.");
@@ -349,6 +349,16 @@
       need(String(r.storage_path || "").trim(), "file");
       if (r.kind === "Weigh slip" && !r.allocation_id) throw ruleErr("Choose the sawmill this weigh slip belongs to.");
       if (r.allocation_id && !D.t.load_allocations.some(a => a.id === r.allocation_id && a.load_id === r.load_id)) throw ruleErr("This sawmill is not on this load.");
+      if (r.kind === "Final weigh slip") {
+        if (!c.owner) throw new ApiErr(403, "42501", "Only the owner uploads the final weigh slip.");
+        if (!String(r.storage_path).startsWith("final/")) throw ruleErr("The final weigh slip is kept in its own folder.");
+        const L = D.t.loads.find(x => x.id === r.load_id);
+        if (!L || !["in_transit", "delivered", "completed"].includes(L.truck_stage)) throw ruleErr("The final weigh slip is added once the truck is dispatched (In transit) or delivered.");
+      }
+    }
+    if (t === "load_lines" && r.details != null) {   // same check as the database: 1 to 50 descriptions, each with text, pieces a whole number or empty
+      const ok = Array.isArray(r.details) && r.details.length >= 1 && r.details.length <= 50 && r.details.every(x => x && typeof x.d === "string" && x.d !== "" && (x.pcs == null || (Number.isInteger(x.pcs) && x.pcs >= 0)));
+      if (!ok) throw new ApiErr(400, "23514", 'new row for relation "load_lines" violates check constraint "load_lines_details_check"');
     }
     if (t === "sawmill_rates") { need(r.rate >= 0, "rate"); need(UNITS.includes(r.unit), "unit"); }
     if (t === "profiles" && old && !c.owner && (r.role === "owner" || old.role === "owner" || r.perm_people !== old.perm_people)) throw ruleErr("Only the owner can change owner accounts or the people permission.");
@@ -651,6 +661,7 @@
       const me = ctx(uid);
       if (!me.member) throw new Error("Sign in first.");
       if (path.startsWith("expenses/") && !me.money) throw new Error("Not allowed.");
+      if (path.startsWith("final/") && !me.has("finance")) throw new Error("Not allowed.");
       if (blobs[path]) return blobs[path];
       const blob = D.files[path] ? await (await window.__realFetch(D.files[path])).blob() : new Blob([sampleSvg(path)], {type: "image/svg+xml"});
       return (blobs[path] = URL.createObjectURL(blob));
