@@ -1,4 +1,4 @@
-"""Browser test of the DEMO page (app 3.5) + screenshots for the walkthrough guide.
+"""Browser test of the DEMO page (app 3.6) + screenshots for the walkthrough guide.
 Serves demo2/out on localhost; supabase-js, SheetJS and jsPDF are served from local copies.
 Phone-sized screens (390 x 844)."""
 import json, os, re, subprocess, sys, time
@@ -129,7 +129,7 @@ try:
     pg.select_option("#rMill", label="Sri Lakshmi Saw Mill, Rajanagaram"); pg.wait_for_timeout(500); shot("15_rates")
     shot("15b_rates_history", ".card:has(h3:has-text('Rate history'))")
     ok("rate card keeps history (the 15 Nov large-size rise and the earlier rate)", lambda: truthy(pg.locator(".tl").count() >= 2, pg.locator(".tl").count()))
-    tl = pg.evaluate("JSON.parse(localStorage.getItem('at3_demo_db_v35')).t.load_tallies.map(t => [t.load_id, t.allocation_id, t.id])")
+    tl = pg.evaluate("JSON.parse(localStorage.getItem('at3_demo_db_v36')).t.load_tallies.map(t => [t.load_id, t.allocation_id, t.id])")
     ok("sample data has piece tallies", lambda: truthy(len(tl) >= 10, len(tl)))
     pg.goto(BASE + f"#/load/{tl[0][0]}"); wait_load()
     ok("a sample load shows its piece tally and From-tally items", lambda: (expect(pg.locator(".tally").first).to_contain_text("CFT"), expect(pg.locator(".item .na-pill", has_text="From tally").first).to_be_visible()))
@@ -176,15 +176,21 @@ try:
         pg.locator(f".alloc:has-text('{mill}') [data-additem]").click(); sheet(vals); pg.wait_for_timeout(400); wait_load()
     add_alloc("Durga Saw Mill", "Durga"); add_alloc("Sai Ram Saw Mill")
     ok("saved party names reused: the saved owner name is filled in", lambda: (expect(pg.locator(".alloc:has-text('Durga Saw Mill') .sub")).to_have_text("Owner: Satyanarayana"), expect(pg.locator(".alloc:has-text('Sai Ram Saw Mill') .sub")).to_have_text("Owner: Chinna Rao")))
-    add_item("Durga Saw Mill", {"wood_type": "Country Wood", "size_grade": "Large", "quantity": "700", "unit": "CFT", "dimensions": '3" x 3" x 6\''})
+    add_item("Durga Saw Mill", {"wood_type": "Country Wood", "size_grade": "Large", "quantity": "700", "unit": "CFT"})
     add_item("Durga Saw Mill", {"wood_type": "Acacia", "size_grade": "Medium", "quantity": "200", "unit": "CFT"})
     pg.locator(".alloc:has-text('Sai Ram Saw Mill') [data-additem]").click(); pg.wait_for_selector("#sf_wood_type")
-    ok("Add wood item: wood type, size, other size or shape, quantity, unit only", lambda: truthy(pg.locator(".sheet .f > span").all_inner_texts() == ["Wood type", "Size", "Other size or shape (optional)", "Quantity", "Unit"], pg.locator(".sheet .f > span").all_inner_texts()))
+    vis = lambda: [t for t in pg.locator(".sheet .f:visible > span").all_inner_texts()]
+    ok("Add wood item: wood type, size, quantity, unit only (the note is hidden)", lambda: truthy(vis() == ["Wood type", "Size", "Quantity", "Unit"], vis()))
+    ok("Size list: Small, Medium, Large and Other", lambda: truthy(pg.locator("#sf_size_grade option").all_inner_texts()[1:] == ["Small", "Medium", "Large", "Other (write the size or shape)"], pg.locator("#sf_size_grade option").all_inner_texts()))
+    pg.select_option("#sf_size_grade", value="other"); pg.wait_for_timeout(150)
+    ok("choosing Other opens the 'Other size or shape' note", lambda: truthy(vis() == ["Wood type", "Size", "Other size or shape", "Quantity", "Unit"], vis()))
+    shot("22b_size_other")
     ok("units: CFT, CBM, RFT, SFT, Tons, Pieces (no Quintal or Kg)", lambda: truthy(pg.locator("#sf_unit option").all_inner_texts() == ["CFT", "CBM", "RFT", "SFT", "Tons", "Pieces"], pg.locator("#sf_unit option").all_inner_texts()))
     pg.locator("#sf_wood_type").fill("Teak"); pg.select_option("#sf_size_grade", label="Small"); pg.locator("#sf_quantity").fill("100"); pg.select_option("#sf_unit", label="Pieces")
     shot("22a_add_wood_item")
     pg.click("#sheetOk"); pg.wait_for_selector(".sheet", state="detached", timeout=8000); wait_load()
-    ok("one truck, two sawmills, three wood items", lambda: (expect(pg.locator(".alloc")).to_have_count(2), expect(pg.locator(".item")).to_have_count(3)))
+    add_item("Sai Ram Saw Mill", {"wood_type": "Firewood", "size_grade": "=other", "dimensions": "Round pieces", "quantity": "6", "unit": "Tons"})
+    ok("one truck, two sawmills, four wood items (one firewood with its shape)", lambda: (expect(pg.locator(".alloc")).to_have_count(2), expect(pg.locator(".item")).to_have_count(4), expect(pg.locator(".item", has_text="Firewood")).to_contain_text("Round pieces")))
     shot("22_staff_sawmills", ".card:has(h3:has-text('Sawmills'))")
     ok("staff: no '+ Piece tally' (the office enters tallies)", lambda: expect(pg.locator("[data-newtally]")).to_have_count(0))
     staff_load = pg.url
@@ -236,7 +242,7 @@ try:
     text = "\n".join(p.extract_text() for p in PdfReader(pdf).pages)
     pos = [text.find(h) for h in ["Sl. No.", "Saw Mill Name", "Name of Product", "Size", "Quantity", "Unit"]]
     ok("PDF: TRUCK LOADING / DISPATCH DETAILS, Sl. No. then Saw Mill Name", lambda: truthy("TRUCK LOADING / DISPATCH DETAILS" in text and all(p >= 0 for p in pos) and pos == sorted(pos), pos))
-    ok("PDF rows carry sawmill, wood, size, quantity, unit", lambda: truthy(all(t in text for t in ["Durga Saw Mill", "Sai Ram Saw Mill", "Country Wood", "Acacia", "Teak", "Large", "700", "Pieces", "AP39TB5678", "Sankar"]), text[:300]))
+    ok("PDF rows carry sawmill, wood, size, quantity, unit", lambda: truthy(all(t in text for t in ["Durga Saw Mill", "Sai Ram Saw Mill", "Country Wood", "Acacia", "Teak", "Large", "700", "Pieces", "Firewood - Round pieces", "AP39TB5678", "Sankar"]), text[:300]))
     ok("PDF: Durga's tally items by size, Small first (20.36 before 700)", lambda: truthy("Mango" in text and 0 <= text.find("20.36") < text.find("700"), text[:600]))
     ok("PDF starts with the photo of the driver beside the truck", lambda: truthy(len(PdfReader(pdf).pages[0].images) >= 1))
     ok("PDF has no piece counts", lambda: truthy(" pcs" not in text))
@@ -261,7 +267,8 @@ try:
     as_person("accounts@adityatraders.demo")
     pg.goto(BASE + "#/loads"); pg.wait_for_selector(".loadc")
     pg.locator(".loadc", has_text="AP39TB5678").first.click(); wait_load()
-    ok("accountant: Ravi's truck flagged; history shows Ravi and the exact time", lambda: (expect(pg.locator(".banner.red, .banner.blue").first).to_be_visible(), expect(pg.locator(".tl", has_text="→ Loaded").first).to_contain_text("Ravi")))
+    ok("accountant: Ravi's truck flagged by his update; history shows Ravi and the exact time", lambda: (expect(pg.locator(".banner.red, .banner.blue").first).to_be_visible(), expect(pg.locator(".tl", has_text="Tarpaulin tied").first).to_contain_text("Ravi")))
+    ok("3.6: the history lists only rates, freight, bills, payments and updates (no trucks, sawmills, wood items or weigh slips)", lambda: [expect(pg.locator(".tl", has_text=t)).to_have_count(0) for t in ["Truck at sawmill", "wood item", "Uploaded document", "Added load", "Loading done"]])
     ok("accountant cannot enter charges or rates (owner login only)", lambda: (expect(pg.locator("#addExp")).to_have_count(0), expect(pg.locator("[data-rate]")).to_have_count(0)))
     shot("30_accountant_sees_staff_change")
     pg.click("#chk"); pg.wait_for_selector("text=Marked as checked"); pg.wait_for_timeout(300)

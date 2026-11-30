@@ -1,4 +1,4 @@
-"""Builds the SAMPLE data for the Aditya Traders demo (app 3.5).
+"""Builds the SAMPLE data for the Aditya Traders demo (app 3.6).
 
 Every action runs as a named person through the REAL database (supabase/schema.sql) on
 the local test Postgres, so history, flags, stage rules, permissions and money

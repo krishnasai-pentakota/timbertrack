@@ -155,7 +155,7 @@ ok("T5 the load reports 1 sawmill still without a slip", one("staff", "select al
 
 # ---------------------------------------------------------------- loading
 ok("each sawmill's arrival time is recorded when it is added", one("staff", "select count(*) from public.load_allocations where load_id=%s and reached_at is not null", (L2,)) == 3)
-ok("adding a sawmill (the truck reached it) is a major update", count("owner", "select * from public.activity where entity='load_allocations' and action='insert' and load_id=%s and major", (L2,)) == 3)
+ok("3.6: adding a sawmill is recorded but is not a major update", count("owner", "select * from public.activity where entity='load_allocations' and action='insert' and load_id=%s and not major", (L2,)) == 3)
 e = err("staff", "update public.loads set truck_stage='loaded', change_reason='x' where id=%s", (L2,))
 ok("Loaded is refused while items are not done", e and "not done" in e, e)
 run("staff", "update public.load_lines set quantity=600, change_reason='Re-measured', line_status='done' where id=%s", (I[0],), fetch=False)
@@ -183,10 +183,11 @@ run("acc", "select public.v2_mark_checked(array[%s]::bigint[])", (L2,), fetch=Fa
 run("staff", "update public.loads set notes='Tarpaulin tied', change_reason='Note' where id=%s", (L2,), fetch=False)
 ok("3.5: a minor change (load notes) is recorded but raises no red flag", one("acc", "select my_flag from public.v_loads where id=%s", (L2,)) == "ok" and count("owner", "select * from public.activity where load_id=%s and changes ? 'notes' and not major", (L2,)) == 1)
 run("staff", "update public.loads set driver_name='Sankar Rao', change_reason='Driver name fixed' where id=%s", (L2,), fetch=False)
-ok("T8 a major change (driver) by staff shows the accountant the load as changed", one("acc", "select my_flag from public.v_loads where id=%s", (L2,)) == "edited")
-ok("T8 major changes: Loaded, quantity change, weigh slips; not the photo upload", [one("owner", f"select bool_and(major) from public.activity where load_id=%s and {w}", (L2,)) for w in ["action='stage' and changes->'truck_stage'->>1='loaded'", "entity='load_lines' and changes ? 'quantity'", "entity='load_files' and changes->>'kind'='Weigh slip'"]] == [True, True, True] and one("owner", "select major from public.activity where load_id=%s and entity='load_files' and changes->>'kind'='Driver with truck'", (L2,)) is False)
+ok("3.6: a driver change is recorded but raises no red flag (only money and messages are major)", one("acc", "select my_flag from public.v_loads where id=%s", (L2,)) == "ok" and count("owner", "select * from public.activity where load_id=%s and action='update' and changes ? 'driver_name' and not major", (L2,)) == 1)
+ok("3.6: Loaded, quantity changes, weigh slips and photos are not major updates", [one("owner", f"select bool_or(major) from public.activity where load_id=%s and {w}", (L2,)) for w in ["action='stage' and changes->'truck_stage'->>1='loaded'", "entity='load_lines' and changes ? 'quantity'", "entity='load_files'"]] == [False, False, False])
 run("staff", "select public.v2_post_note(%s, 'Crossed Nagpur', false)", (L2,), fetch=False)
 ok("staff can still post a short update; the owner and accountant read it, staff do not", count("acc", "select * from public.activity where load_id=%s and action='note' and major", (L2,)) == 1 and count("staff", "select * from public.activity") == 0)
+ok("T8 a staff update shows the accountant the load as changed", one("acc", "select my_flag from public.v_loads where id=%s", (L2,)) == "edited")
 
 # ---------------------------------------------------------------- Test 7: expenses (freight operator), finance
 ok("freight is no longer a column staff could read on loads", one(None, "select count(*) from information_schema.columns where table_name='loads' and column_name='freight_amount'") == 0)
@@ -225,6 +226,7 @@ ok("T9 old and new rates both kept, with dates and who set them", [tuple(map(str
 ok("T9 rate cards cannot be overwritten (0 rows updated)", one("owner", "with u as (update public.sawmill_rates set rate=1 returning 1) select count(*) from u") == 0)
 ok("T9 rate cards cannot be deleted (0 rows)", one("owner", "with d as (delete from public.sawmill_rates returning 1) select count(*) from d") == 0)
 ok("T9 rate changes are in the money-only history", count("acc", "select * from public.activity where entity='sawmill_rates' and visibility='finance'") == 2)
+ok("3.6: rates, item rates and freight / charges are major updates", count("acc", "select * from public.activity where entity in ('sawmill_rates','line_prices','load_costs') and not major") == 0 and count("acc", "select * from public.activity where entity in ('sawmill_rates','line_prices','load_costs') and major") >= 5)
 
 # ---------------------------------------------------------------- billing through to paid
 run("staff", "update public.loads set truck_stage='in_transit', change_reason='Left' where id=%s", (L2,), fetch=False)

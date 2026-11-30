@@ -26,7 +26,7 @@ Personal project, designed and built end to end by Krishna Sai Pentakota for **A
 - **Loads and stages:** Planning → Truck fixed → Under loading → Loaded → In transit → Delivered → Completed (the owner's approval, with an optional note), then the bill moves through Ready to bill → Billed → Payment pending → Paid.
 - **Add a truck:** truck number, capacity (30 or 35 ton) and driver; the truck starts at Under loading. A **photo of the driver beside the truck is compulsory**: without it a red warning shows and nothing is saved. The driving licence and C-Book are optional and show "Not Provided" when missing.
 - **One big next-step button for staff:** it always says what to do next on that truck: Add sawmill, Add wood item, Loading done at the sawmill (with its weigh slip), Truck Loaded, In transit, Delivered.
-- **Sawmills and wood items:** add any number of sawmills to one truck, each by the name everyone calls it (pick a saved one or type a new one) and its owner's name, and any number of wood items to each sawmill: wood type, Small / Medium / Large (or a free note for other shapes, such as round or split firewood), quantity and unit. Units are never mixed (CFT, CBM, RFT, SFT, Tons, Pieces).
+- **Sawmills and wood items:** add any number of sawmills to one truck, each by the name everyone calls it (pick a saved one or type a new one) and its owner's name, and any number of wood items to each sawmill: wood type, size Small / Medium / Large or Other (Other opens a box for the size or shape, such as round firewood), quantity and unit. Units are never mixed (CFT, CBM, RFT, SFT, Tons, Pieces).
 - **Arrival and loading:** adding a sawmill to a truck records the time the truck is there. "Loading done" takes that sawmill's weigh slip, and the truck can't be marked Loaded until every sawmill has one.
 - **Piece tally (office only):** a phone version of the paper grid, entered by the owner or accountant from the paper sheet. Pick Small, Medium or Large to see only that size's lengths. The database works out CFT exactly as the owner's Excel workbook does, and splits it into Small, Medium and Large (details below).
 - **Loading PDF for staff:** *TRUCK LOADING / DISPATCH DETAILS*, previewed on the load page. It opens with the photo of the driver beside the truck, then the whole load sawmill by sawmill, each sawmill's wood in Small → Medium → Large order, with the columns Sl. No. · Saw Mill Name · Name of Product · Size · Quantity · Unit. It contains no rates, amounts, GST, freight, bank details or piece counts. The owner also gets an owner copy with the rate and amount.
@@ -37,7 +37,7 @@ Personal project, designed and built end to end by Krishna Sai Pentakota for **A
 - **Accountant:** creates bills (invoice, GST amount, credit days), records payments from buyers and to sawmills and transporters, and sees balances.
 - **Who changed what (owner and accountant only):**
   - Every change keeps the person, the exact time, what changed and the stage at that moment. There are no "reason" boxes: the only note is the owner's, when he completes a load.
-  - Only **major** changes are shown and raise red flags: a truck added, the truck at a sawmill, loading done and weigh slips, Loaded (kata weight), Delivered, Completed, quantity, size or wood changes, rates, freight, bills, payments, and staff's short updates. Everything else is still recorded and comes out in the Excel export.
+  - Only **major** changes are shown and raise red flags: rates (the sawmill's rate for each size and the rate on each wood item), freight and charges, bills and payments, staff's short updates, and the owner's Completed note. Trucks, sawmills, wood items, weigh slips and stage moves are still recorded and come out in the Excel export.
   - Each person has their own "checked" mark, so a major change since they last looked shows in red.
   - Staff see no updates or history at all, but can send a short update ("crossed Nagpur") to the office.
   - Nobody can edit or delete the history.
@@ -56,7 +56,7 @@ Aditya and Bharat share **one owner login**. The rules are enforced **inside the
 | Enter sawmill rates and item rates | ✓ | view only | never |
 | Enter freight and other charges, receipts | ✓ | view only | never |
 | Bills, payments, balances | ✓ | ✓ | never |
-| Updates and history (major changes) | ✓ | ✓ | send a short update only |
+| Updates and history (money entries and messages) | ✓ | ✓ | send a short update only |
 | Complete a load (last step, with a note) | ✓ | | |
 | Money entries in the history | ✓ | ✓ | never |
 | Team, permissions, settings | ✓ | | |
@@ -94,7 +94,7 @@ All screenshots use the demo's sample data.
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/staff-home.jpg" width="250" alt="Staff home screen: a big Add Truck button, no Planning, no money"> | <img src="docs/screenshots/staff-register-photo.jpg" width="250" alt="Add Truck: red warning that the driver photo with truck is mandatory; licence and C-Book Not Provided"> | <img src="docs/screenshots/add-sawmill.jpg" width="250" alt="Add sawmill: only the party name and the owner's name"> |
 | Home: Add Truck, no Planning, no money | Driver photo is compulsory | Add sawmill: two fields |
-| <img src="docs/screenshots/staff-next-step.jpg" width="250" alt="One big next-step button on the truck: Add sawmill"> | <img src="docs/screenshots/add-wood-item.jpg" width="250" alt="Add wood item: wood type, size, other size or shape, quantity, unit"> | <img src="docs/screenshots/staff-sawmills.jpg" width="250" alt="One truck with two sawmills and three wood items"> |
+| <img src="docs/screenshots/staff-next-step.jpg" width="250" alt="One big next-step button on the truck: Add sawmill"> | <img src="docs/screenshots/add-wood-item.jpg" width="250" alt="Add wood item: wood type, size, quantity, unit"> | <img src="docs/screenshots/staff-sawmills.jpg" width="250" alt="One truck with two sawmills and three wood items"> |
 | One big next-step button | Add wood item | Two sawmills, three wood items |
 | <img src="docs/screenshots/staff-weigh-slips.jpg" width="250" alt="Weigh slips: one section per sawmill"> | <img src="docs/screenshots/staff-pdf-button.jpg" width="250" alt="Loading document preview with the driver photo and the wood by sawmill and size, and the Export Staff PDF button"> | <img src="docs/screenshots/staff-send-update.jpg" width="250" alt="Staff send a short update to the office; no history list"> |
 | A weigh slip per sawmill | Loading document preview and PDF | Send an update (no history for staff) |
@@ -128,11 +128,11 @@ All screenshots use the demo's sample data.
 
 | Suite | Checks | What it proves |
 |---|---:|---|
-| [tests/db/test_db_v3.py](tests/db/test_db_v3.py) | 140 | Each person's rights, run as that person (staff get no money, Planning or receipts), stage rules, driver photo, weigh slips, rate history, history and red flags |
+| [tests/db/test_db_v3.py](tests/db/test_db_v3.py) | 142 | Each person's rights, run as that person (staff get no money, Planning or receipts), stage rules, driver photo, weigh slips, rate history, history and red flags |
 | [tests/db/test_db_tally.py](tests/db/test_db_tally.py) | 51 | Piece tally against the owner's workbook counts (1,350.00 CFT), size bands, locks after Loaded, who can see tallies |
-| [tests/e2e/test_app_v3.py](tests/e2e/test_app_v3.py) | 78 | The real page in Chrome at phone size: the 10 acceptance tests of the requirements, the owner's 30 Nov changes, PDF text, an API leak probe as staff, two devices |
-| [tests/e2e/test_app_tally.py](tests/e2e/test_app_tally.py) | 40 | Tally screen (office only), size picker, totals, PDF and Excel output, history wording |
-| [demo/test_demo.py](demo/test_demo.py) | 63 | The demo page, the screenshots above and the walkthrough |
+| [tests/e2e/test_app_v3.py](tests/e2e/test_app_v3.py) | 81 | The real page in Chrome at phone size: the 10 acceptance tests of the requirements, the owner's 30 Nov changes, PDF text, an API leak probe as staff, two devices |
+| [tests/e2e/test_app_tally.py](tests/e2e/test_app_tally.py) | 39 | Tally screen (office only), size picker, totals, PDF and Excel output, history wording |
+| [demo/test_demo.py](demo/test_demo.py) | 66 | The demo page, the screenshots above and the walkthrough |
 
 **Running the tests.** You need PostgreSQL 16, Python 3.11+, Google Chrome and Node (npm):
 
@@ -166,6 +166,7 @@ Each suite rebuilds a local database from `supabase/schema.sql`, using a small s
 | 27 Nov | Live | Database update and login service deployed, checked on the live database, trial logins for the owner, accountant and staff. |
 | 30 Nov | 3.4 | Simpler after the owner's review: Add Truck, nothing at the top right, no reason boxes (one completion note at the end), no CFT capacity, transporter on the owner login only, Add sawmill with just the party name and owner name, piece tally in the office with a size picker. |
 | 30 Nov | 3.5 | The owner's second review: no "Going to load" (a truck starts at Under loading), a Completed step for the owner with one note, a big next-step button for staff, a shorter wood item form, the loading PDF with the driver photo, sawmill-by-size rows, an on-screen preview and an owner copy with rates, and updates for the owner and accountant only, major changes only. |
+| 30 Nov | 3.6 | Updates list only money entries and messages: rates, freight and charges, bills, payments, staff updates and the Completed note. The size list gets "Other", which opens the box for the size or shape. |
 
 Design notes: [docs/DESIGN.md](docs/DESIGN.md).
 
@@ -184,7 +185,7 @@ Design notes: [docs/DESIGN.md](docs/DESIGN.md).
 
 ```
 app/index.html                   the app (same file as the live site)
-supabase/schema.sql              the whole database (version 3.5)
+supabase/schema.sql              the whole database (version 3.6)
 supabase/functions/team-admin/   login service (Edge Function)
 demo/                            in-browser demo backend, sample-data maker, demo, walkthrough and README picture builders
 tests/                           database and browser tests, shared settings, Supabase stand-in

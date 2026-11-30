@@ -1,4 +1,4 @@
-# TimberTrack: design notes (version 3.5)
+# TimberTrack: design notes (version 3.6)
 
 ## People and permissions
 
@@ -25,7 +25,7 @@ On every truck, staff see **one big next-step button** that says what to do next
    - The driving licence and C-Book are optional. When missing they show "Not Provided" in grey.
    - The truck is saved straight at **Under loading**. There is no "Going to load" stage any more.
 2. **Add sawmill** when the truck is at it, with two fields only: the **party name** (the name the business, staff and transporters use for that sawmill) and the **owner name** (optional). Pick a saved name or type a new one; a new name is saved as a sawmill for everyone, and a saved name typed in any capitals or spacing is matched to it. The saved owner name fills in by itself. The time is recorded as the truck's arrival at that sawmill.
-3. **Add wood item:** wood type (from the saved list), size Small / Medium / Large, **other size or shape** (a free note, for example firewood: round or split pieces), quantity and unit (CFT, CBM, RFT, SFT, Tons, Pieces). Pieces are a unit, not a separate field. Units are never added together: a load shows, for example, "900 CFT + 100 Pieces". Items have no status on screen.
+3. **Add wood item:** wood type (from the saved list), size Small / Medium / Large or **Other**, which opens a box for the size or shape (for example firewood: round pieces), quantity and unit (CFT, CBM, RFT, SFT, Tons, Pieces). Pieces are a unit, not a separate field. Units are never added together: a load shows, for example, "900 CFT + 100 Pieces". Items have no status on screen.
 4. **Loading done at the sawmill + weigh slip.** Take that sawmill's slip photo; the net weight is optional. A truck may take its full load at one sawmill, or go on to the next one (Add sawmill again).
 5. **Loading document:** a preview on the load page, and **Export Staff PDF** (below).
 6. **Truck Loaded,** entering the kata net weight of the whole truck. This is refused while any sawmill has no weigh slip; any item not yet marked done is finished automatically.
@@ -60,7 +60,7 @@ The **piece tally** is for the office (owner or accountant), from the paper shee
 ## Updates and history
 
 - **Who:** the owner and the money logins (finance or expenses). Staff read none of it; the database does not return it to them. Staff can still post a short update, which the owner and accountant see.
-- **Major only:** each history row is marked `major` by the database (`v2_is_major`). Major: a truck added or deleted; a sawmill added or removed (the truck is there), loading done there; weigh slips; Loaded, Delivered, Completed, Cancelled; truck number, driver or kata weight changed; wood items added, removed, or their quantity, unit, size or wood changed; piece tallies; rates, freight and charges, bills, payments; notes. Everything else is recorded but not shown, and comes out in the Excel export.
+- **Major only:** each history row is marked `major` by the database (`v2_is_major`). Major (owner, 30 Nov 2026): rates (sawmill rate cards by size, the rate on each wood item), freight and charges, bills, payments, short updates (notes) and the owner's Completed step with its note. Trucks, sawmills, wood items, tallies, weigh slips and stage moves are recorded but not shown, and come out in the Excel export.
 - **Red flags** count major changes only.
 
 ## Loading PDF (staff)
