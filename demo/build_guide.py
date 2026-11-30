@@ -1,4 +1,4 @@
-"""Builds the stage-by-stage walkthrough page (out/guide.html) for app 3.9 from the demo screenshots.
+"""Builds the stage-by-stage walkthrough page (out/guide.html) for app 3.10 from the demo screenshots.
 Run test_demo.py first (it writes shots/*.png and shots/staff_loading_details.pdf)."""
 import html, os, subprocess
 from PIL import Image
@@ -116,6 +116,7 @@ SECTIONS = [
   ["Only the major changes are shown: rates (the sawmill's rate for each size, and the rate on each wood item), freight and charges, bills and payments, staff's short updates, and the owner's Completed note.",
    "Each person has their own “checked” point per load. A load nobody has opened yet shows blue; these changes made by others after your check show red.",
    "Open the load: new entries are red in the history, with the exact time, the person and what changed. Tap Mark checked when done. The Updates screen lists them across all loads.",
+   "Every update starts with the truck number and the sawmill (party) it is about: a sawmill's rate, charge or payment names that sawmill; freight, bills, notes and Completed name every sawmill on the truck. Rate cards say “Sawmill rates · the sawmill”.",
    "Search: type a truck number (spaces do not matter) or a mill name in the search box on the Updates screen, on Home under Latest updates, or in any load's Updates and history. A truck number shows every update on that truck; a mill name shows that mill's rate cards and payments, its own wood-item rates and charges, and the freight and bills of the trucks that loaded there."],
   ["Everything else (trucks, sawmills, wood items, weigh slips, stage moves) is still recorded and comes out in the Excel export. Nobody can edit or delete the history.",
    "Staff see no updates or history at all; the database does not send it to their phones."],
@@ -175,7 +176,7 @@ figcaption{{font-size:13.5px;color:#6b6058;margin-top:6px}}
 table{{border-collapse:collapse;width:100%;font-size:15px}}td,th{{border-bottom:1px solid #e6dfd5;padding:7px 6px;text-align:left;vertical-align:top}}
 footer{{text-align:center;color:#6b6058;font-size:13px;padding:16px}}
 </style></head><body>
-<header><h1>How each stage works</h1><p>Aditya Traders app 3.9 · sample data · who does what at every stage</p></header>
+<header><h1>How each stage works</h1><p>Aditya Traders app 3.10 · sample data · who does what at every stage</p></header>
 <main>
 <div class="try"><span style="flex:1;min-width:200px"><b>Try it yourself.</b> The demo has the same sample loads. Switch between Owner, Accountant and Staff at the top and watch each other's changes turn red.</span><a href="./">Open the demo</a></div>
 <section><h2>The people in the sample</h2><table>
@@ -185,6 +186,6 @@ footer{{text-align:center;color:#6b6058;font-size:13px;padding:16px}}
 <tr><td>Staff</td><td>Ravi, Suresh, Prasad, Naidu, Kiran, Srinu, Raju, Venkat, Murali, Gopi</td><td>Add trucks, sawmills, wood items, weigh slips, loading PDF, stage moves (following the big next-step button), short updates to the office. No piece tally, no history, and never Planning, Truck fixed, Completed or any money</td></tr>
 </table><p style="margin:8px 0 0;font-size:14px;color:#6b6058">All names, sawmills, buyers, rates and amounts are invented sample values. The sample was made by running every step as these people through the real database rules, 1 to 26 Nov 2026. Sample photos and weigh slips are placeholder pictures marked SAMPLE.</p></section>
 {''.join(parts)}
-</main><footer>Aditya Traders · app version 3.9 · sample walkthrough</footer></body></html>"""
+</main><footer>Aditya Traders · app version 3.10 · sample walkthrough</footer></body></html>"""
 open(os.path.join(HERE, "out", "guide.html"), "w", encoding="utf-8").write(page)
 print("guide built:", len(used), "pictures")

@@ -392,6 +392,15 @@ try:
     except Exception: print("NOTE FAIL", s.locator(".toast").all_inner_texts(), s.url, db("select actor, reason from public.activity where action='note'"), s.locator("#noteText").input_value(), s.locator("#noteForm button").count()); shot(s, "zz_note_fail"); raise
     o.goto(BASE + "#/updates"); o.wait_for_selector(".tl")
     check("T10 a staff update on one phone appears on the owner's phone", lambda: expect(o.locator(".tl").first).to_contain_text("Tarpaulin tied"))
+    # 3.10: every update names the truck and the sawmill (party) it is about
+    w = lambda t: o.locator("#upList .tl", has_text=t).first.locator(".where").inner_text()
+    check("3.10: a charge for one sawmill is labelled with the truck and that sawmill only", lambda: truthy(w("Hamali / Loading").startswith("AP39TB5678 · Sawmill A") and "Sawmill B" not in w("Hamali / Loading"), w("Hamali / Loading")))
+    check("3.10: a wood item's rate is labelled with the truck and its sawmill", lambda: truthy(w("purchase rate").startswith("AP39TB5678 · Sawmill A") and "Sawmill C" not in w("purchase rate"), w("purchase rate")))
+    check("3.10: truck-level updates (freight, staff note) name the truck and every sawmill on it", lambda: truthy(all(all(x in w(t) for x in ["AP39TB5678", "Sawmill A", "Sawmill B", "Sawmill C", "L-0002"]) for t in ["Truck Freight", "Tarpaulin tied"]), (w("Truck Freight"), w("Tarpaulin tied"))))
+    shot(o, "51_updates_labelled", False)
+    o.goto(BASE + f"#/load/{LID}"); wait_load_page(o)
+    check("3.10: the load's own Updates and history is labelled the same way", lambda: truthy(o.locator("#histCard .tl").count() > 0 and all(x.startswith("AP39TB5678 · ") for x in o.locator("#histCard .tl .where").all_inner_texts()), o.locator("#histCard .tl .where").all_inner_texts()[:4]))
+    o.goto(BASE + "#/updates"); o.wait_for_selector("#upList .tl")
     # 3.7: search the updates by truck number or mill name
     check("3.7: a rate card shows its sawmill and size, not 'Load #null'", lambda: (expect(o.locator(".tl", has_text="Sawmill rate set").first).to_contain_text("Sawmill rates · Sawmill A"), expect(o.locator(".tl", has_text="Sawmill rate set").first).to_contain_text("Country Wood · Large · ₹365 per CFT"), expect(o.locator(".tl", has_text="Load #null")).to_have_count(0)))
     check("3.7: a wood-item rate says which sawmill and wood, the unit and the adjustment", lambda: expect(o.locator(".tl", has_text="purchase rate").first).to_contain_text("(Sawmill A · Country Wood): ₹350 per CFT · adjustment −₹500"))
@@ -401,7 +410,7 @@ try:
     o.goto(BASE + "#/loads"); o.reload(); o.wait_for_selector(".loadc"); o.goto(BASE + "#/updates"); o.wait_for_selector("#upSearch"); o.wait_for_selector(".tl")
     total = o.locator("#upList .tl").count()
     o.fill("#upSearch", "ap 39 tb 5678"); o.wait_for_selector("#upInfo:has-text('for')", timeout=8000); o.wait_for_timeout(300)
-    heads = o.locator("#upList .tl .when b").all_inner_texts()
+    heads = o.locator("#upList .tl .where").all_inner_texts()
     check("3.7: searching a truck number (spaces ignored) lists only that truck's updates", lambda: truthy(heads and all("AP39TB5678" in h for h in heads) and len(heads) < total, (heads, total)))
     check("3.7: the truck search includes its freight, rates and the staff update", lambda: (expect(o.locator("#upList .tl", has_text="Truck Freight").first).to_be_visible(), expect(o.locator("#upList .tl", has_text="Tarpaulin tied")).to_be_visible()))
     shot(o, "52_updates_search_truck")
@@ -426,7 +435,7 @@ try:
     o.locator("#histCard").scroll_into_view_if_needed(); shot(o, "54_history_search", False)
     o.fill("#loadSearch input", "ap39tb5678"); o.click("#loadSearch button"); o.wait_for_url("**#/updates", timeout=8000)
     o.wait_for_function("document.querySelector('#upInfo') && document.querySelector('#upInfo').textContent.includes('ap39tb5678')", timeout=8000)
-    check("3.9: ...and it searches all updates (here: this truck's)", lambda: truthy(o.locator("#upList .tl").count() > 0 and all("AP39TB5678" in h for h in o.locator("#upList .tl .when b").all_inner_texts())))
+    check("3.9: ...and it searches all updates (here: this truck's)", lambda: truthy(o.locator("#upList .tl").count() > 0 and all("AP39TB5678" in h for h in o.locator("#upList .tl .where").all_inner_texts())))
     o.fill("#upSearch", ""); o.wait_for_timeout(500)
     s.goto(BASE + "#/"); s.wait_for_timeout(600)
     check("3.9: staff get no update search (they see no updates)", lambda: (expect(s.locator("#homeSearch")).to_have_count(0), expect(s.locator("#loadSearch")).to_have_count(0)))
