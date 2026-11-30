@@ -416,6 +416,20 @@ try:
     o.goto(BASE + "#/updates"); o.wait_for_selector("#upList .tl")
     o.locator("#upList .tl", has_text="Sawmill rates · Sawmill B").click(); o.wait_for_selector("#rMill"); o.wait_for_timeout(500)
     check("3.7: tapping a rate card opens the rates page at that sawmill", lambda: truthy(o.locator("#rMill option:checked").inner_text().startswith("Sawmill B"), o.locator("#rMill option:checked").inner_text()))
+    # 3.9: search boxes on Home and in each load's "Updates and history" lead to the Updates search
+    o.goto(BASE + "#/"); o.wait_for_selector("#homeSearch")
+    o.fill("#homeSearch input", "sawmill b"); o.press("#homeSearch input", "Enter"); o.wait_for_url("**#/updates", timeout=8000)
+    o.wait_for_function("document.querySelector('#upInfo') && document.querySelector('#upInfo').textContent.includes('sawmill b')", timeout=8000)
+    check("3.9: the search box on Home opens Updates with the results", lambda: (expect(o.locator("#upSearch")).to_have_value("sawmill b"), expect(o.locator("#upList .tl", has_text="Sawmill rates · Sawmill B")).to_be_visible()))
+    o.goto(BASE + f"#/load/{LID}"); wait_load_page(o)
+    check("3.9: a load's 'Updates and history' has the search box", lambda: expect(o.locator("#histCard #loadSearch input")).to_have_attribute("placeholder", "Truck number or mill name"))
+    o.locator("#histCard").scroll_into_view_if_needed(); shot(o, "54_history_search", False)
+    o.fill("#loadSearch input", "ap39tb5678"); o.click("#loadSearch button"); o.wait_for_url("**#/updates", timeout=8000)
+    o.wait_for_function("document.querySelector('#upInfo') && document.querySelector('#upInfo').textContent.includes('ap39tb5678')", timeout=8000)
+    check("3.9: ...and it searches all updates (here: this truck's)", lambda: truthy(o.locator("#upList .tl").count() > 0 and all("AP39TB5678" in h for h in o.locator("#upList .tl .when b").all_inner_texts())))
+    o.fill("#upSearch", ""); o.wait_for_timeout(500)
+    s.goto(BASE + "#/"); s.wait_for_timeout(600)
+    check("3.9: staff get no update search (they see no updates)", lambda: (expect(s.locator("#homeSearch")).to_have_count(0), expect(s.locator("#loadSearch")).to_have_count(0)))
     # 3.8: deleting a load also removes its photos from the file storage
     xid = db("select id from public.loads where vehicle_no='KA01ZZ9999'")[0][0]
     o.goto(BASE + f"#/load/{xid}"); wait_load_page(o)

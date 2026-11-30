@@ -259,7 +259,7 @@ footer{text-align:center;color:var(--mut);font-size:12.5px;margin-top:18px}
 const CFG = window.ADITYA_CONFIG || {};
 const SUPABASE_URL = CFG.url || "https://yqcsmuycditxkhvdfwyz.supabase.co";
 const SUPABASE_KEY = CFG.key || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlxY3NtdXljZGl0eGtodmRmd3l6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzI3MzcsImV4cCI6MjExMTEwODczN30.qNVM2PJWVsK35nxS8da07YMh4xxrHpu4r2YNFpxSOJU";
-const APP_VERSION = "3.8 (30 Nov 2026)";
+const APP_VERSION = "3.9 (30 Nov 2026)";
 const JSPDF_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
 const AUTOTABLE_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js";
 const XLSX_URL = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
@@ -637,10 +637,11 @@ async function renderHome(){
         <button class="tile ${overdue ? "alert" : ""}" data-goto="payment_pending"><div class="n num">${overdue}</div><div class="l">Payment pending</div></button>
       </div>`;
   }
-  if (seesHistory()) h += `<div class="sect"><h3>Latest updates</h3><a class="small" href="#/updates">All →</a></div><div id="homeFeed" class="card"><p class="mut small">Loading…</p></div>`;
+  if (seesHistory()) h += `<div class="sect"><h3>Latest updates</h3><a class="small" href="#/updates">All →</a></div>${upSearchBox("homeSearch")}<div id="homeFeed" class="card"><p class="mut small">Loading…</p></div>`;
   h += `<a class="btn acc block" href="${can("plan") ? "#/new" : "#/register"}">${can("plan") ? "+ New load" : "+ Add Truck"}</a><footer>Version ${APP_VERSION}${S.loadedAt ? " · updated " + esc(dShort(S.loadedAt)) : ""}</footer>`;
   $("app").innerHTML = h;
   document.querySelectorAll("[data-goto]").forEach(b => b.onclick = () => { S.filter = b.dataset.goto; location.hash = "#/loads"; });
+  wireUpSearch("homeSearch");
   if (seesHistory()) try {
     const acts = await q(sb.from("activity").select("*").eq("major", true).order("at", {ascending:false}).limit(12));
     const lines = await feedLines(acts);
@@ -876,7 +877,8 @@ async function renderLoad(id){
     <input type="file" id="fPick" accept="image/*,application/pdf" hidden></div>`;
 
   // ---- updates and history: owner and accountant only, major changes only (owner, 30 Nov 2026). Staff can still send a short update.
-  if (seesHistory()) h += `<div class="card"><div class="sect"><h3>Updates and history</h3></div><p class="small mut" style="margin:-4px 0 10px">Only rates, freight and charges, bills, payments and updates.</p>
+  if (seesHistory()) h += `<div class="card" id="histCard"><div class="sect"><h3>Updates and history</h3><a class="small" href="#/updates">All loads →</a></div><p class="small mut" style="margin:-4px 0 10px">Only rates, freight and charges, bills, payments and updates.</p>
+    ${upSearchBox("loadSearch")}
     <form id="noteForm" class="row" style="margin-bottom:14px;align-items:flex-start"><textarea class="in grow" id="noteText" placeholder="Post an update" style="min-height:50px"></textarea>
     <div style="display:grid;gap:6px"><button class="btn pri">Post</button>${can("finance") ? `<label class="tiny row" style="gap:4px"><input type="checkbox" id="noteAdmin"> Money only</label>` : ""}</div></form>
     ${acts.length ? acts.map(a => tlItem(a, since, lines, allocs)).join("") : `<p class="mut small">No rates, freight, bills, payments or updates yet.</p>`}</div>`;
@@ -946,6 +948,7 @@ async function renderLoad(id){
   // PDF
   const pdfGo = (btnId, owner) => { const b = $(btnId); if (!b) return; const t = b.textContent; b.onclick = async () => { b.disabled = true; b.textContent = "Preparing PDF…"; try { await exportStaffPdf(L, allocs, lines, files, {owner}); toast("PDF ready."); } catch(e) { toast(errText(e), true); } b.disabled = false; b.textContent = t; }; };
   pdfGo("pdfBtn", false); pdfGo("ownerPdfBtn", true);
+  wireUpSearch("loadSearch");
   const fp = $("finalPick");
   if (fp) fp.onchange = async () => {
     const list = [...fp.files]; if (!list.length) return;
@@ -1081,6 +1084,10 @@ function feedItem(a, compact, lines){
 }
 /* The value in a history row: an insert or delete stores the value, an update stores [old, new]. */
 const pick = v => Array.isArray(v) ? (v[1] ?? v[0]) : v;
+/* Search box for the updates (owner, 30 Nov 2026): on Home and on each load's "Updates and history".
+   It searches every load's updates by truck number or mill name, on the Updates screen. */
+const upSearchBox = id => `<form class="row" id="${id}" role="search" style="margin:0 0 10px;flex-wrap:nowrap"><input class="search" type="search" name="q" placeholder="Truck number or mill name" aria-label="Search updates by truck number or mill name" autocomplete="off" style="margin:0;flex:1 1 auto;min-width:0"><button class="btn" style="flex:0 0 auto">Search</button></form>`;
+const wireUpSearch = id => { const f = $(id); if (f) f.onsubmit = e => { e.preventDefault(); const v = f.q.value.trim(); if (!v) return f.q.focus(); S.upQ = v; location.hash = "#/updates"; }; };
 /* A rate-card update opens the rates page at that sawmill. */
 const feedLinks = () => document.querySelectorAll("[data-ratemill]").forEach(x => x.addEventListener("click", () => { if (x.dataset.ratemill) S.rateMill = Number(x.dataset.ratemill); }));
 
