@@ -175,6 +175,7 @@ try:
     ok("without the photo: red 'Driver photo with truck is mandatory.' and nothing saved", lambda: (expect(pg.locator("#regMust")).to_be_visible(), expect(pg.locator("#regMust")).to_contain_text("Driver photo with truck is mandatory."), truthy("#/register" in pg.url)))
     ok("licence and C-Book show 'Not Provided'", lambda: (expect(pg.locator("#reg-licence-st")).to_have_text("Not Provided"), expect(pg.locator("#reg-cbook-st")).to_have_text("Not Provided")))
     shot("21_register_missing_photo", "#regMust")
+    ok("3.11: the driver photo offers Take photo and Upload", lambda: expect(pg.locator("#reg-driver label.btn")).to_have_text(["Take photo", "Upload"]))
     pg.set_input_files("#reg-driver-in", DRIVER); pg.wait_for_timeout(200)
     pg.click("#fSave"); wait_load()
     ok("truck saved straight at Under loading with the driver photo", lambda: (expect(pg.locator(".sect .pill.s-under_loading")).to_be_visible(), expect(pg.locator("#doc-driver .st")).not_to_have_text("Not Provided")))

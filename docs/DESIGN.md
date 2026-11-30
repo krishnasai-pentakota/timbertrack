@@ -1,4 +1,4 @@
-# TimberTrack: design notes (version 3.10)
+# TimberTrack: design notes (version 3.11)
 
 ## People and permissions
 
@@ -21,7 +21,7 @@ On every truck, staff see **one big next-step button** that says what to do next
 
 1. **Add Truck** (the first quick action on the home screen; nothing else sits at the top right).
    - Enter the date, truck number, capacity (30 or 35 ton, or another figure), driver name and phone. The transporter is on the owner login only.
-   - The **photo of the driver beside the truck is compulsory**. Without it, a red box reads "Driver photo with truck is mandatory.", the photo tile is outlined in red, and nothing is saved.
+   - The **photo of the driver beside the truck is compulsory**: **Take photo** opens the camera, **Upload** picks a photo already on the phone (3.11; also on the truck's page as Retake photo / Upload). Without it, a red box reads "Driver photo with truck is mandatory.", the photo tile is outlined in red, and nothing is saved.
    - The driving licence and C-Book are optional. When missing they show "Not Provided" in grey.
    - The truck is saved straight at **Under loading**. There is no "Going to load" stage any more.
 2. **Add sawmill** when the truck is at it, with two fields only: the **party name** (the name the business, staff and transporters use for that sawmill) and the **owner name** (optional). Pick a saved name or type a new one; a new name is saved as a sawmill for everyone, and a saved name typed in any capitals or spacing is matched to it. The saved owner name fills in by itself. The time is recorded as the truck's arrival at that sawmill.

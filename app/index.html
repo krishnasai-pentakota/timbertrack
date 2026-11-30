@@ -260,7 +260,7 @@ footer{text-align:center;color:var(--mut);font-size:12.5px;margin-top:18px}
 const CFG = window.ADITYA_CONFIG || {};
 const SUPABASE_URL = CFG.url || "https://yqcsmuycditxkhvdfwyz.supabase.co";
 const SUPABASE_KEY = CFG.key || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlxY3NtdXljZGl0eGtodmRmd3l6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzI3MzcsImV4cCI6MjExMTEwODczN30.qNVM2PJWVsK35nxS8da07YMh4xxrHpu4r2YNFpxSOJU";
-const APP_VERSION = "3.10 (30 Nov 2026)";
+const APP_VERSION = "3.11 (30 Nov 2026)";
 const JSPDF_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
 const AUTOTABLE_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js";
 const XLSX_URL = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
@@ -781,8 +781,13 @@ async function renderLoad(id){
     const st = fs.length ? "Uploaded" : d.must ? "Required" : "Not Provided";
     return `<div class="doc ${cls}" id="doc-${d.kind === "Driver with truck" ? "driver" : d.kind === "Driving licence" ? "licence" : "cbook"}"><b>${esc(d.label)}</b>${d.must ? '<span class="req"></span>' : ""}
       <span class="st">${st}</span>${fs.length ? `<div class="thumbs" style="justify-content:center">${fs.slice(-1).map(fileTile).join("")}</div>` : ""}
-      <label class="btn sm ${d.must && !fs.length ? "pri" : ""}" for="up-${encodeURIComponent(d.kind)}">${fs.length ? "Replace" : "Upload"}</label>
-      <input type="file" id="up-${encodeURIComponent(d.kind)}" data-kind="${esc(d.kind)}" accept="image/*${d.kind === "Driver with truck" ? "" : ",application/pdf"}" ${d.kind === "Driver with truck" ? 'capture="environment"' : ""} hidden></div>`;
+      ${d.kind === "Driver with truck"   // owner, 30 Nov 2026: take the photo now, or upload one already on the phone
+        ? `<label class="btn sm ${d.must && !fs.length ? "pri" : ""}" for="up-${encodeURIComponent(d.kind)}">${fs.length ? "Retake photo" : "Take photo"}</label>
+      <input type="file" id="up-${encodeURIComponent(d.kind)}" data-kind="${esc(d.kind)}" accept="image/*" capture="environment" hidden>
+      <label class="btn sm" for="upg-${encodeURIComponent(d.kind)}" style="margin-top:6px">Upload</label>
+      <input type="file" id="upg-${encodeURIComponent(d.kind)}" data-kind="${esc(d.kind)}" accept="image/*" hidden>`
+        : `<label class="btn sm" for="up-${encodeURIComponent(d.kind)}">${fs.length ? "Replace" : "Upload"}</label>
+      <input type="file" id="up-${encodeURIComponent(d.kind)}" data-kind="${esc(d.kind)}" accept="image/*,application/pdf" hidden>`}</div>`;
   };
   const cap = [L.capacity_t ? Number(L.capacity_t) + " T" : "", L.capacity_cft ? qty(L.capacity_cft, "CFT") : ""].filter(Boolean).join(" · ");
   h += `<div class="card"><div class="sect"><h3><span class="stepno">1</span>Truck and driver</h3><a class="btn sm" href="#/edit/${L.id}">Edit</a></div><dl class="kv">
@@ -1612,8 +1617,13 @@ async function renderLoadForm(id, register){
   const sel = (name, list, val, label) => `<select class="in" name="${name}"><option value="">— choose —</option>${list.map(x => `<option value="${x.id}" ${x.id === val ? "selected" : ""}>${esc(label(x))}</option>`).join("")}<option value="__new">+ Add new…</option></select>`;
   const docPick = (key, label, must) => `<div class="doc ${must ? "req" : "na"}" id="reg-${key}"><b>${label}</b><span class="st" id="reg-${key}-st">${must ? "Required" : "Not Provided"}</span>
      <div class="thumbs" style="justify-content:center" id="reg-${key}-prev"></div>
-     <label class="btn sm ${must ? "pri" : ""}" for="reg-${key}-in">${must ? "Take photo" : "Upload"}</label>
-     <input type="file" id="reg-${key}-in" accept="image/*${must ? "" : ",application/pdf"}" ${must ? 'capture="environment"' : ""} hidden></div>`;
+     ${key === "driver"   // owner, 30 Nov 2026: take the photo now, or upload one already on the phone
+       ? `<label class="btn sm ${must ? "pri" : ""}" for="reg-${key}-in">Take photo</label>
+     <input type="file" id="reg-${key}-in" accept="image/*" capture="environment" hidden>
+     <label class="btn sm" for="reg-${key}-up" style="margin-top:6px">Upload</label>
+     <input type="file" id="reg-${key}-up" accept="image/*" hidden>`
+       : `<label class="btn sm" for="reg-${key}-in">Upload</label>
+     <input type="file" id="reg-${key}-in" accept="image/*,application/pdf" hidden>`}</div>`;
   $("app").innerHTML = `<form id="lf" novalidate>
    <div class="card"><h3>${register ? '<span class="stepno">1</span>Truck and driver details' : "Truck"}</h3>
      <div class="two"><label class="f"><span>Date</span><input class="in" type="date" name="load_date" value="${esc(L.load_date || today())}"></label>
@@ -1640,14 +1650,13 @@ async function renderLoadForm(id, register){
   const form = $("lf"); let cap = L.capacity_t ? Number(L.capacity_t) : null;
   const picked = {};
   if (register) [["driver", photoRequired()], ["licence"], ["cbook"]].forEach(([key, must]) => {
-    const inp = $(`reg-${key}-in`);
-    inp.onchange = () => {
+    [$(`reg-${key}-in`), $(`reg-${key}-up`)].filter(Boolean).forEach(inp => inp.onchange = () => {
       const f = inp.files[0]; picked[key] = f || null;
       const box = $(`reg-${key}`), st = $(`reg-${key}-st`), prev = $(`reg-${key}-prev`);
       box.className = "doc " + (f ? "ok" : must ? "req" : "na"); st.textContent = f ? "Ready to upload" : must ? "Required" : "Not Provided";
       prev.innerHTML = f && /^image\//.test(f.type) ? `<a><img alt="" src="${URL.createObjectURL(f)}"></a>` : "";
       if (must && f) $("regMust").classList.add("hidden");
-    };
+    });
   });
   form.querySelectorAll("[data-seg=capacity_t] button").forEach(b => b.onclick = () => { const on = b.getAttribute("aria-pressed") === "true"; form.querySelectorAll("[data-seg=capacity_t] button").forEach(x => x.setAttribute("aria-pressed", "false")); cap = on ? null : Number(b.dataset.v); if (!on) b.setAttribute("aria-pressed", "true"); form.capacity_other.value = ""; draft(); });
   form.capacity_other.oninput = () => { form.querySelectorAll("[data-seg=capacity_t] button").forEach(x => x.setAttribute("aria-pressed", "false")); cap = num(form.capacity_other.value); };
