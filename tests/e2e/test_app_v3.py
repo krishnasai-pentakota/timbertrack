@@ -2,7 +2,8 @@
 Real app page + real supabase-js + local Supabase stand-in + real migrations on local Postgres.
 Phone-sized screens (390 x 844), one browser per person (= separate devices).
 Covers acceptance tests 1-10 of the master prompt."""
-import json, os, re, subprocess, sys, time, traceback, io
+import json, os, re, subprocess, sys, time, traceback, io, urllib.request
+import openpyxl
 import psycopg
 from pypdf import PdfReader
 from playwright.sync_api import sync_playwright, expect
@@ -184,22 +185,33 @@ try:
     add_alloc("Sawmill C", "Krishna")
     add_item("Sawmill A", {"wood_type": "Country Wood", "size_grade": "Large", "quantity": "700", "unit": "CFT"})
     add_item("Sawmill A", {"wood_type": "Country Wood", "size_grade": "Medium", "quantity": "200", "unit": "CFT"})
-    add_item("Sawmill B", {"wood_type": "Acacia", "size_grade": "=other", "dimensions": "Round pieces", "quantity": "200", "unit": "CFT"})
+    add_item("Sawmill B", {"wood_type": "Acacia", "size_grade": "=other", "details": "Round pieces", "quantity": "200", "unit": "CFT"})
     s.locator(".alloc:has-text('Sawmill C') [data-additem]").click(); s.wait_for_selector("#sf_wood_type")
     vis = lambda: s.locator(".sheet .f:visible > span").all_inner_texts()
     check("3.7: Add wood item shows wood type, size, item description, quantity, unit (no pieces, length, status or notes)", lambda: truthy(vis() == ["Wood type", "Size", "Item description", "Quantity", "Unit"], vis()))
     check("3.7: the size list has Small, Medium, Large and Other", lambda: truthy(s.locator("#sf_size_grade option").all_inner_texts()[1:] == ["Small", "Medium", "Large", "Other (write the size or shape)"], s.locator("#sf_size_grade option").all_inner_texts()))
     s.select_option("#sf_size_grade", value="other"); s.wait_for_timeout(150)
-    check("3.7: choosing Other moves the cursor to Item description", lambda: truthy(s.evaluate("document.activeElement.id") == "sf_dimensions", s.evaluate("document.activeElement.id")))
+    check("3.7: choosing Other moves the cursor to Item description", lambda: truthy(s.evaluate("document.activeElement.id") == "sf_details", s.evaluate("document.activeElement.id")))
     shot(s, "22b_size_other")
     s.fill("#sf_wood_type", "Teak"); s.fill("#sf_quantity", "1"); s.click("#sheetOk"); s.wait_for_timeout(300)
     check("3.7: with Other, the description must be written (the form stays open)", lambda: (expect(s.locator("#sheetErr")).to_contain_text("Size is Other: write the size or shape in Item description."), expect(s.locator(".sheet")).to_be_visible()))
     check("units without Quintal and Kg", lambda: truthy(s.locator("#sf_unit option").all_inner_texts() == ["CFT", "CBM", "RFT", "SFT", "Tons", "Pieces"], s.locator("#sf_unit option").all_inner_texts()))
     s.click("#sheetCancel")
-    add_item("Sawmill C", {"wood_type": "Teak", "size_grade": "Small", "dimensions": "Straight logs", "quantity": "100", "unit": "Pieces"})
+    # 3.8: one item, several descriptions, each with its number of pieces
+    s.locator(".alloc:has-text('Sawmill C') [data-additem]").click(); s.wait_for_selector("#sf_wood_type")
+    s.fill("#sf_wood_type", "Teak"); s.select_option("#sf_size_grade", label="Small"); s.fill("#sf_quantity", "100"); s.select_option("#sf_unit", label="Pieces")
+    s.fill("#sf_details", "6 ft × 5 in"); s.locator(".drow .dp").nth(0).fill("20")
+    s.click("#sf_details_add"); s.locator(".drow .dd").nth(1).fill("4 ft round"); s.locator(".drow .dp").nth(1).fill("12")
+    s.click("#sf_details_add"); s.locator(".drow .dp").nth(2).fill("5"); s.click("#sheetOk"); s.wait_for_timeout(250)
+    check("3.8: pieces without a description are refused (the form stays open)", lambda: (expect(s.locator("#sheetErr")).to_have_text("Write the description for the 5 pieces."), expect(s.locator(".sheet")).to_be_visible()))
+    s.locator(".drow .dx").nth(2).click()
+    check("3.8: '+ Add description' adds a line and × removes it", lambda: truthy(s.locator(".drow").count() == 2, s.locator(".drow").count()))
+    shot(s, "22c_item_descriptions", False)
+    s.click("#sheetOk"); s.wait_for_selector(".sheet", state="detached", timeout=8000); wait_load_page(s)
     check("3.6: an 'Other' item keeps its description and no size", lambda: truthy(db("select size_grade, dimensions from public.load_lines where wood_type='Acacia'") == [(None, "Round pieces")]))
-    check("3.7: a Small item keeps its description too", lambda: truthy(db("select size_grade, dimensions from public.load_lines where wood_type='Teak'") == [("small", "Straight logs")]))
-    check("3.7: the items show 'Other size' and each description", lambda: (expect(s.locator(".alloc:has-text('Sawmill B') .item")).to_contain_text("Other size · Round pieces"), expect(s.locator(".alloc:has-text('Sawmill C') .item")).to_contain_text("Small · Straight logs")))
+    check("3.8: the item keeps each description with its pieces (and one text for older phones)", lambda: truthy(db("select size_grade, details, dimensions from public.load_lines where wood_type='Teak'") == [("small", [{"d": "6 ft × 5 in", "pcs": 20}, {"d": "4 ft round", "pcs": 12}], "6 ft × 5 in – 20 pcs; 4 ft round – 12 pcs")], db("select size_grade, details, dimensions from public.load_lines where wood_type='Teak'")))
+    check("3.8: the items show 'Other size', each description with its pieces, and the pieces total", lambda: (expect(s.locator(".alloc:has-text('Sawmill B') .item")).to_contain_text("Other size"), expect(s.locator(".alloc:has-text('Sawmill B') .item .dets")).to_contain_text("Round pieces"),
+        expect(s.locator(".alloc:has-text('Sawmill C') .item .dets li").nth(0)).to_have_text("6 ft × 5 in · 20 pcs"), expect(s.locator(".alloc:has-text('Sawmill C') .item .dets li").nth(1)).to_have_text("4 ft round · 12 pcs"), expect(s.locator(".alloc:has-text('Sawmill C') .item .dets")).to_contain_text("Total in descriptions: 32 pcs")))
     s.locator(".alloc:has-text('Sawmill C') [data-additem]").click(); sheet(s, {"wood_type": "Sandalwood", "size_grade": "Small", "quantity": "1", "unit": "CFT"}, ok_btn=False)
     s.click("#sheetOk"); s.wait_for_timeout(500)
     check("staff must pick a saved wood type (cannot invent one)", lambda: expect(s.locator(".toast")).to_contain_text("Choose a wood type from the list"))
@@ -210,6 +222,11 @@ try:
     check("T3 a saved name typed loosely reuses that sawmill (no duplicate) and fills its owner", lambda: truthy(db("select count(distinct s.id), max(a.owner_name) from public.sawmills s left join public.load_allocations a on a.sawmill_id=s.id where lower(s.name)='sawmill b'")[0] == (1, "Ramana")))
     check("T3 load summary keeps CFT and Pieces apart", lambda: truthy(db("select qty_summary from public.v_loads where id=%s", (LID,))[0][0] == "1,100 CFT + 100 Pieces"))
     shot(s, "12_staff_sawmills")
+    # 3.8: Save load sits left of Share on WhatsApp; it checks the office has everything and goes back to the list
+    check("3.8: 'Save load' is the first button, then 'Share on WhatsApp'", lambda: truthy(s.locator("#saveLoad + a.wa").count() == 1 and s.locator("#saveLoad").inner_text() == "Save load"))
+    s.click("#saveLoad"); s.wait_for_url("**#/loads", timeout=8000)
+    check("3.8: Save load confirms and returns to the loads list", lambda: expect(s.locator(".toast")).to_contain_text(" saved."))
+    s.goto(BASE + f"#/load/{LID}"); wait_load_page(s)
 
     # ============================================================ each sawmill's arrival is recorded when it is added
     check("each sawmill's arrival time is recorded when staff add it", lambda: truthy(db("select count(*) from public.load_allocations where load_id=%s and reached_at is not null", (LID,))[0][0] == 3))
@@ -279,7 +296,8 @@ try:
     check("T4 PDF columns: Sl. No. first, Saw Mill Name second, then Product, Size, Quantity, Unit", lambda: truthy(all(p >= 0 for p in pos) and pos == sorted(pos), pos))
     check("T4 PDF rows carry sawmill, wood details, size, quantity and unit", lambda: truthy(all(t in text for t in ["Sawmill A", "Sawmill B", "Sawmill C", "Country Wood", "Acacia - Round pieces", "Acacia", "Teak", "Large", "Medium", "Small", "700", "Pieces", "AP39TB5678", "Sankar", "net 21.3 T"]), text[:400]))
     check("T4 the PDF starts with the photo of the driver beside the truck", lambda: truthy(len(PdfReader(pdf_path).pages[0].images) == 1 and text.find("Driver with truck") < text.find("Saw Mill Name")))
-    check("T4 each sawmill once, its wood Small → Medium → Large (Sawmill A: Medium 200 before Large 700); no piece counts", lambda: truthy(text.find("Medium 200") < text.find("Large 700") and " pcs" not in text, text[:900]))
+    check("T4 each sawmill once, its wood Small → Medium → Large (Sawmill A: Medium 200 before Large 700)", lambda: truthy(text.find("Medium 200") < text.find("Large 700"), text[:900]))
+    check("3.8: the PDF lists each item description with its pieces under the wood", lambda: truthy("- 6 ft x 5 in - 20 pcs" in text and "- 4 ft round - 12 pcs" in text, text[:1500]))
     check("T4 Sawmill A appears on two rows (two wood items)", lambda: truthy(len(re.findall(r"\n\d+ Sawmill A", "\n" + text)) == 2 or text.count("Sawmill A") >= 3, text.count("Sawmill A")))
     bad = [w for w in ["Rate", "Amount", "GST", "CGST", "SGST", "IGST", "Taxable", "Total", "Balance", "Freight", "Bank", "IFSC", "Payment", "₹", "Rs.", "95,000", "95000", "350", "2,44,500", "6,000"] if w in text]
     check("T4 PDF contains no financial values or financial fields", lambda: truthy(not bad, bad))
@@ -325,6 +343,37 @@ try:
     otx = "\n".join(p.extract_text() for p in PdfReader(dl3.value.path()).pages)
     check("owner copy PDF adds Rate and Amount (700 CFT x Rs. 350 - 500 = Rs. 2,44,500)", lambda: truthy("OWNER COPY" in otx and "Rs. 350" in otx and "Rs. 2,44,500" in otx and "Purchase amount" in otx, otx[:1200]))
     o.click("#nextStage"); sheet(o, {}); o.wait_for_selector(".sect .pill.s-in_transit", timeout=8000); wait_load_page(o)
+    # 3.8: once dispatched (In transit), the owner keeps the final weigh slip and exports the load
+    check("3.8: once dispatched, the owner gets 'Final weigh slip and export', slip not uploaded yet", lambda: (expect(o.locator("#endCard")).to_be_visible(), expect(o.locator("#endCard .na-pill")).to_have_text("Not Uploaded")))
+    o.set_input_files("#finalPick", SLIP_IMG); o.wait_for_selector("#endCard .ok-pill", timeout=10000); wait_load_page(o)
+    check("3.8: the owner uploads the final weigh slip into its own folder", lambda: truthy(db("select kind, storage_path like 'final/%%' from public.load_files where load_id=%s and kind='Final weigh slip'", (LID,)) == [("Final weigh slip", True)]))
+    check("3.8: the final slip is not repeated under 'Other photos'", lambda: expect(o.locator(".card:has(h3:has-text('Other photos')) .cap", has_text="Final weigh slip")).to_have_count(0))
+    o.locator("#endCard").scroll_into_view_if_needed(); shot(o, "46_final_slip_export", False)
+    with o.expect_download(timeout=30000) as dl4:
+        o.click("#endPdf")
+    end_pdf = PdfReader(dl4.value.path()); etx = "\n".join(p.extract_text() for p in end_pdf.pages)
+    check("3.8: Export PDF is the owner copy with rates, and the final weigh slip on the last page", lambda: truthy("OWNER COPY" in etx and "Rs. 350" in etx and "1 uploaded (on the last page)" in etx and "Final weigh slip" in end_pdf.pages[-1].extract_text() and end_pdf.pages[-1].get_contents().get_data().count(b' Do') == 1, etx[-700:]))
+    with o.expect_download(timeout=30000) as dl5:
+        o.click("#endXlsx")
+    xl_path = os.path.join(SHOTS, "load_export.xlsx"); dl5.value.save_as(xl_path)
+    wb = openpyxl.load_workbook(xl_path); items = list(wb["Sawmill items"].values)
+    check("3.8: Export Excel holds this load only, its items with their descriptions, no business-wide balances", lambda: truthy({"Loads", "Sawmill items", "Documents", "History", "Expenses", "Payments"} <= set(wb.sheetnames) and "Balances" not in wb.sheetnames and wb["Loads"].max_row == 2
+        and "Item description" in items[0] and any("6 ft × 5 in – 20 pcs; 4 ft round – 12 pcs" in [str(c) for c in r] for r in items), (wb.sheetnames, items[:2])))
+    check("3.8: ...and its Documents sheet lists the final weigh slip", lambda: truthy(any("Final weigh slip" in [str(c) for c in r] for r in wb["Documents"].values)))
+    a.goto(BASE + f"#/load/{LID}"); a.reload(); wait_load_page(a)
+    check("3.8: the accountant sees the final slip and both exports, but cannot upload it", lambda: (expect(a.locator("#endCard .ok-pill")).to_have_text("1 uploaded"), expect(a.locator("#endPdf")).to_be_visible(), expect(a.locator("#endXlsx")).to_be_visible(), expect(a.locator("#finalPick")).to_have_count(0)))
+    s.goto(BASE + f"#/load/{LID}"); s.reload(); wait_load_page(s)
+    check("3.8: staff do not get the end card or the final slip on screen", lambda: (expect(s.locator("#endCard")).to_have_count(0), expect(s.locator("main")).not_to_contain_text("Final weigh slip")))
+    fpath = db("select storage_path from public.load_files where kind='Final weigh slip'")[0][0]
+    pr2 = phone("probe2"); pr2.goto(BASE); pr2.wait_for_selector("#lUser")
+    sleak = pr2.evaluate("""async (path) => {
+      const sb = window.supabase.createClient(location.origin, 'local-anon-key', {auth:{storageKey:'probe2'}});
+      await sb.auth.signInWithPassword({email:'9848000001@staff.adityatraders.in', password:'staff-test-pass-1'});
+      const r = await sb.from('load_files').select('id').eq('kind', 'Final weigh slip');
+      const u = await sb.storage.from('lorry-files').createSignedUrl(path, 60);
+      const ins = await sb.from('load_files').insert({load_id: %d, kind: 'Final weigh slip', storage_path: 'final/x.jpg'});
+      return {rows: (r.data || []).length, link: u.data ? 1 : 0, insert: ins.error ? ins.error.message : 'saved'}; }""" % LID, fpath)
+    check("3.8: through the API staff get neither the final slip row nor its file, and cannot add one", lambda: truthy(sleak["rows"] == 0 and sleak["link"] == 0 and "Only the owner" in sleak["insert"], sleak))
     o.click("#nextStage"); sheet(o, {}); o.wait_for_selector(".sect .pill.s-delivered", timeout=8000); wait_load_page(o)
     o.click("#nextStage"); o.wait_for_selector("#sf_change_reason")
     check("the owner's last step, Completed, asks for one optional note", lambda: truthy(o.locator(".sheet .f > span").all_inner_texts() == ["Note (optional)"], o.locator(".sheet .f > span").all_inner_texts()))
@@ -367,6 +416,15 @@ try:
     o.goto(BASE + "#/updates"); o.wait_for_selector("#upList .tl")
     o.locator("#upList .tl", has_text="Sawmill rates · Sawmill B").click(); o.wait_for_selector("#rMill"); o.wait_for_timeout(500)
     check("3.7: tapping a rate card opens the rates page at that sawmill", lambda: truthy(o.locator("#rMill option:checked").inner_text().startswith("Sawmill B"), o.locator("#rMill option:checked").inner_text()))
+    # 3.8: deleting a load also removes its photos from the file storage
+    xid = db("select id from public.loads where vehicle_no='KA01ZZ9999'")[0][0]
+    o.goto(BASE + f"#/load/{xid}"); wait_load_page(o)
+    o.set_input_files("#fPick", SLIP_IMG); o.wait_for_selector(".card:has(h3:has-text('Other photos')) .file", timeout=10000)
+    xpath = db("select storage_path from public.load_files where load_id=%s", (xid,))[0][0]
+    stored = lambda: json.loads(urllib.request.urlopen(f"http://127.0.0.1:{PORT}/__test/files").read())
+    check("3.8: (before) the photo is in the file storage", lambda: truthy(("lorry-files/" + xpath) in stored(), xpath))
+    o.click("#delLoad"); o.wait_for_url("**#/loads", timeout=8000); o.wait_for_timeout(500)
+    check("3.8: deleting the load removes it and its photo from the file storage", lambda: truthy(db("select count(*) from public.loads where id=%s", (xid,))[0][0] == 0 and ("lorry-files/" + xpath) not in stored(), stored()))
     o.goto(BASE + "#/loads"); o.reload(); o.wait_for_selector(".loadc"); o.wait_for_timeout(600)
     check("T10 owner's list shows the truck flagged as changed", lambda: expect(o.locator(".loadc.edited", has_text="AP39TB5678")).to_be_visible())
     shot(o, "50_owner_home", True)

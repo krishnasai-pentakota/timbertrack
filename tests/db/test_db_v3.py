@@ -268,6 +268,37 @@ run(None, "insert into storage.objects (bucket_id, name, owner) values ('lorry-f
 ok("expense receipts are hidden from staff in storage", one("staff", "select count(*) from storage.objects where name like 'expenses/%%'") == 0 and one("staff", "select count(*) from storage.objects where name='v3/l2/driver.jpg'") == 1)
 ok("expense receipts readable by the freight operator", one("freight", "select count(*) from storage.objects where name like 'expenses/%%'") == 1)
 
+# ---------------------------------------------------------------- 3.8: item descriptions with pieces, final weigh slip
+L3 = one("staff", "insert into public.loads (load_date, vehicle_no, capacity_t, driver_name, truck_stage) values ('2026-11-30','AP31XY4321',30,'Ramu','under_loading') returning id")
+run("staff", "insert into public.load_files (load_id, kind, storage_path) values (%s,'Driver with truck','v2/l3/driver.jpg')", (L3,), fetch=False)
+A3 = one("staff", "insert into public.load_allocations (load_id, sawmill_id) values (%s,%s) returning id", (L3, mill_a))
+det = json.dumps([{"d": "6 ft x 5 in", "pcs": 20}, {"d": "4 ft round", "pcs": 12}, {"d": "Mixed short pieces", "pcs": None}])
+LN3 = one("staff", "insert into public.load_lines (allocation_id, load_id, sawmill_id, wood_type, size_grade, quantity, unit, details, dimensions) values (%s,0,0,'Teak','small',100,'CFT',%s::jsonb,'x') returning id", (A3, det))
+ok("3.8: staff save a wood item with several descriptions, each with its pieces", run("staff", "select details from public.v_lines where id=%s", (LN3,))[0][0] == json.loads(det))
+for bad, why in [("[]", "an empty list"), ('[{"d":""}]', "a blank description"), ('[{"pcs":5}]', "pieces without a description"), ('[{"d":"a","pcs":-1}]', "negative pieces"), ('[{"d":"a","pcs":2.5}]', "part pieces"), ('[{"d":"a","pcs":"3"}]', "pieces as text"), ('{"d":"a"}', "not a list")]:
+    e = err("staff", "update public.load_lines set details=%s::jsonb where id=%s", (bad, LN3))
+    ok(f"3.8: the database refuses {why} in the descriptions", e and "load_lines_details_check" in e, e)
+ok("3.8: 50 descriptions are the most", err("staff", "update public.load_lines set details=%s::jsonb where id=%s", (json.dumps([{"d": f"size {i}", "pcs": 1} for i in range(51)]), LN3)) is not None
+   and err("staff", "update public.load_lines set details=%s::jsonb where id=%s", (json.dumps([{"d": f"size {i}", "pcs": 1} for i in range(50)]), LN3)) is None)
+run("staff", "update public.load_lines set details=%s::jsonb where id=%s", (det, LN3), fetch=False)
+ok("3.8: a description change is kept in the history (not a major update)", one("owner", "select count(*) from public.activity where entity='load_lines' and entity_id=%s and changes ? 'details' and not major", (str(LN3),)) >= 1)
+e = err("owner", "insert into public.load_files (load_id, kind, storage_path) values (%s,'Final weigh slip','final/l3/slip.jpg')", (L3,))
+ok("3.8: no final weigh slip before the truck is dispatched", e and "dispatched" in e, e)
+e = err("staff", "insert into public.load_files (load_id, kind, storage_path) values (%s,'Final weigh slip','final/l2/slip.jpg')", (L2,))
+ok("3.8: staff cannot add the final weigh slip", e and "Only the owner" in e, e)
+e = err("acc", "insert into public.load_files (load_id, kind, storage_path) values (%s,'Final weigh slip','final/l2/slip.jpg')", (L2,))
+ok("3.8: the accountant cannot add it either (the owner uploads it)", e and "Only the owner" in e, e)
+e = err("owner", "insert into public.load_files (load_id, kind, storage_path) values (%s,'Final weigh slip','v2/l2/slip.jpg')", (L2,))
+ok("3.8: the final weigh slip must be in its own folder", e and "own folder" in e, e)
+FS = one("owner", "insert into public.load_files (load_id, kind, storage_path) values (%s,'Final weigh slip','final/l2/slip.jpg') returning id", (L2,))
+ok("3.8: the owner adds the final weigh slip on a delivered load", FS is not None)
+ok("3.8: the owner and the accountant see the final weigh slip", one("owner", "select count(*) from public.load_files where id=%s", (FS,)) == 1 and one("acc", "select count(*) from public.load_files where id=%s", (FS,)) == 1)
+ok("3.8: staff and the freight operator do not get the final weigh slip from the database", one("staff", "select count(*) from public.load_files where kind='Final weigh slip'") == 0 and one("freight", "select count(*) from public.load_files where kind='Final weigh slip'") == 0)
+run(None, "insert into storage.objects (bucket_id, name, owner) values ('lorry-files','final/l2/slip.jpg',%s)", (U["owner"],), fetch=False)
+ok("3.8: the final slip file opens only for owner and accountant", one("staff", "select count(*) from storage.objects where name like 'final/%%'") == 0 and one("freight", "select count(*) from storage.objects where name like 'final/%%'") == 0
+   and one("acc", "select count(*) from storage.objects where name like 'final/%%'") == 1 and one("owner", "select count(*) from storage.objects where name like 'final/%%'") == 1)
+ok("3.8: the owner can remove the stored file of a deleted load", one("owner", "with d as (delete from storage.objects where name='final/l2/slip.jpg' returning 1) select count(*) from d") == 1)
+
 # ---------------------------------------------------------------- Test 10 (database part): one shared record
 ok("T10 a change by staff is immediately what the owner reads", one("owner", "select notes from public.loads where id=%s", (L2,)) == "Tarpaulin tied")
 

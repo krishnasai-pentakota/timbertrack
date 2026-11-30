@@ -1,4 +1,4 @@
-"""Builds the stage-by-stage walkthrough page (out/guide.html) for app 3.7 from the demo screenshots.
+"""Builds the stage-by-stage walkthrough page (out/guide.html) for app 3.8 from the demo screenshots.
 Run test_demo.py first (it writes shots/*.png and shots/staff_loading_details.pdf)."""
 import html, os, subprocess
 from PIL import Image
@@ -38,7 +38,8 @@ SECTIONS = [
    "Driving licence and C-Book are optional. When missing they show “Not Provided” in grey and do not stop you.",
    "Then follow the one big orange button. It always says the next thing to do: Add sawmill → Add wood item → Loading done at the sawmill (with its weigh slip) → Truck Loaded.",
    "Add sawmill: type the name everyone uses for it (the party name) or pick a saved one, and the owner's name if you know it. A new name is saved for next time. The time the truck is at that sawmill is recorded.",
-   "Add wood item: wood type; size: Small, Medium, Large or Other; Item description, a box for the size, shape or other details (for example firewood: round pieces). The description is optional, but needed when the size is Other. Then quantity and unit: CFT, CBM, RFT, SFT, Tons or Pieces.",
+   "Add wood item: wood type; size: Small, Medium, Large or Other; Item description: the size, shape or other details with the number of pieces, for example “6 ft × 5 in” 60 pieces. Tap + Add description for each different size in the same item (× removes a line); the load shows each line and the total pieces. The description is optional, but needed when the size is Other (for example firewood: round pieces). Then the item's quantity and unit: CFT, CBM, RFT, SFT, Tons or Pieces.",
+   "Save load (left of Share on WhatsApp) checks that everything reached the office and goes back to the loads list. Every entry is already saved the moment it is added; Save load just confirms it.",
    "Owner login: set the purchase rate on each wood item. The sawmill's rate card for that date is suggested."],
   ["Without the driver photo the app shows a red “Driver photo with truck is mandatory.” and does not save.",
    "One truck = one trip, however many sawmills. A truck can also take its full load at a single sawmill.",
@@ -46,9 +47,10 @@ SECTIONS = [
   [("21_register_missing_photo", "No photo yet: red warning, photo box highlighted, licence and C-Book “Not Provided”"),
    ("21c_staff_next_step", "The big next-step button: here, Add sawmill"),
    ("21b_add_sawmill", "Add sawmill: only the party name and the owner's name"),
-   ("22a_add_wood_item", "Add wood item: wood type, size, item description, quantity, unit"),
+   ("22a_add_wood_item", "Add wood item: two descriptions, each with its pieces"),
    ("22b_size_other", "Size “Other”: write the size or shape in Item description"),
-   ("22_staff_sawmills", "Ravi's truck: two sawmills, three wood items, CFT and Pieces kept apart"),
+   ("22_staff_sawmills", "Ravi's truck: two sawmills, four wood items, each description with its pieces"),
+   ("22d_staff_save_load", "Save load, left of Share on WhatsApp"),
    ("10_list_under_loading", "Trucks being loaded"),
    ("11b_load_under_loading_mills", "Owner's view: wood items with purchase rate and amount")]),
  ("Piece tally: CFT from the piece count", None, "Office (owner or accountant), from the paper tally sheet. Staff do not see the piece tally",
@@ -77,15 +79,17 @@ SECTIONS = [
    "It opens with the photo of the driver beside the truck, then the truck details.",
    "The whole load, sawmill by sawmill: each sawmill once, with its wood in Small → Medium → Large order. Columns: Sl. No. · Saw Mill Name · Name of Product · Size · Quantity · Unit.",
    "Owner login: a second button, Owner copy with rates, gives the same document with a Rate and Amount column and the purchase amount.",
+   "Item descriptions are listed under the wood, each with its pieces.",
    "Footer: Prepared by, driver and loading signatures, remarks."],
-  ["The staff PDF never has rates, amounts, GST, freight, bank or payment details, or piece counts. It is not a tax invoice.",
+  ["The staff PDF never has rates, amounts, GST, freight, bank or payment details. It is not a tax invoice. The only piece counts are the ones written in the item descriptions.",
    "Still to confirm with the owner: HSN, GSTIN, e-way bill number and signature lines on this PDF."],
   [("25_staff_pdf_button", "Preview and Export Staff PDF on the load page"), ("50_staff_pdf_page", "The PDF for Ravi's truck (page 1)")]),
  ("6 · In transit", 6, "Accountant enters the e-way bill · Staff move the stage",
   ["Move to In transit. Tap Ask location to send the driver a ready WhatsApp message asking for his live location.",
+   "Owner and accountant: from In transit on, the load has a card 5 · Final weigh slip and export. The owner uploads the final weighbridge slip (photo or PDF, more than one if needed). Export PDF gives the owner copy with rates and amounts, with the final slip on the last page; Export Excel gives this one load's workbook.",
    "Staff can send a short update (e.g. “crossed Nagpur”) from the load page. The owner and accountant see it; staff do not see updates or history."],
-  [],
-  [("10_list_in_transit", "Trucks on the road"), ("11_load_in_transit", "A truck in transit"), ("26_staff_send_update", "Staff: send an update to the office"),
+  ["Only the owner uploads the final weigh slip. The owner and the accountant see it and export; staff do not get the card or the slip (the database does not send it to them)."],
+  [("10_list_in_transit", "Trucks on the road"), ("11_load_in_transit", "A truck in transit"), ("46_final_slip_export", "Owner: final weigh slip and export"), ("26_staff_send_update", "Staff: send an update to the office"),
    ("11b_load_in_transit_slips", "Its weigh slips, one per sawmill")]),
  ("7 · Delivered, Completed and billing", 20, "Staff or owner mark Delivered · the owner completes · the accountant bills",
   ["When the party confirms unloading: Delivered. The bill status becomes Ready to bill.",
@@ -170,7 +174,7 @@ figcaption{{font-size:13.5px;color:#6b6058;margin-top:6px}}
 table{{border-collapse:collapse;width:100%;font-size:15px}}td,th{{border-bottom:1px solid #e6dfd5;padding:7px 6px;text-align:left;vertical-align:top}}
 footer{{text-align:center;color:#6b6058;font-size:13px;padding:16px}}
 </style></head><body>
-<header><h1>How each stage works</h1><p>Aditya Traders app 3.7 · sample data · who does what at every stage</p></header>
+<header><h1>How each stage works</h1><p>Aditya Traders app 3.8 · sample data · who does what at every stage</p></header>
 <main>
 <div class="try"><span style="flex:1;min-width:200px"><b>Try it yourself.</b> The demo has the same sample loads. Switch between Owner, Accountant and Staff at the top and watch each other's changes turn red.</span><a href="./">Open the demo</a></div>
 <section><h2>The people in the sample</h2><table>
@@ -180,6 +184,6 @@ footer{{text-align:center;color:#6b6058;font-size:13px;padding:16px}}
 <tr><td>Staff</td><td>Ravi, Suresh, Prasad, Naidu, Kiran, Srinu, Raju, Venkat, Murali, Gopi</td><td>Add trucks, sawmills, wood items, weigh slips, loading PDF, stage moves (following the big next-step button), short updates to the office. No piece tally, no history, and never Planning, Truck fixed, Completed or any money</td></tr>
 </table><p style="margin:8px 0 0;font-size:14px;color:#6b6058">All names, sawmills, buyers, rates and amounts are invented sample values. The sample was made by running every step as these people through the real database rules, 1 to 26 Nov 2026. Sample photos and weigh slips are placeholder pictures marked SAMPLE.</p></section>
 {''.join(parts)}
-</main><footer>Aditya Traders · app version 3.7 · sample walkthrough</footer></body></html>"""
+</main><footer>Aditya Traders · app version 3.8 · sample walkthrough</footer></body></html>"""
 open(os.path.join(HERE, "out", "guide.html"), "w", encoding="utf-8").write(page)
 print("guide built:", len(used), "pictures")

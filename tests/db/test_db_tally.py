@@ -107,6 +107,8 @@ e = err("staff", "update public.load_lines set quantity=999 where id=%s", (small
 ok("a tally item's CFT cannot be typed over", e and "Change the tally instead" in e, e)
 e = err("staff", "update public.load_lines set size_grade='large' where id=%s", (small_id,))
 ok("a tally item's size cannot be changed by hand", e and "Change the tally instead" in e, e)
+e = err("staff", "update public.load_lines set details='[{\"d\":\"6 ft\",\"pcs\":3}]'::jsonb where id=%s", (small_id,))
+ok("3.8: a tally item's descriptions cannot be changed by hand", e and "Change the tally instead" in e, e)
 e = err("staff", "delete from public.load_lines where id=%s", (small_id,))
 ok("a tally item cannot be deleted on its own", e and "Remove the tally instead" in e, e)
 e = err("staff", "insert into public.load_lines (allocation_id, wood_type, unit, quantity, tally_id) values (%s,'Mango','CFT',1,%s)", (A, T))

@@ -180,6 +180,8 @@ class H(BaseHTTPRequestHandler):
                 return self.team_admin()
             if path.startswith("/storage/v1/"):
                 return self.storage(method, path[12:], qs)
+            if path == "/__test/files":   # test helper: which files are stored (no contents)
+                return self.send(200, sorted(FILES))
             self.send(404, {"message": "not found"})
         except ApiError as e:
             body = {"code": e.code, "message": e.message, "details": None, "hint": None}
@@ -332,12 +334,15 @@ class H(BaseHTTPRequestHandler):
             key = m.group(1) + "/" + unquote(m.group(2))
             if unquote(m.group(2)).startswith("expenses/") and not run_as(claims, "select public.has_perm('expenses') or public.has_perm('finance')"):
                 return self.send(400, {"statusCode": "404", "error": "not_found", "message": "Object not found"})
+            if unquote(m.group(2)).startswith("final/") and not run_as(claims, "select public.has_perm('finance')"):   # 3.8: final weigh slips
+                return self.send(400, {"statusCode": "404", "error": "not_found", "message": "Object not found"})
             return self.send(200, {"signedURL": f"/object/sign/{m.group(1)}/{unquote(m.group(2))}?token=ok"}) if key in FILES else self.send(400, {"statusCode": "404", "message": "Object not found"})
         m = re.match(r"^object/sign/([^/]+)$", sub)
         if m and method == "POST":
             b = json.loads(self.body() or b"{}")
             money = run_as(claims, "select public.has_perm('expenses') or public.has_perm('finance')")
-            b["paths"] = [p for p in b.get("paths", []) if money or not p.startswith("expenses/")]   # same rule as the storage policy
+            fin = run_as(claims, "select public.has_perm('finance')")
+            b["paths"] = [p for p in b.get("paths", []) if (money or not p.startswith("expenses/")) and (fin or not p.startswith("final/"))]   # same rules as the storage policy
             return self.send(200, [{"path": p, "signedURL": f"/object/sign/{m.group(1)}/{p}?token=ok" if (m.group(1) + "/" + p) in FILES else None, "error": None if (m.group(1) + "/" + p) in FILES else "not found"} for p in b.get("paths", [])])
         m = re.match(r"^object/([^/]+)$", sub)
         if m and method == "DELETE":

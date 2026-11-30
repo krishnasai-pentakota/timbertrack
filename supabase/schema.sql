@@ -182,6 +182,17 @@ begin
   if new.allocation_id is not null and not exists (select 1 from public.load_allocations where id = new.allocation_id and load_id = new.load_id) then
     raise exception 'This sawmill is not on this load.' using errcode = 'P0001';
   end if;
+  if new.kind = 'Final weigh slip' then
+    if not public.is_owner() then
+      raise exception 'Only the owner uploads the final weigh slip.' using errcode = '42501';
+    end if;
+    if new.storage_path not like 'final/%' then
+      raise exception 'The final weigh slip is kept in its own folder.' using errcode = 'P0001';
+    end if;
+    if not exists (select 1 from public.loads where id = new.load_id and truck_stage in ('in_transit','delivered','completed')) then
+      raise exception 'The final weigh slip is added once the truck is dispatched (In transit) or delivered.' using errcode = 'P0001';
+    end if;
+  end if;
   return new;
 end $$;
 
@@ -249,8 +260,8 @@ begin
       raise exception 'Items from a piece tally are made by the tally.' using errcode = 'P0001';
     end if;
     if tg_op = 'UPDATE' and (old.tally_id is not null or new.tally_id is not null)
-       and (new.quantity, new.pieces, new.size_grade, new.wood_type, new.unit, new.tally_id, new.allocation_id, new.dimensions, new.length_ft)
-           is distinct from (old.quantity, old.pieces, old.size_grade, old.wood_type, old.unit, old.tally_id, old.allocation_id, old.dimensions, old.length_ft) then
+       and (new.quantity, new.pieces, new.size_grade, new.wood_type, new.unit, new.tally_id, new.allocation_id, new.dimensions, new.length_ft, new.details)
+           is distinct from (old.quantity, old.pieces, old.size_grade, old.wood_type, old.unit, old.tally_id, old.allocation_id, old.dimensions, old.length_ft, old.details) then
       raise exception 'This item comes from the piece tally. Change the tally instead.' using errcode = 'P0001';
     end if;
     if tg_op = 'DELETE' and old.tally_id is not null
@@ -785,6 +796,8 @@ CREATE TABLE public.load_lines (
     dimensions text,
     pieces integer,
     tally_id bigint,
+    details jsonb,
+    CONSTRAINT load_lines_details_check CHECK (((details IS NULL) OR ((jsonb_typeof(details) = 'array'::text) AND ((jsonb_array_length(details) >= 1) AND (jsonb_array_length(details) <= 50)) AND (NOT jsonb_path_exists(details, '$[*]?((!(exists (@."d")) || @."d".type() != "string") || @."d" == "")'::jsonpath)) AND (NOT jsonb_path_exists(details, '$[*]?((exists (@."pcs") && @."pcs" != null) && ((@."pcs".type() != "number" || @."pcs" < 0) || @."pcs" != @."pcs".floor()))'::jsonpath))))),
     CONSTRAINT load_lines_length_ft_check CHECK ((length_ft > (0)::numeric)),
     CONSTRAINT load_lines_line_status_check CHECK ((line_status = ANY (ARRAY['planned'::text, 'loading'::text, 'done'::text]))),
     CONSTRAINT load_lines_pieces_check CHECK ((pieces >= 0)),
@@ -1149,7 +1162,8 @@ CREATE VIEW public.v_lines WITH (security_invoker='true') AS
             WHEN (lp.rate IS NULL) THEN NULL::numeric
             ELSE round(((COALESCE(ll.quantity, (0)::numeric) * lp.rate) + COALESCE(lp.adjustment, (0)::numeric)), 2)
         END AS amount,
-    ll.tally_id
+    ll.tally_id,
+    ll.details
    FROM (((public.load_lines ll
      JOIN public.load_allocations a ON ((a.id = ll.allocation_id)))
      JOIN public.sawmills s ON ((s.id = ll.sawmill_id)))
@@ -2478,7 +2492,7 @@ CREATE POLICY "read allocations" ON public.load_allocations FOR SELECT TO authen
 
 CREATE POLICY "read files" ON public.load_files FOR SELECT TO authenticated USING ((( SELECT public.is_member() AS is_member) AND (EXISTS ( SELECT 1
    FROM public.loads l
-  WHERE (l.id = load_files.load_id)))));
+  WHERE (l.id = load_files.load_id))) AND ((kind <> 'Final weigh slip'::text) OR ( SELECT public.has_perm('finance'::text) AS has_perm))));
 
 --
 -- Name: load_lines read items; Type: POLICY; Schema: public; Owner: -
@@ -3061,7 +3075,8 @@ create policy "lorry files: members upload" on storage.objects for insert to aut
   with check (bucket_id = 'lorry-files' and (select public.is_member()));
 create policy "lorry files: members read" on storage.objects for select to authenticated
   using (bucket_id = 'lorry-files' and (select public.is_member())
-         and (name not like 'expenses/%' or (select public.has_perm('expenses')) or (select public.has_perm('finance'))));
+         and (name not like 'expenses/%' or (select public.has_perm('expenses')) or (select public.has_perm('finance')))
+         and (name not like 'final/%' or (select public.has_perm('finance'))));
 create policy "lorry files: owner or uploader deletes" on storage.objects for delete to authenticated
   using (bucket_id = 'lorry-files' and ((select public.is_owner()) or (owner = (select auth.uid()) and (select public.is_member()))));
 
