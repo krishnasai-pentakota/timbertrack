@@ -97,8 +97,8 @@ try:
     # ============================================================ owner: people
     o = phone("owner"); login(o, *OWNER)
     check("owner home shows GimBooks-style quick actions incl. New load, Expenses, Rates, Team",
-          lambda: [expect(o.locator(".qa a", has_text=t)).to_be_visible() for t in ["New load", "Register truck", "Expenses", "Sawmill rates", "Team"]])
-    check("owner top bar has '+ New load' for quick access", lambda: (expect(o.locator("#topNew")).to_be_visible(), expect(o.locator("#topNew")).to_have_text("+ New load")))
+          lambda: [expect(o.locator(".qa a", has_text=t)).to_be_visible() for t in ["New load", "Add Truck", "Expenses", "Sawmill rates", "Team"]])
+    check("top bar: no '+ New load' and no refresh button (owner, 30 Nov)", lambda: (expect(o.locator("#topNew")).to_have_count(0), expect(o.locator("#refreshBtn")).to_have_count(0)))
     o.goto(BASE + "#/team"); o.wait_for_selector("#addPerson")
 
     def add_person(role_label, name, login_id, pwd, extra=None):
@@ -120,7 +120,8 @@ try:
     # owner plans a load (Planning)
     o.goto(BASE + "#/new"); o.wait_for_selector("#lf")
     o.select_option("select[name=party_id]", value="__new"); sheet(o, {"name": "Annapurna Traders", "city": "Koraput", "state": "Odisha"})
-    o.fill("input[name=destination]", "Koraput"); o.fill("input[name=change_reason]", "Order from Annapurna")
+    o.fill("input[name=destination]", "Koraput")
+    check("owner's load form: Transporter kept, no Capacity in CFT, no reason box", lambda: (expect(o.locator("select[name=transporter_id]")).to_have_count(1), expect(o.locator("input[name=capacity_cft]")).to_have_count(0), expect(o.locator("[name=change_reason]")).to_have_count(0)))
     o.click("#fSave"); o.wait_for_selector("#pdfBtn", timeout=8000)
     plan_id = db("select id from public.loads where truck_stage='planning'")[0][0]
     check("owner's new load starts in Planning", lambda: expect(o.locator(".sect .pill.s-planning")).to_be_visible())
@@ -128,21 +129,22 @@ try:
     # ============================================================ staff: Test 6 (no planning, no money anywhere)
     s = phone("staff"); login(s, "98480 00001", "staff-test-pass-1")
     shot(s, "10_staff_home")
-    check("staff top bar has '+ Truck' (register) instead of New load", lambda: (expect(s.locator("#topNew")).to_have_text("+ Truck"), truthy(s.locator("#topNew").get_attribute("href") == "#/register")))
+    check("staff home: big 'Add Truck' action, nothing at the top right", lambda: (expect(s.locator(".qa a", has_text="Add Truck")).to_be_visible(), truthy(s.locator(".qa a", has_text="Add Truck").get_attribute("href") == "#/register"), expect(s.locator("#topNew")).to_have_count(0), expect(s.locator("#refreshBtn")).to_have_count(0)))
     check("T6 staff home: no Planning or Truck fixed tiles", lambda: (expect(s.locator(".tile[data-goto=planning]")).to_have_count(0), expect(s.locator(".tile[data-goto=truck_fixed]")).to_have_count(0)))
     check("T6 staff home: no New load / Expenses / Rates / Parties actions, no money tiles", lambda: (expect(s.locator(".qa a", has_text="New load")).to_have_count(0), expect(s.locator(".qa a", has_text="Expenses")).to_have_count(0), expect(s.locator(".qa a", has_text="Sawmill rates")).to_have_count(0), expect(s.locator(".tile.money")).to_have_count(0)))
     s.goto(BASE + "#/loads"); s.wait_for_selector(".chip")
     check("T6 staff load filters have no Planning / Truck fixed", lambda: (expect(s.locator("[data-f=planning]")).to_have_count(0), expect(s.locator("[data-f=truck_fixed]")).to_have_count(0)))
     check("T6 the owner's Planning load is not on staff phones", lambda: expect(s.locator(".loadc")).to_have_count(0))
-    for path, name in [("#/new", "Register truck"), ("#/expenses", None), ("#/rates", None), ("#/team", None), ("#/parties", "Mills")]:
+    for path, name in [("#/new", "Add Truck"), ("#/expenses", None), ("#/rates", None), ("#/team", None), ("#/parties", "Mills")]:
         s.goto(BASE + path); s.wait_for_timeout(500)
-        check(f"T6 staff opening {path} is sent away", lambda: truthy(("#/register" in s.url if name == "Register truck" else ("#/mills" in s.url if name == "Mills" else s.url.endswith("#/"))), s.url))
+        check(f"T6 staff opening {path} is sent away", lambda: truthy(("#/register" in s.url if name == "Add Truck" else ("#/mills" in s.url if name == "Mills" else s.url.endswith("#/"))), s.url))
     s.goto(BASE + f"#/load/{plan_id}"); s.wait_for_timeout(700)
     check("T6 staff cannot open the Planning load by its address", lambda: expect(s.locator("text=not available to you")).to_be_visible())
 
     # ============================================================ staff: Test 1 / 2 (driver photo compulsory; licence and C-Book optional)
     s.goto(BASE + "#/register"); s.wait_for_selector("#lf")
-    s.fill("input[name=vehicle_no]", "ap 39 tb 5678"); s.click("[data-seg=capacity_t] button[data-v='35']"); s.fill("input[name=capacity_cft]", "1300")
+    check("Add Truck form: no Capacity in CFT, no Transporter, no reason box", lambda: (expect(s.locator("input[name=capacity_cft]")).to_have_count(0), expect(s.locator("select[name=transporter_id]")).to_have_count(0), expect(s.locator("[name=change_reason]")).to_have_count(0)))
+    s.fill("input[name=vehicle_no]", "ap 39 tb 5678"); s.click("[data-seg=capacity_t] button[data-v='35']")
     s.fill("input[name=driver_name]", "Sankar"); s.fill("input[name=driver_phone]", "9876543210")
     s.click("#fSave"); s.wait_for_timeout(700)
     check("T1 without the photo: red 'Driver photo with truck is mandatory.'", lambda: (expect(s.locator("#regMust")).to_be_visible(), expect(s.locator("#regMust")).to_contain_text("Driver photo with truck is mandatory."), truthy(s.locator("#regMust").evaluate("e => getComputedStyle(e).borderColor") == "rgb(198, 40, 40)")))
@@ -162,27 +164,32 @@ try:
     a.goto(BASE + f"#/load/{LID}"); wait_load_page(a); a.click("#chk"); a.wait_for_selector("text=Marked as checked")
 
     # ============================================================ Test 3 (3 sawmills, several items)
-    def add_alloc(name, place, owner_name, party=""):
-        s.click("#addAlloc"); sheet(s, {"sawmill_id": "=__new", "party_name": party})
-        sheet(s, {"name": name, "place": place, "contact_name": owner_name})
-        s.wait_for_selector(f".alloc:has-text('{name}')", timeout=8000); s.wait_for_timeout(300)
+    def add_alloc(name, owner_name, shows=None):
+        s.click("#addAlloc"); s.wait_for_selector("#sf_mill_name")
+        if name == "Sawmill A":
+            check("Add sawmill asks only Party name and Owner name (no notes, no reason)", lambda: truthy(s.locator(".sheet .f > span").all_inner_texts() == ["Party name", "Owner name"], s.locator(".sheet .f > span").all_inner_texts()))
+            shot(s, "12a_add_sawmill")
+        sheet(s, {"mill_name": name, "owner_name": owner_name})
+        s.wait_for_selector(f".alloc:has-text('{shows or name}')", timeout=8000); s.wait_for_timeout(300)
 
     def add_item(mill, vals):
         s.locator(f".alloc:has-text('{mill}') [data-additem]").click(); sheet(s, vals); s.wait_for_timeout(500); wait_load_page(s)
-    add_alloc("Sawmill A", "Rajanagaram", "Appa Rao", "Sri Lakshmi Timbers")
-    add_alloc("Sawmill B", "Peddapuram", "Ramana")
-    add_alloc("Sawmill C", "Rajam", "Krishna")
-    add_item("Sawmill A", {"wood_type": "Country Wood", "size_grade": "Large", "quantity": "700", "unit": "CFT", "dimensions": '3" x 3" x 6\'', "change_reason": "Tally sheet 1"})
-    add_item("Sawmill A", {"wood_type": "Country Wood", "size_grade": "Medium", "quantity": "200", "unit": "CFT", "change_reason": "Tally sheet 2"})
-    add_item("Sawmill B", {"wood_type": "Acacia", "size_grade": "Medium", "quantity": "200", "unit": "CFT", "change_reason": "Tally"})
-    add_item("Sawmill C", {"wood_type": "Teak", "size_grade": "Small", "quantity": "100", "unit": "Pieces", "pieces": "100", "dimensions": '4" x 4" x 7\'', "change_reason": "Counted"})
+    db("insert into public.sawmills (name, place, contact_name) values ('Sawmill B','Peddapuram','Ramana')")   # a name the business already saved
+    add_alloc("Sawmill A", "Appa Rao")
+    add_alloc("  sawmill b ", "", "Sawmill B")   # saved name typed loosely: that sawmill is used, its owner filled in
+    add_alloc("Sawmill C", "Krishna")
+    add_item("Sawmill A", {"wood_type": "Country Wood", "size_grade": "Large", "quantity": "700", "unit": "CFT", "dimensions": '3" x 3" x 6\''})
+    add_item("Sawmill A", {"wood_type": "Country Wood", "size_grade": "Medium", "quantity": "200", "unit": "CFT"})
+    add_item("Sawmill B", {"wood_type": "Acacia", "size_grade": "Medium", "quantity": "200", "unit": "CFT"})
+    add_item("Sawmill C", {"wood_type": "Teak", "size_grade": "Small", "quantity": "100", "unit": "Pieces", "pieces": "100", "dimensions": '4" x 4" x 7\''})
     s.locator(".alloc:has-text('Sawmill C') [data-additem]").click(); sheet(s, {"wood_type": "Sandalwood", "size_grade": "Small", "quantity": "1", "unit": "CFT"}, ok_btn=False)
     s.click("#sheetOk"); s.wait_for_timeout(500)
     check("staff must pick a saved wood type (cannot invent one)", lambda: expect(s.locator(".toast")).to_contain_text("Choose a wood type from the list"))
     s.click("#sheetCancel") if s.locator("#sheetCancel").count() else None
     counts = db("select (select count(*) from public.loads where vehicle_no='AP39TB5678'), (select count(*) from public.load_allocations where load_id=%s), (select count(*) from public.load_lines where load_id=%s)", (LID, LID))[0]
     check("T3 one truck trip, 3 sawmills, 4 wood items (no duplicate trucks)", lambda: truthy(counts == (1, 3, 4), counts))
-    check("T3 sawmill owner and party name kept separately", lambda: truthy(db("select owner_name, party_name from public.load_allocations a join public.sawmills s on s.id=a.sawmill_id where s.name='Sawmill A'")[0] == ("Appa Rao", "Sri Lakshmi Timbers")))
+    check("T3 a new party name becomes a saved sawmill with its owner", lambda: truthy(db("select s.contact_name, a.owner_name from public.load_allocations a join public.sawmills s on s.id=a.sawmill_id where s.name='Sawmill A'") == [("Appa Rao", "Appa Rao")]))
+    check("T3 a saved name typed loosely reuses that sawmill (no duplicate) and fills its owner", lambda: truthy(db("select count(distinct s.id), max(a.owner_name) from public.sawmills s left join public.load_allocations a on a.sawmill_id=s.id where lower(s.name)='sawmill b'")[0] == (1, "Ramana")))
     check("T3 load summary keeps CFT and Pieces apart", lambda: truthy(db("select qty_summary from public.v_loads where id=%s", (LID,))[0][0] == "1,100 CFT + 100 Pieces"))
     shot(s, "12_staff_sawmills")
 
@@ -199,7 +206,7 @@ try:
 
     def loading_done(mill, net=None, slip=True):
         s.locator(f".alloc:has-text('{mill}') [data-ldone]").click()
-        vals = {"change_reason": f"Loading done at {mill}"}
+        vals = {}
         if slip: vals["slip"] = IMG
         if net: vals["slip_net_weight_t"] = net
         sheet(s, vals); s.wait_for_selector(f".alloc:has-text('{mill}') .ok-pill:has-text('Loading done')", timeout=10000); wait_load_page(s)
@@ -219,28 +226,28 @@ try:
     check("T5 each slip is linked to its own sawmill (A: 2, B: 1, C: 1)", lambda: truthy(slips == {"Sawmill A": 2, "Sawmill B": 1, "Sawmill C": 1}, slips))
     check("loading done marks every item of that sawmill done; slip net weights kept", lambda: truthy(db("select count(*) filter (where line_status='done'), (select string_agg(slip_net_weight_t::text, ',' order by id) from public.load_allocations where load_id=%s) from public.load_lines where load_id=%s", (LID, LID))[0] == (4, "21.300,6.900,6.100")))
     shot(s, "13_weigh_slips")
-    s.click("#nextStage"); sheet(s, {"net_weight_t": "34.4", "change_reason": "All sawmills loaded"}); s.wait_for_selector(".sect .pill.s-loaded", timeout=8000)
+    s.click("#nextStage"); sheet(s, {"net_weight_t": "34.4"}); s.wait_for_selector(".sect .pill.s-loaded", timeout=8000)
     check("staff loads the truck (Loaded, kata 34.4 T)", lambda: truthy(db("select truck_stage, net_weight_t::text from public.loads where id=%s", (LID,))[0] == ("loaded", "34.400")))
 
     # ============================================================ owner enters freight and other charges (Test 7)
     o.goto(BASE + f"#/load/{LID}"); wait_load_page(o)
-    o.click("#addExp"); sheet(o, {"cost_type": "Truck Freight", "amount": "95000", "paid_to": "Sri Sai Transport", "change_reason": "Freight agreed"}); wait_load_page(o)
-    o.click("#addExp"); sheet(o, {"cost_type": "Hamali / Loading", "amount": "6000", "allocation_id": "Sawmill A", "receipt": IMG, "change_reason": "Paid loading gang"})
+    o.click("#addExp"); sheet(o, {"cost_type": "Truck Freight", "amount": "95000", "paid_to": "Sri Sai Transport"}); wait_load_page(o)
+    o.click("#addExp"); sheet(o, {"cost_type": "Hamali / Loading", "amount": "6000", "allocation_id": "Sawmill A", "receipt": IMG})
     o.wait_for_selector(".tot:has-text('Hamali / Loading')", timeout=10000); wait_load_page(o)
     check("T7 owner records freight and a sawmill-linked charge with receipt", lambda: truthy(db("select count(*), sum(amount), count(receipt_path), count(allocation_id) from public.load_costs where load_id=%s", (LID,))[0] == (2, 101000, 1, 1)))
     shot(o, "20_owner_expenses")
 
     # ============================================================ owner: rates (Test 9)
     o.goto(BASE + "#/rates"); o.wait_for_selector("#rMill")
-    o.select_option("#rMill", label="Sawmill A, Rajanagaram"); o.wait_for_timeout(500)
-    o.click("#rAdd"); sheet(o, {"wood_type": "Country Wood", "size_grade": "Large", "unit": "CFT", "rate": "350", "effective_from": "2026-11-01", "change_reason": "Agreed on visit"}); o.wait_for_timeout(500)
+    o.select_option("#rMill", label="Sawmill A"); o.wait_for_timeout(500)
+    o.click("#rAdd"); sheet(o, {"wood_type": "Country Wood", "size_grade": "Large", "unit": "CFT", "rate": "350", "effective_from": "2026-11-01"}); o.wait_for_timeout(500)
     o.goto(BASE + f"#/load/{LID}"); wait_load_page(o)
     o.locator(".alloc:has-text('Sawmill A') .item:has-text('Large') [data-rate]").click()
     check("T9 rate is suggested from the sawmill's rate card", lambda: (expect(o.locator("#sf_rate")).to_have_value("350")))
     sheet(o, {"adjustment": "-500"}); wait_load_page(o)
     check("item amount 700 × 350 − 500 = ₹2,44,500", lambda: expect(o.locator(".item:has-text('Large') .price")).to_contain_text("₹2,44,500"))
     o.goto(BASE + "#/rates"); o.wait_for_selector("#rAdd"); o.click("#rAdd")
-    sheet(o, {"wood_type": "Country Wood", "size_grade": "Large", "unit": "CFT", "rate": "365", "effective_from": "2026-11-20", "change_reason": "Mill raised rate"}); o.wait_for_timeout(600)
+    sheet(o, {"wood_type": "Country Wood", "size_grade": "Large", "unit": "CFT", "rate": "365", "effective_from": "2026-11-20"}); o.wait_for_timeout(600)
     check("T9 new current rate shown, previous rate kept in history", lambda: (expect(o.locator("table.t")).to_contain_text("₹365"), expect(o.locator(".tl", has_text="₹350")).to_be_visible()))
     check("T9 the recorded transaction is unchanged (rate 350, amount 2,44,500)", lambda: truthy(db("select rate::text, (select amount::text from public.v_lines where id=lp.line_id) from public.line_prices lp")[0] == ("350.00", "244500.00")))
     shot(o, "30_owner_rates")
@@ -285,13 +292,26 @@ try:
     # ============================================================ accountant: Test 7 / 8
     a.goto(BASE + "#/loads"); a.wait_for_selector(".loadc")
     a.locator(".loadc", has_text="AP39TB5678").click(); wait_load_page(a)
-    check("T8 accountant sees staff's changes in red with who and reason", lambda: (expect(a.locator(".tl.new").first).to_be_visible(), expect(a.locator(".tl", has_text="All sawmills loaded").first).to_contain_text("Staff 1")))
+    check("T8 accountant sees staff's changes in red with who and when", lambda: (expect(a.locator(".tl.new").first).to_be_visible(), expect(a.locator(".tl", has_text="→ Loaded").first).to_contain_text("Staff 1")))
     check("T8 quantity / weigh slip / sawmill additions are in the history", lambda: (expect(a.locator(".tl", has_text="Uploaded document").first).to_be_visible(), expect(a.locator(".tl", has_text="Added sawmill").first).to_be_visible()))
     check("T7 accountant sees billing and expenses", lambda: (expect(a.locator("#editBill")).to_be_visible(), expect(a.locator(".tot", has_text="Truck Freight").first).to_be_visible()))
     check("accountant views rates and charges but cannot enter them (owner login only)", lambda: (expect(a.locator(".price").first).to_contain_text("₹350"), expect(a.locator("[data-rate]")).to_have_count(0), expect(a.locator("#addExp")).to_have_count(0), expect(a.locator("[data-cost]")).to_have_count(0)))
+    check("accountant's truck card has no Transporter row", lambda: expect(a.locator(".kv dt", has_text="Transporter")).to_have_count(0))
     a.goto(BASE + "#/team"); a.wait_for_timeout(500)
     check("T7 accountant without the people permission cannot open Team", lambda: truthy(a.url.endswith("#/"), a.url))
     shot(a, "40_accountant_home")
+
+    # ============================================================ owner completes the load with one note (who and when kept)
+    o.goto(BASE + f"#/load/{LID}"); wait_load_page(o)
+    check("owner's truck card shows the Transporter row", lambda: expect(o.locator(".kv dt", has_text="Transporter")).to_have_count(1))
+    o.click("#nextStage"); sheet(o, {}); o.wait_for_selector(".sect .pill.s-in_transit", timeout=8000); wait_load_page(o)
+    o.click("#nextStage"); o.wait_for_selector("#sf_change_reason")
+    check("the last step (Delivered) asks for one optional note", lambda: truthy(o.locator(".sheet .f > span").all_inner_texts() == ["Note (optional)"], o.locator(".sheet .f > span").all_inner_texts()))
+    sheet(o, {"change_reason": "Approved by Aditya, all pieces received"}); o.wait_for_selector(".sect .pill.s-delivered", timeout=8000); wait_load_page(o)
+    check("completed load shows who completed it, when, and the note", lambda: (expect(o.locator("#doneNote")).to_contain_text("Completed by"), expect(o.locator("#doneNote")).to_contain_text("Approved by Aditya, all pieces received")))
+    shot(o, "45_completed_note")
+    s.goto(BASE + f"#/load/{LID}"); s.reload(); wait_load_page(s)
+    check("staff see the same completion line", lambda: expect(s.locator("#doneNote")).to_contain_text("Approved by Aditya"))
 
     # ============================================================ Test 10: two devices, one database
     s.goto(BASE + f"#/load/{LID}"); wait_load_page(s)
@@ -300,7 +320,7 @@ try:
     except Exception: print("NOTE FAIL", s.locator(".toast").all_inner_texts(), s.url, db("select actor, reason from public.activity where action='note'"), s.locator("#noteText").input_value(), s.locator("#noteForm button").count()); shot(s, "zz_note_fail"); raise
     o.goto(BASE + "#/updates"); o.wait_for_selector(".tl")
     check("T10 a staff update on one phone appears on the owner's phone", lambda: expect(o.locator(".tl").first).to_contain_text("Tarpaulin tied"))
-    o.goto(BASE + "#/loads"); o.click("#refreshBtn"); o.wait_for_timeout(600)
+    o.goto(BASE + "#/loads"); o.reload(); o.wait_for_selector(".loadc"); o.wait_for_timeout(600)
     check("T10 owner's list shows the truck flagged as changed", lambda: expect(o.locator(".loadc.edited", has_text="AP39TB5678")).to_be_visible())
     shot(o, "50_owner_home", True)
 

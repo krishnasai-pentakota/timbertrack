@@ -68,6 +68,9 @@ nav.bottom a .dot{position:absolute;top:6px;right:calc(50% - 20px);min-width:18p
 .chip{flex:none;min-height:40px;padding:6px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
 .chip[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}
 .chip .c{margin-left:4px;opacity:.7}
+#tSz{display:grid;grid-template-columns:repeat(4,1fr);overflow:visible}
+#tSz .chip{padding:6px 2px;white-space:normal;line-height:1.2;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px}
+#tSz .chip .bd{font-size:11.5px;font-weight:500;opacity:.85}#tSz .chip .c{margin:0;font-size:12px}
 .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12.5px;font-weight:700;white-space:nowrap;background:#efe9e2;color:#5b4a3a}
 .pill.s-planning{background:#eef0f3;color:#475467}
 .pill.s-truck_fixed,.pill.s-going_to_load{background:var(--bluebg);color:var(--blue)}
@@ -138,6 +141,7 @@ nav.bottom a .dot{position:absolute;top:6px;right:calc(50% - 20px);min-width:18p
 .banner.red{background:var(--redbg);color:#7f1d1d;border:1px solid #f3c1bb}
 .banner.blue{background:var(--bluebg);color:#1e3a8a;border:1px solid #c7d6fb}
 .banner.amber{background:var(--amberbg);color:#5b3d06;border:1px solid #f0dba5}
+.banner.green{background:var(--greenbg);color:#14532d;border:1px solid #b7dfc3}
 /* stepper */
 .stepper{display:flex;gap:4px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
 .step{flex:1 0 auto;min-width:86px;text-align:center;font-size:12px;font-weight:700;color:var(--mut)}
@@ -222,8 +226,6 @@ footer{text-align:center;color:var(--mut);font-size:12.5px;margin-top:18px}
 <div class="top" id="top">
   <button class="iconbtn hidden" id="backBtn" aria-label="Back">&#8592;</button>
   <h1 id="title">Aditya Traders</h1>
-  <a class="topnew hidden" id="topNew" href="#/new">+ New load</a>
-  <button class="iconbtn hidden" id="refreshBtn" aria-label="Refresh" title="Refresh">&#8635;</button>
 </div>
 <div class="net hidden" id="net"></div>
 <main id="app"><div class="empty">Loading…</div></main>
@@ -246,7 +248,7 @@ footer{text-align:center;color:var(--mut);font-size:12.5px;margin-top:18px}
 const CFG = window.ADITYA_CONFIG || {};
 const SUPABASE_URL = CFG.url || "https://yqcsmuycditxkhvdfwyz.supabase.co";
 const SUPABASE_KEY = CFG.key || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlxY3NtdXljZGl0eGtodmRmd3l6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzI3MzcsImV4cCI6MjExMTEwODczN30.qNVM2PJWVsK35nxS8da07YMh4xxrHpu4r2YNFpxSOJU";
-const APP_VERSION = "3.3 (26 Nov 2026)";
+const APP_VERSION = "3.4 (30 Nov 2026)";
 const JSPDF_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
 const AUTOTABLE_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js";
 const XLSX_URL = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
@@ -294,6 +296,7 @@ const can = p => !!S.me && S.me.active && (S.me.role === "owner" || !!S.me["perm
 const isAdmin = () => can("finance");
 const canSeeExp = () => can("expenses") || can("finance");
 const canSeeRates = () => can("finance") || can("rates");
+const canTally = () => can("finance");   // owner, 30 Nov 2026: staff do not use the piece tally
 const ROLE_NAME = {owner:"Owner", accountant:"Accountant", freight:"Freight & expenses", staff:"Staff"};
 const visibleStages = () => can("plan") ? STAGES : STAGES.filter(([k]) => !OWNER_STAGES.includes(k));
 
@@ -358,6 +361,7 @@ async function q(p){ const r = await p; if (r.error) throw r.error; return r.dat
 
 /* Bottom-sheet form. fields: [{id,label,type,options,value,required,hint,step}] → values object or null. */
 function sheet({title, intro = "", fields = [], ok = "Save", danger = null}){
+  fields = fields.filter(Boolean);   // a field can be switched off (e.g. the old reason box)
   return new Promise(resolve => {
     const bg = document.createElement("div"); bg.className = "sheetbg";
     const field = f => {
@@ -390,16 +394,13 @@ function sheet({title, intro = "", fields = [], ok = "Save", danger = null}){
     };
   });
 }
-const reasonField = (required = true, value = "") => ({id:"change_reason", label:"Reason for this change", type:"text", required, value, placeholder:"e.g. Bharat confirmed on call", hint:"Everyone will see who changed it, when, and why."});
+/* Owner, 30 Nov 2026: no "reason" boxes anywhere. The history still records who and when. */
+const reasonField = () => null;
 
 /* ---------- chrome ---------- */
 function chrome(title, {back = false, nav = null, sub = ""} = {}){
   $("title").innerHTML = esc(title) + (sub ? `<span class="sub">${esc(sub)}</span>` : "");
   $("backBtn").classList.toggle("hidden", !back);
-  $("refreshBtn").classList.toggle("hidden", !(S.me && S.me.active));
-  const tn = $("topNew"), inForm = /^#\/(new|register|edit\/)/.test(location.hash);
-  if (S.me && S.me.active && !inForm) { tn.href = can("plan") ? "#/new" : "#/register"; tn.textContent = can("plan") ? "+ New load" : "+ Truck"; tn.classList.remove("hidden"); }
-  else tn.classList.add("hidden");
   const showNav = !!(S.me && S.me.active);
   $("nav").classList.toggle("hidden", !showNav);
   document.querySelectorAll("[data-nav]").forEach(a => a.dataset.nav === nav ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
@@ -415,7 +416,6 @@ window.addEventListener("online", () => { setNet(); if (S.me && S.me.active) ref
 window.addEventListener("offline", setNet);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && S.me && S.me.active) refresh(true); });
 $("backBtn").onclick = () => { if (history.length > 1) history.back(); else location.hash = "#/"; };
-$("refreshBtn").onclick = () => refresh();
 
 /* =====================================================================
    Login and loading
@@ -502,7 +502,7 @@ async function route(soft){
   if (h === "#/") { if (!S.loadedAt || !soft) await loadLoads(true); return here() === h ? renderHome() : undefined; }
   if (h === "#/loads") { if (!S.loadedAt || !soft) await loadLoads(true); return here() === h ? renderLoads() : undefined; }
   if ((m = h.match(/^#\/load\/(\d+)$/))) return renderLoad(Number(m[1]));
-  if ((m = h.match(/^#\/tally\/(\d+)\/(\d+|new)$/))) return renderTally(Number(m[1]), m[2] === "new" ? null : Number(m[2]));
+  if ((m = h.match(/^#\/tally\/(\d+)\/(\d+|new)$/))) return !canTally() ? (location.hash = "#/") : renderTally(Number(m[1]), m[2] === "new" ? null : Number(m[2]));
   if (h === "#/new") return can("plan") ? renderLoadForm(null) : (location.hash = "#/register");
   if (h === "#/register") return renderLoadForm(null, true);
   if (h === "#/expenses") return canSeeExp() ? renderExpenses() : (location.hash = "#/");
@@ -546,7 +546,7 @@ async function renderHome(){
   // Quick actions: only what this person may use.
   const qa = [];
   if (can("plan")) qa.push(qaItem("#/new", "plus", "New load", "#b85c14"));
-  qa.push(qaItem("#/register", "truck", "Register truck", "#1b4332"));
+  qa.push(qaItem("#/register", "truck", "Add Truck", "#1b4332"));
   qa.push(qaItem("#/loads", "list", "Loads", "#3a6ea5"));
   qa.push(qaItem("#/updates", "chat", "Updates", "#7a4fb0"));
   if (canSeeExp()) qa.push(qaItem("#/expenses", "fuel", "Expenses", "#c2410c"));
@@ -585,7 +585,7 @@ async function renderHome(){
       </div>`;
   }
   h += `<div class="sect"><h3>Latest updates</h3><a class="small" href="#/updates">All →</a></div><div id="homeFeed" class="card"><p class="mut small">Loading…</p></div>`;
-  h += `<a class="btn acc block" href="${can("plan") ? "#/new" : "#/register"}">${can("plan") ? "+ New load" : "+ Register truck"}</a><footer>Version ${APP_VERSION}${S.loadedAt ? " · updated " + esc(dShort(S.loadedAt)) : ""}</footer>`;
+  h += `<a class="btn acc block" href="${can("plan") ? "#/new" : "#/register"}">${can("plan") ? "+ New load" : "+ Add Truck"}</a><footer>Version ${APP_VERSION}${S.loadedAt ? " · updated " + esc(dShort(S.loadedAt)) : ""}</footer>`;
   $("app").innerHTML = h;
   document.querySelectorAll("[data-goto]").forEach(b => b.onclick = () => { S.filter = b.dataset.goto; location.hash = "#/loads"; });
   try {
@@ -611,7 +611,7 @@ function renderLoads(){
     <input class="search" id="search" type="search" placeholder="Search load, truck, driver, buyer, invoice" value="${esc(S.q)}" aria-label="Search">`;
   if (S.filter === "check" && rows.length) h += `<div class="row" style="margin-bottom:10px"><span class="grow small mut">Open each load to see what changed, or</span><button class="btn sm" id="markAll">Mark all ${rows.length} checked</button></div>`;
   h += rows.length ? rows.map(loadCard).join("") : `<div class="empty">${L.length ? "No loads match." : "No loads yet."}</div>`;
-  h += `<a class="btn acc block" href="${can("plan") ? "#/new" : "#/register"}" style="margin-top:6px">${can("plan") ? "+ New load" : "+ Register truck"}</a>`;
+  h += `<a class="btn acc block" href="${can("plan") ? "#/new" : "#/register"}" style="margin-top:6px">${can("plan") ? "+ New load" : "+ Add Truck"}</a>`;
   $("app").innerHTML = h;
   document.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { S.filter = b.dataset.f; renderLoads(); });
   document.querySelectorAll("[data-load]").forEach(b => b.onclick = () => { location.hash = "#/load/" + b.dataset.load; });
@@ -682,10 +682,15 @@ async function renderLoad(id){
   if (L.my_flag === "new") h += `<div class="banner blue"><span class="grow">You have not checked this load yet.</span><button class="btn sm" id="chk">Mark checked</button></div>`;
 
   // ---- stage
+  const doneNote = () => {   // owner, 30 Nov 2026: one note at the end, with who completed the load and when
+    if (L.truck_stage !== "delivered") return "";
+    const a = acts.find(x => x.action === "stage" && x.changes && x.changes.truck_stage && x.changes.truck_stage[1] === "delivered");
+    return a ? `<div class="banner green" id="doneNote" style="margin:10px 0 0"><span class="grow">Completed by <b>${esc(person(a.actor))}</b> · ${esc(dExact(a.at))}${a.reason ? `<br>Note: ${esc(a.reason)}` : ""}</span></div>` : "";
+  };
   const next = ci >= 0 && ci < stages.length - 1 ? stages[ci + 1] : null;
   h += `<div class="card"><div class="sect"><h3>Truck stage</h3>${stagePill(L.truck_stage)}</div>
     ${L.truck_stage === "cancelled" ? `<p class="mut small">This load was cancelled.</p>` : `<div class="stepper">${stages.map(([k, n], i) => `<div class="step ${i < ci ? "done" : i === ci ? "cur" : ""}"><i></i>${esc(n)}</div>`).join("")}</div>`}
-    <div class="row">${next && L.truck_stage !== "cancelled" ? `<button class="btn pri grow" id="nextStage">Move to: ${esc(next[1])}</button>` : ""}<button class="btn" id="setStage">Change stage</button></div></div>`;
+    <div class="row">${next && L.truck_stage !== "cancelled" ? `<button class="btn pri grow" id="nextStage">Move to: ${esc(next[1])}</button>` : ""}<button class="btn" id="setStage">Change stage</button></div>${doneNote()}</div>`;
 
   // ---- step 1: truck and driver
   const fileTile = f => `<a id="fl-${f.id}" target="_blank" rel="noopener">${/^image\//.test(f.mime_type || "") ? `<img alt="${esc(f.kind)}" id="fi-${f.id}">` : "PDF"}</a>`;
@@ -701,7 +706,7 @@ async function renderLoad(id){
   const cap = [L.capacity_t ? Number(L.capacity_t) + " T" : "", L.capacity_cft ? qty(L.capacity_cft, "CFT") : ""].filter(Boolean).join(" · ");
   h += `<div class="card"><div class="sect"><h3><span class="stepno">1</span>Truck and driver</h3><a class="btn sm" href="#/edit/${L.id}">Edit</a></div><dl class="kv">
     ${r("Date", esc(dDay(L.load_date)))}${r("Truck no", esc(L.vehicle_no || "—"))}${r("Capacity", esc(cap || "—"))}${r("Kata net weight", L.net_weight_t ? `<span class="num">${esc(Number(L.net_weight_t))} T</span>` + (L.capacity_t ? ` <span class="mut small">of ${esc(Number(L.capacity_t))} T</span>` : "") : "—")}
-    ${r("Driver", esc([L.driver_name, L.driver_phone].filter(Boolean).join(" · ") || "—"))}${r("Transporter", esc(L.transporter_name || "—"))}
+    ${r("Driver", esc([L.driver_name, L.driver_phone].filter(Boolean).join(" · ") || "—"))}${isOwner() ? r("Transporter", esc(L.transporter_name || "—")) : ""}
     ${r("Party / consignee", esc(L.party_name ? L.party_name + (L.party_city ? ", " + L.party_city : "") : "—"))}${r("Destination", esc([L.destination, L.destination_state].filter(Boolean).join(", ") || "—"))}
     ${r("E-way bill", esc(L.eway_bill_no || "—"))}${L.notes ? r("Notes", esc(L.notes)) : ""}</dl>
     ${!hasPhoto && photoRequired() ? `<div class="mustbox" id="photoMust">Driver photo with truck is mandatory.<div class="small" style="font-weight:400">A clear photo of the driver standing beside this truck. ${OWNER_STAGES.includes(L.truck_stage) ? "Needed before sawmills are added once the truck is going to load." : "Sawmills and loading stay locked until it is uploaded."}</div></div>` : ""}
@@ -717,21 +722,21 @@ async function renderLoad(id){
     const its = lines.filter(x => x.allocation_id === a.id);
     const chgA = freshIds.has("load_allocations:" + a.id);
     return `<div class="alloc" ${chgA ? 'style="background:#fff7f6"' : ""}><div class="hd"><b class="grow">${esc(a.sawmill_name)}${a.sawmill_place ? `<span class="mut small">, ${esc(a.sawmill_place)}</span>` : ""}</b>${chgA ? `<span class="flag edited">Changed</span>` : ""}<span class="pill ${a.items_total && a.items_done === a.items_total ? "l-done" : "l-loading"}">${a.items_done}/${a.items_total} done</span></div>
-      <div class="sub">Owner: ${esc(a.owner_name || "—")} · Party name: ${esc(a.party_name || "—")}</div>
+      <div class="sub">Owner: ${esc(a.owner_name || "—")}</div>
       <div class="small" style="margin-bottom:6px">${a.reached_at ? `<span class="ok-pill">Truck reached · ${esc(dShort(a.reached_at))}</span>` : `<span class="na-pill">Truck not here yet</span>`} ${a.loading_done_at ? `<span class="ok-pill">Loading done · ${esc(dShort(a.loading_done_at))}${a.slip_net_weight_t ? " · slip " + esc(Number(a.slip_net_weight_t)) + " T" : ""}</span>` : ""}</div>
       ${!a.reached_at && !OWNER_STAGES.includes(L.truck_stage) && L.truck_stage !== "cancelled" ? `<button class="btn pri block" data-reached="${a.id}" style="margin-bottom:8px">Truck reached ${esc(a.sawmill_name)}</button>` : ""}
-      ${tallies.filter(t => t.allocation_id === a.id).map(t => { const tt = tallyTotals(t.counts), chgT = freshIds.has("load_tallies:" + t.id);
+      ${(canTally() ? tallies : []).filter(t => t.allocation_id === a.id).map(t => { const tt = tallyTotals(t.counts), chgT = freshIds.has("load_tallies:" + t.id);
         return `<div class="tally" ${chgT ? 'style="background:#fff7f6"' : ""}><div class="row"><b class="grow">Piece tally · ${esc(t.wood_type)}</b>${chgT ? `<span class="flag edited">Changed</span>` : ""}<a class="btn sm" href="#/tally/${a.id}/${t.id}" data-opentally="${t.id}">Open tally</a></div>
           <div class="small"><b class="num">${esc(cft2(tt.cft))} CFT</b> · ${esc(pcsTxt(tt.pcs))} pcs · ${esc(Object.keys(tt.th).sort((x, y) => x - y).map(thTxt).join(", "))} thick</div></div>`; }).join("")}
       ${its.length ? its.map(ln => {
         const chg = freshIds.has("load_lines:" + ln.id) || freshIds.has("line_prices:" + ln.id);
-        return `<div class="item" ${chg ? 'style="background:#fff7f6"' : ""}><div class="row"><b class="grow">${esc(ln.wood_type)}${ln.dimensions ? ` <span class="mut small">${esc(ln.dimensions)}</span>` : ""}</b>${chg ? `<span class="flag edited">Changed</span>` : ""}${ln.tally_id ? `<span class="na-pill" style="margin-right:4px">From tally</span>` : ""}<span class="pill l-${ln.line_status}">${LINE_ST[ln.line_status]}</span></div>
+        return `<div class="item" ${chg ? 'style="background:#fff7f6"' : ""}><div class="row"><b class="grow">${esc(ln.wood_type)}${ln.dimensions ? ` <span class="mut small">${esc(ln.dimensions)}</span>` : ""}</b>${chg ? `<span class="flag edited">Changed</span>` : ""}${ln.tally_id && canTally() ? `<span class="na-pill" style="margin-right:4px">From tally</span>` : ""}<span class="pill l-${ln.line_status}">${LINE_ST[ln.line_status]}</span></div>
           <div class="small"><b class="num">${esc(ln.tally_id ? cft2(ln.quantity) + " CFT" : qty(ln.quantity, ln.unit))}</b>${ln.pieces ? ` · ${esc(Number(ln.pieces).toLocaleString("en-IN"))} pcs` : ""} · ${esc(GRADES[ln.size_grade] || "Size not set")}${ln.length_ft ? " · " + esc(Number(ln.length_ft)) + " ft" : ""}${ln.loaded_on ? " · loaded " + esc(dDay(ln.loaded_on)) : ""}</div>
           ${ln.notes ? `<div class="small mut">${esc(ln.notes)}</div>` : ""}
           ${canSeeRates() ? `<div class="price">Purchase: ${ln.rate != null ? `<b class="num">${inr(ln.rate)}</b> per ${esc(ln.unit)}${Number(ln.adjustment) ? ` ${Number(ln.adjustment) < 0 ? "−" : "+"} ${inr(Math.abs(Number(ln.adjustment)))} adj.` : ""} = <b class="num">${inr(ln.amount)}</b>` : `<span class="mut">no rate yet</span>`} ${can("rates") ? `<button class="btn sm" data-rate="${ln.id}" style="margin-left:6px">${ln.rate != null ? "Change rate" : "Set rate"}</button>` : ""}</div>` : ""}
-          <div class="row" style="margin-top:6px">${ln.line_status !== "done" ? `<button class="btn sm" data-done="${ln.id}">Mark done</button>` : ""}${ln.tally_id ? `<a class="btn sm" href="#/tally/${a.id}/${ln.tally_id}">Open tally</a>` : `<button class="btn sm" data-item="${ln.id}">Edit</button>`}</div></div>`;
+          <div class="row" style="margin-top:6px">${ln.line_status !== "done" ? `<button class="btn sm" data-done="${ln.id}">Mark done</button>` : ""}${ln.tally_id ? (canTally() ? `<a class="btn sm" href="#/tally/${a.id}/${ln.tally_id}">Open tally</a>` : "") : `<button class="btn sm" data-item="${ln.id}">Edit</button>`}</div></div>`;
       }).join("") : `<p class="small mut">No wood items yet.</p>`}
-      <div class="row" style="margin-top:8px"><button class="btn sm ${a.reached_at ? "" : "pri"}" data-additem="${a.id}">+ Add wood item</button>${["loaded","in_transit","delivered","cancelled"].includes(L.truck_stage) ? "" : `<a class="btn sm" href="#/tally/${a.id}/new" data-newtally="${a.id}">+ Piece tally</a>`}${a.reached_at && !a.loading_done_at && its.length ? `<button class="btn sm pri" data-ldone="${a.id}">Loading done here + weigh slip</button>` : ""}<button class="btn sm" data-alloc="${a.id}">Edit sawmill</button></div></div>`;
+      <div class="row" style="margin-top:8px"><button class="btn sm ${a.reached_at ? "" : "pri"}" data-additem="${a.id}">+ Add wood item</button>${!canTally() || ["loaded","in_transit","delivered","cancelled"].includes(L.truck_stage) ? "" : `<a class="btn sm" href="#/tally/${a.id}/new" data-newtally="${a.id}">+ Piece tally</a>`}${a.reached_at && !a.loading_done_at && its.length ? `<button class="btn sm pri" data-ldone="${a.id}">Loading done here + weigh slip</button>` : ""}<button class="btn sm" data-alloc="${a.id}">Edit sawmill</button></div></div>`;
   }).join("") : `<p class="mut small">No sawmills yet. Add each sawmill the truck loads from, then its wood items.</p>`;
   if (can("finance") && L.purchase_total != null) h += `<div class="tot big"><span>Purchase total</span><span class="num">${inr(L.purchase_total)}</span></div>`;
   h += `</div>`;
@@ -790,8 +795,9 @@ async function renderLoad(id){
   // ---------- actions
   const reload = () => { loadLoads(true); renderLoad(id); };
   const chk = $("chk"); if (chk) chk.onclick = async () => { try { await q(sb.rpc("v2_mark_checked", {p_load_ids:[id]})); toast("Marked as checked."); reload(); } catch(e) { toast(errText(e), true); } };
+  const noteField = () => ({id:"change_reason", label:"Note (optional)", type:"text", placeholder:"e.g. Approved by Aditya", hint:"Saved with your name and the time the load was completed."});
   const kataField = () => ({id:"net_weight_t", label:"Kata net weight (T), from the final weighbridge slip", type:"number", value:L.net_weight_t ?? "", min:0.001, hint: L.capacity_t ? "Truck capacity: " + Number(L.capacity_t) + " T" : ""});
-  const stageRec = (target, v) => { const rr = {truck_stage: target, change_reason: v.change_reason}; if (target === "loaded" && v.net_weight_t !== undefined && v.net_weight_t !== "") rr.net_weight_t = num(v.net_weight_t); return rr; };
+  const stageRec = (target, v) => { const rr = {truck_stage: target, change_reason: (v.change_reason || "").trim() || null}; if (target === "loaded" && v.net_weight_t !== undefined && v.net_weight_t !== "") rr.net_weight_t = num(v.net_weight_t); return rr; };
   const needsPhoto = t => photoRequired() && ["under_loading","loaded","in_transit","delivered"].includes(t) && !hasPhoto;
   const blockPhoto = () => { toast("Driver photo with truck is mandatory.", true); const m = $("photoMust"); if (m) m.scrollIntoView({behavior:"smooth", block:"center"}); };
   const moveTo = async target => {
@@ -802,7 +808,7 @@ async function renderLoad(id){
       if (!w) return; return markReached(allocs.find(a => a.id === Number(w.a)));
     }
     if (target === "loaded" && slipRequired()) { const miss = allocs.filter(a => !files.some(f => f.kind === "Weigh slip" && f.allocation_id === a.id)); if (miss.length) return toast("Upload the weigh slip for: " + miss.map(a => a.sawmill_name).join(", "), true); }
-    const v = await sheet({title: "Move to " + STAGE[target], intro: `From <b>${esc(STAGE[L.truck_stage])}</b> to <b>${esc(STAGE[target])}</b>.`, fields: target === "loaded" ? [kataField(), reasonField(true)] : [reasonField(true)], ok:"Move"});
+    const v = await sheet({title: "Move to " + STAGE[target], intro: `From <b>${esc(STAGE[L.truck_stage])}</b> to <b>${esc(STAGE[target])}</b>.`, fields: target === "loaded" ? [kataField()] : target === "delivered" ? [noteField()] : [], ok:"Move"});
     if (!v) return;
     try { await q(sb.from("loads").update(stageRec(target, v)).eq("id", id)); toast("Stage updated."); reload(); }
     catch(e) { toast(errText(e), true); }
@@ -810,7 +816,7 @@ async function renderLoad(id){
   const ns = $("nextStage"); if (ns) ns.onclick = () => moveTo(next[0]);
   $("setStage").onclick = async () => {
     const opts = [...stages, ...(can("plan") ? [["cancelled","Cancelled"]] : [])];
-    const v = await sheet({title:"Change stage", fields:[{id:"stage", label:"New stage", type:"select", value:L.truck_stage, options:opts}, reasonField(true)], ok:"Change"});
+    const v = await sheet({title:"Change stage", fields:[{id:"stage", label:"New stage", type:"select", value:L.truck_stage, options:opts}, noteField()], ok:"Change"});
     if (!v || v.stage === L.truck_stage) return;
     if (needsPhoto(v.stage)) return blockPhoto();
     if (v.stage === "under_loading" && !allocs.some(a => a.reached_at)) return moveTo("under_loading");
@@ -935,7 +941,7 @@ function describe(a, lines){
     }
     return `${a.action === "insert" ? "Added" : "Removed"} piece tally${ch.wood_type ? " (" + esc(ch.wood_type) + ")" : ""}: <b>${esc(tt(ch.counts || {}))}</b>`;
   }
-  if (a.action === "update") return `${esc(ent)}${a.entity === "load_lines" || a.entity === "line_prices" ? esc(lineLabel()) : ""} changed:` + Object.entries(ch).map(([k, v]) => `<br>${esc(FIELD[k] || k)}: ${esc(fmt(k, v[0]))} → <b>${esc(fmt(k, v[1]))}</b>`).join("");
+  if (a.action === "update") return `${esc(ent)}${a.entity === "load_lines" || a.entity === "line_prices" ? esc(lineLabel()) : ""} changed:` + Object.entries(ch).filter(([k]) => k !== "transporter_id" || isOwner()).map(([k, v]) => `<br>${esc(FIELD[k] || k)}: ${esc(fmt(k, v[0]))} → <b>${esc(fmt(k, v[1]))}</b>`).join("");
   const keyBits = {loads: ["vehicle_no","truck_stage"], load_allocations:["sawmill_id","owner_name"], sawmill_rates:["sawmill_id","wood_type","rate","unit","effective_from"], load_lines:["sawmill_id","wood_type","size_grade","quantity","unit"], line_prices:["rate","adjustment"], load_costs:["cost_type","amount"], load_billing:["invoice_no","sale_rate","gst_amount"], payments:["party_kind","amount","mode"], load_files:["kind"]}[a.entity] || [];
   const bits = keyBits.filter(k => ch[k] !== undefined && !(k === "adjustment" && !Number(ch[k]))).map(k => k === "unit" ? "" : (k === "quantity" ? fmt(k, ch[k]) + " " + (ch.unit || "") : fmt(k, ch[k]))).filter(Boolean).join(" · ");
   return `${a.action === "insert" ? (a.entity === "load_files" ? "Uploaded" : "Added") : "Removed"} ${esc(ent.toLowerCase())}${a.entity === "line_prices" ? esc(lineLabel()) : ""}${bits ? ": <b>" + esc(bits) + "</b>" : ""}`;
@@ -954,24 +960,31 @@ function feedItem(a, compact){
 
 /* ---------- sawmill allocation (one per sawmill on a truck trip) ---------- */
 async function allocForm(L, a, done){
-  const millOpts = [["", "— choose sawmill —"], ...S.sawmills.map(m => [m.id, m.name + (m.place ? ", " + m.place : "")]), ["__new", "+ Add a new sawmill"]];
+  /* Owner, 30 Nov 2026: only the name everyone uses for the sawmill (the "party name") and the owner's name. */
+  const norm = x => String(x || "").trim().replace(/\s+/g, " ").toLowerCase();
+  const freshMills = async () => { try { S.sawmills = await q(sb.from("sawmills").select("*").order("name")); } catch(e) {} };   // names saved on other phones
+  if (!a) await freshMills();
   const v = await sheet({title: a ? "Edit sawmill" : "Add sawmill to " + L.load_no, intro: a ? "" : "Then add its wood items (one sawmill can have several).", fields: [
-    {id:"sawmill_id", label:"Sawmill name", type:"select", options:millOpts, value:a?.sawmill_id ?? "", required:true},
-    {id:"owner_name", label:"Sawmill owner name", type:"text", value:a?.owner_name ?? "", hint:"Filled from the sawmill if left empty."},
-    {id:"party_name", label:"Party name", type:"text", value:a?.party_name ?? "", hint:"As the sawmill's bill names it, if different."},
-    {id:"notes", label:"Notes", type:"text", value:a?.notes ?? ""},
-    reasonField(!!a, a ? "" : "Sawmill added to the truck")
+    {id:"mill_name", label:"Party name", type:"text", list:[...new Set(S.sawmills.map(m => m.name))], value:a?.sawmill_name ?? "", required:true, placeholder:"The name you call this sawmill", hint:"Pick a saved name or type a new one."},
+    {id:"owner_name", label:"Owner name", type:"text", value:a?.owner_name ?? ""}
   ], ok: a ? "Save" : "Add sawmill", danger: a ? "Remove sawmill" : null});
   if (!v) return;
+  const name = String(v.mill_name || "").trim().replace(/\s+/g, " "), owner = String(v.owner_name || "").trim() || null;
   try {
     if (v.__danger) { if (!confirm("Remove " + a.sawmill_name + " and its wood items from this truck?")) return; await q(sb.from("load_allocations").delete().eq("id", a.id)); toast("Removed."); return done(); }
-    let millId = v.sawmill_id;
-    if (millId === "__new") { const m = await millForm(null); if (!m) return; millId = m.id; }
-    const rec = {sawmill_id:Number(millId), owner_name:v.owner_name || null, party_name:v.party_name || null, notes:v.notes || null, change_reason:v.change_reason || null};
+    if (!name) return toast("Enter the party name.", true);
+    const find = () => (S.sawmills.find(m => norm(m.name) === norm(name)) || {}).id;
+    let millId = a && norm(name) === norm(a.sawmill_name) ? a.sawmill_id : find();
+    if (!millId) { await freshMills(); millId = find(); }
+    if (!millId) {   // a name nobody has used yet becomes a saved sawmill for everyone
+      const m = await q(sb.from("sawmills").insert({name, contact_name: owner}).select().single());
+      S.sawmills = S.sawmills.concat(m).sort((x, y) => x.name.localeCompare(y.name)); millId = m.id;
+    }
+    const rec = {sawmill_id: millId, owner_name: owner, change_reason: a ? null : "Sawmill added to the truck"};
     if (a) await q(sb.from("load_allocations").update(rec).eq("id", a.id));
     else await q(sb.from("load_allocations").insert({...rec, load_id:L.id}));
     toast(a ? "Saved." : "Sawmill added."); done();
-  } catch(e) { toast(errText(e), true); }
+  } catch(e) { toast(/duplicate|unique/i.test(String(e.message || e)) ? name + " is already on this truck." : errText(e), true); }
 }
 /* ---------- wood item inside a sawmill allocation ---------- */
 async function itemForm(a, ln, done){
@@ -1173,10 +1186,14 @@ async function renderTally(allocId, tallyId){
   const WS = []; for (let w = wMin; w <= wMax; w++) WS.push(w);
   const lo = Number(S.settings.size_small_below_ft ?? 3), hi = Number(S.settings.size_large_from_ft ?? 5);
   const rid = len => "rp-" + String(len).replace(".", "_");
+  // Owner, 30 Nov 2026: pick the size first and see only that size's lengths.
+  const bandOf = len => len < lo ? "small" : len < hi ? "medium" : "large";
+  const usedBands = [...new Set(cells.map(c => bandOf(c[0])))];
+  let sz = (draft && draft.sz) || (usedBands.length === 1 ? usedBands[0] : "all");
 
   const gridHtml = () => {
     const cur = counts[th] || {};
-    return `<table><thead><tr><th>Length</th>${WS.map(w => `<th>${w}"</th>`).join("")}<th>Pcs</th></tr></thead><tbody>${LENS.map(len => {
+    return `<table><thead><tr><th>Length</th>${WS.map(w => `<th>${w}"</th>`).join("")}<th>Pcs</th></tr></thead><tbody>${LENS.filter(len => sz === "all" || bandOf(len) === sz).map(len => {
       let rp = 0;
       const tds = WS.map(w => { const n = Number(cur[len + "|" + w] || 0); rp += n; return `<td class="${n ? "has" : ""}"><input inputmode="numeric" pattern="[0-9]*" maxlength="5" data-k="${len}|${w}" value="${n || ""}" aria-label="${ftIn(len)} by ${w} inch" ${locked ? "disabled" : ""}></td>`; }).join("");
       return `<tr class="${len === lo || len === hi ? "band" : ""}"><th>${ftIn(len)}<small>${paperLen(len)}</small></th>${tds}<td class="rt" id="${rid(len)}">${rp ? pcsTxt(rp) : ""}</td></tr>`;
@@ -1190,23 +1207,24 @@ async function renderTally(allocId, tallyId){
       <tr><td><b>Total</b>${tt.pcs ? `<div class="tiny mut">${esc(thLine(tt))}</div>` : ""}</td><td class="r num"><b>${pcsTxt(tt.pcs)}</b></td><td class="r num"><b id="tTotal">${cft2(tt.cft)}</b></td></tr></table>
       <p class="small mut" style="margin-bottom:0">= ${(tt.cft / 35.3147).toLocaleString("en-IN", {minimumFractionDigits:2, maximumFractionDigits:2})} CBM (CFT ÷ 35.3147, as in the workbook). CFT = thickness × width × length × pieces ÷ 144.${locked ? "" : " Saving makes the Small, Medium and Large wood items for this sawmill, in CFT."}</p>`;
   };
+  const szHtml = () => { const tt = tallyTotals(counts); return [...["small","medium","large"].map(g => `<button class="chip" data-sz="${g}" aria-pressed="${sz === g}">${GRADES[g]}<span class="bd">${esc(sizeBand(g).replace(" to ", "–").replace(" and up", "+"))}</span><span class="c">${tt.size[g].pcs ? pcsTxt(tt.size[g].pcs) + " pcs" : "0 pcs"}</span></button>`), `<button class="chip" data-sz="all" aria-pressed="${sz === "all"}">All sizes<span class="c">${pcsTxt(tt.pcs)} pcs</span></button>`].join(""); };
   const chipsHtml = () => { const tt = tallyTotals(counts); return TALLY_TH.map(t => `<button class="chip" data-th="${t}" aria-pressed="${String(t) === th}">${t}" thick<span class="c">${tt.th[t] ? pcsTxt(tt.th[t].pcs) : 0}</span></button>`).join(""); };
 
   $("app").innerHTML = `${draft ? `<div class="banner amber"><span class="grow">Unsaved counts from this phone were brought back.</span><button class="btn sm" id="tDiscard">Discard</button></div>` : ""}
     ${locked ? `<div class="banner amber"><span class="grow">This load is ${esc(STAGE[L.truck_stage])}. The tally can be changed only after moving it back to Under loading.</span></div>` : ""}
     <div class="card"><label class="f" style="margin:0"><span>Wood</span><select class="in" id="tWood" ${locked ? "disabled" : ""}><option value="">— choose wood —</option>${woods.map(w => `<option ${w === wood0 ? "selected" : ""}>${esc(w)}</option>`).join("")}</select></label>
-      <p class="small mut" style="margin:8px 0 0">Count each piece once: pick the thickness, then the box for its length (down) and width (across). A piece between two sizes goes under the smaller one.</p></div>
+      <p class="small mut" style="margin:8px 0 0">Pick the size and thickness, then type the count in the box for its length (down) and width (across). A piece between two sizes goes under the smaller one.</p></div>
+    <div class="chips" id="tSz" role="group" aria-label="Size">${szHtml()}</div>
     <div class="chips" id="tTh" role="group" aria-label="Thickness">${chipsHtml()}</div>
     <div class="tgrid" id="tGrid">${gridHtml()}</div>
     ${locked ? "" : `<div class="tqa"><span class="cell" id="tCell">Tap a box, then type the count or add pieces.</span><button class="btn sm" data-add="-1" aria-label="Remove one">−1</button><button class="btn sm" data-add="1">+1</button><button class="btn sm" data-add="5">+5</button><button class="btn sm" data-add="10">+10</button></div>`}
     <div class="card" id="tSum">${sumHtml()}</div>
     ${locked ? "" : `<div class="card"><label class="f"><span>Notes (optional)</span><input class="in" id="tNotes" value="${esc((T && T.notes) || "")}"></label>
-      <label class="f"><span>Reason for this entry${T ? " (required)" : ""}</span><input class="in" id="tReason" placeholder="${T ? "e.g. Recounted 2 inch pieces" : "e.g. Tally from the paper sheet"}"></label>
       <button class="btn pri block" id="tSave">${T ? "Save tally" : "Save tally and make wood items"}</button>
       ${T ? `<button class="btn red block" id="tDel" style="margin-top:8px">Remove this tally</button>` : ""}</div>`}`;
 
-  const keep = () => lsSet(dk, {counts, th, wood: $("tWood").value, at: new Date().toISOString()});
-  const refresh = () => { $("tSum").innerHTML = sumHtml(); const ch = $("tTh"); ch.innerHTML = chipsHtml(); bindChips(); };
+  const keep = () => lsSet(dk, {counts, th, sz, wood: $("tWood").value, at: new Date().toISOString()});
+  const refresh = () => { $("tSum").innerHTML = sumHtml(); const ch = $("tTh"); ch.innerHTML = chipsHtml(); $("tSz").innerHTML = szHtml(); bindChips(); };
   const label = k => { const [len, w] = k.split("|").map(Number); return `${ftIn(len)} long × ${w}" wide · ${th}" thick`; };
   const setCount = (k, n, inp) => {
     n = Math.max(0, Math.min(100000, Math.floor(Number(n) || 0)));
@@ -1222,7 +1240,11 @@ async function renderTally(allocId, tallyId){
     inp.onfocus = () => { active = inp; const c = $("tCell"); if (c) c.textContent = label(inp.dataset.k); };
     inp.oninput = () => { const d = inp.value.replace(/\D/g, ""); if (d !== inp.value) inp.value = d; setCount(inp.dataset.k, d, inp); };
   });
-  const bindChips = () => document.querySelectorAll("#tTh [data-th]").forEach(b => b.onclick = () => { th = b.dataset.th; active = null; $("tGrid").innerHTML = gridHtml(); bindGrid(); refresh(); keep(); const c = $("tCell"); if (c) c.textContent = "Tap a box, then type the count or add pieces."; });
+  const regrid = () => { active = null; $("tGrid").innerHTML = gridHtml(); bindGrid(); refresh(); if (!locked) keep(); const c = $("tCell"); if (c) c.textContent = "Tap a box, then type the count or add pieces."; };
+  const bindChips = () => {
+    document.querySelectorAll("#tTh [data-th]").forEach(b => b.onclick = () => { th = b.dataset.th; regrid(); });
+    document.querySelectorAll("#tSz [data-sz]").forEach(b => b.onclick = () => { sz = b.dataset.sz; regrid(); });
+  };
   bindGrid(); bindChips();
   document.querySelectorAll("[data-add]").forEach(b => b.onclick = () => {
     if (!active || !document.body.contains(active)) return toast("Tap a box in the grid first.", true);
@@ -1232,12 +1254,11 @@ async function renderTally(allocId, tallyId){
   $("tWood").onchange = keep;
   const dc = $("tDiscard"); if (dc) dc.onclick = () => { lsSet(dk, null); renderTally(allocId, tallyId); };
   $("tSave").onclick = async () => {
-    const wood = $("tWood").value, reason = $("tReason").value.trim(), tt = tallyTotals(counts);
+    const wood = $("tWood").value, tt = tallyTotals(counts);
     if (!wood) return toast("Choose the wood.", true);
     if (!tt.pcs) return toast("Enter at least one piece.", true);
-    if (T && !reason) return toast("Write the reason for the change.", true);
     const b = $("tSave"); b.disabled = true;
-    const rec = {allocation_id: allocId, wood_type: wood, counts, notes: $("tNotes").value.trim() || null, change_reason: reason || "Piece tally entered"};
+    const rec = {allocation_id: allocId, wood_type: wood, counts, notes: $("tNotes").value.trim() || null, change_reason: T ? "Piece tally changed" : "Piece tally entered"};
     try {
       if (T) await q(sb.from("load_tallies").update(rec).eq("id", T.id));
       else await q(sb.from("load_tallies").insert(rec));
@@ -1245,10 +1266,8 @@ async function renderTally(allocId, tallyId){
     } catch(e) { b.disabled = false; toast(/duplicate|unique/i.test(String(e.message || e)) ? `${A.sawmill_name} already has a ${wood} tally on this truck. Open it from the load page.` : errText(e), true); }
   };
   const del = $("tDel"); if (del) del.onclick = async () => {
-    const reason = $("tReason").value.trim();
-    if (!reason) return toast("Write the reason for removing the tally.", true);
     if (!confirm(`Remove the ${T.wood_type} tally and its wood items from ${A.sawmill_name}?`)) return;
-    try { await q(sb.from("load_tallies").update({change_reason: reason}).eq("id", T.id)); await q(sb.from("load_tallies").delete().eq("id", T.id)); lsSet(dk, null); toast("Tally removed."); loadLoads(true); location.hash = "#/load/" + L.id; }
+    try { await q(sb.from("load_tallies").update({change_reason: "Piece tally removed"}).eq("id", T.id)); await q(sb.from("load_tallies").delete().eq("id", T.id)); lsSet(dk, null); toast("Tally removed."); loadLoads(true); location.hash = "#/load/" + L.id; }
     catch(e) { toast(errText(e), true); }
   };
 }
@@ -1362,7 +1381,7 @@ async function renderLoadForm(id, register){
   const h0 = here();
   if (register) await loadMasters();
   if (here() !== h0) return;   // the owner may have changed the photo rule on another phone
-  chrome(id ? "Edit load" : register ? "Register truck" : "New load (planning)", {back:true, nav:"loads"});
+  chrome(id ? "Edit load" : register ? "Add Truck" : "New load (planning)", {back:true, nav:"loads"});
   let L = null;
   if (id) { try { L = await q(sb.from("loads").select("*").eq("id", id).maybeSingle()); if (here() !== h0) return; } catch(e) { $("app").innerHTML = `<div class="empty">${esc(errText(e))}</div>`; return; } if (!L) { $("app").innerHTML = `<div class="empty">This load is not available to you, or it was deleted.</div>`; return; } }
   else L = (register ? lsGet("at2_reg") : lsGet("at2_draft")) || {load_date: today()};
@@ -1377,11 +1396,10 @@ async function renderLoadForm(id, register){
      <div class="two"><label class="f"><span>Date</span><input class="in" type="date" name="load_date" value="${esc(L.load_date || today())}"></label>
        <label class="f"><span class="${register ? "req" : ""}">Truck number</span><input class="in" name="vehicle_no" autocapitalize="characters" autocomplete="off" placeholder="AP39TA1234" value="${esc(L.vehicle_no || "")}"></label></div>
      <label class="f"><span>Truck capacity</span><div class="seg" data-seg="capacity_t">${[30, 35].map(c => `<button type="button" data-v="${c}" aria-pressed="${Number(L.capacity_t) === c}">${c} ton</button>`).join("")}<input class="in" name="capacity_other" type="number" inputmode="decimal" placeholder="Other T" style="flex:1;min-width:80px" value="${L.capacity_t && ![30, 35].includes(Number(L.capacity_t)) ? esc(Number(L.capacity_t)) : ""}"></div></label>
-     <div class="two"><label class="f"><span>Capacity in CFT (optional)</span><input class="in" name="capacity_cft" type="number" inputmode="decimal" min="0" placeholder="e.g. 1300" value="${esc(L.capacity_cft ?? "")}"></label>
-       ${register ? "" : `<label class="f"><span>Kata net weight (T)</span><input class="in" name="net_weight_t" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 34.62" value="${esc(L.net_weight_t ?? "")}"></label>`}</div>
+     ${register ? "" : `<label class="f"><span>Kata net weight (T)</span><input class="in" name="net_weight_t" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 34.62" value="${esc(L.net_weight_t ?? "")}"></label>`}
      <div class="two"><label class="f"><span class="${register ? "req" : ""}">Driver name</span><input class="in" name="driver_name" value="${esc(L.driver_name || "")}"></label>
        <label class="f"><span>Driver phone</span><input class="in" name="driver_phone" type="tel" inputmode="tel" value="${esc(L.driver_phone || "")}"></label></div>
-     <label class="f"><span>Transporter</span>${sel("transporter_id", trans, L.transporter_id, p => p.name + (p.city ? ", " + p.city : ""))}</label>
+     ${isOwner() ? `<label class="f"><span>Transporter</span>${sel("transporter_id", trans, L.transporter_id, p => p.name + (p.city ? ", " + p.city : ""))}</label>` : ""}
      ${register ? `<div class="mustbox hidden" id="regMust">Driver photo with truck is mandatory.<div class="small" style="font-weight:400">Take a clear photo of the driver standing beside this truck.</div></div>
        <div class="docs">${docPick("driver", "Driver with truck", photoRequired())}${docPick("licence", "Driving licence")}${docPick("cbook", "C-Book / RC")}</div>
        <p class="small mut">${photoRequired() ? "Driving licence and C-Book are optional. The driver photo is compulsory." : "All three are optional. Add them if you have them."}</p>` : ""}
@@ -1392,7 +1410,6 @@ async function renderLoadForm(id, register){
        <label class="f"><span>State</span><input class="in" name="destination_state" list="states" value="${esc(L.destination_state || "")}"><datalist id="states"><option value="Rajasthan"><option value="Haryana"><option value="Punjab"><option value="Uttar Pradesh"><option value="Delhi"><option value="Gujarat"><option value="Odisha"></datalist></label></div>
      <label class="f"><span>E-way bill no</span><input class="in" name="eway_bill_no" inputmode="numeric" value="${esc(L.eway_bill_no || "")}"></label>
      <label class="f"><span>Notes</span><textarea class="in" name="notes">${esc(L.notes || "")}</textarea></label></div>`}
-   <div class="card"><label class="f" style="margin:0"><span class="${id ? "req" : ""}">Reason for this ${id ? "change" : register ? "entry" : "load"}</span><input class="in" name="change_reason" placeholder="${id ? "e.g. Driver changed, told by transporter" : register ? "e.g. Truck reached Sawmill A" : "e.g. Goel asked for one load"}"><div class="hint">Everyone sees who did this, when and why.</div></label></div>
    ${register ? `<p class="small mut">Next: add the sawmills and their wood items on the truck's page.</p>` : id ? "" : `<p class="small mut">This load starts in Planning (owner only). Staff see it from Going to load.</p>`}
   </form>
   <div class="savebar"><div class="in2"><button class="btn" id="fCancel">Cancel</button><button class="btn pri" id="fSave">${id ? "Save changes" : register ? "Save and continue" : "Save load"}</button></div></div>`;
@@ -1412,9 +1429,10 @@ async function renderLoadForm(id, register){
   form.querySelectorAll("[data-seg=capacity_t] button").forEach(b => b.onclick = () => { const on = b.getAttribute("aria-pressed") === "true"; form.querySelectorAll("[data-seg=capacity_t] button").forEach(x => x.setAttribute("aria-pressed", "false")); cap = on ? null : Number(b.dataset.v); if (!on) b.setAttribute("aria-pressed", "true"); form.capacity_other.value = ""; draft(); });
   form.capacity_other.oninput = () => { form.querySelectorAll("[data-seg=capacity_t] button").forEach(x => x.setAttribute("aria-pressed", "false")); cap = num(form.capacity_other.value); };
   const collect = () => { const f = Object.fromEntries(new FormData(form)); const rec = {
-    load_date: f.load_date || today(), vehicle_no: (f.vehicle_no || "").toUpperCase().replace(/\s+/g, "") || null, capacity_t: cap, capacity_cft: num(f.capacity_cft),
+    load_date: f.load_date || today(), vehicle_no: (f.vehicle_no || "").toUpperCase().replace(/\s+/g, "") || null, capacity_t: cap,
     driver_name: (f.driver_name || "").trim() || null, driver_phone: (f.driver_phone || "").trim() || null,
-    transporter_id: f.transporter_id && f.transporter_id !== "__new" ? Number(f.transporter_id) : null, change_reason: (f.change_reason || "").trim() || null };
+    change_reason: null };
+    if (form.transporter_id) rec.transporter_id = f.transporter_id && f.transporter_id !== "__new" ? Number(f.transporter_id) : null;   // owner only (30 Nov 2026)
     if (!register) Object.assign(rec, {net_weight_t: num(f.net_weight_t), party_id: f.party_id && f.party_id !== "__new" ? Number(f.party_id) : null, destination: (f.destination || "").trim() || null,
       destination_state: (f.destination_state || "").trim() || null, eway_bill_no: (f.eway_bill_no || "").replace(/\s+/g, "") || null, notes: (f.notes || "").trim() || null});
     return rec; };
@@ -1431,9 +1449,7 @@ async function renderLoadForm(id, register){
   $("fCancel").onclick = () => { if (!id) lsSet(register ? "at2_reg" : "at2_draft", null); history.back(); };
   $("fSave").onclick = async () => {
     const rec = collect();
-    if (id && !rec.change_reason) { toast("Write the reason for this change.", true); form.change_reason.focus(); return; }
     if (rec.net_weight_t != null && (isNaN(rec.net_weight_t) || rec.net_weight_t <= 0 || rec.net_weight_t >= 100)) return toast("Check the kata net weight (tons).", true);
-    if (rec.capacity_cft != null && (isNaN(rec.capacity_cft) || rec.capacity_cft <= 0)) return toast("Check the capacity in CFT.", true);
     if (register) {
       if (!rec.vehicle_no) { form.vehicle_no.focus(); return toast("Enter the truck number.", true); }
       if (!rec.driver_name) { form.driver_name.focus(); return toast("Enter the driver name.", true); }
@@ -1441,7 +1457,7 @@ async function renderLoadForm(id, register){
         $("regMust").classList.remove("hidden"); $("reg-driver").scrollIntoView({behavior:"smooth", block:"center"});
         return toast("Driver photo with truck is mandatory.", true);
       }
-      rec.truck_stage = "going_to_load"; rec.change_reason = rec.change_reason || "Truck registered";
+      rec.truck_stage = "going_to_load"; rec.change_reason = "Truck added";
     }
     const b = $("fSave"); b.disabled = true; b.textContent = "Saving…";
     try {

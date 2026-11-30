@@ -1,4 +1,4 @@
-"""Builds the stage-by-stage walkthrough page (out/guide.html) for app 3.3 from the demo screenshots.
+"""Builds the stage-by-stage walkthrough page (out/guide.html) for app 3.4 from the demo screenshots.
 Run test_demo.py first (it writes shots/*.png and shots/staff_loading_details.pdf)."""
 import html, os, subprocess
 from PIL import Image
@@ -15,7 +15,7 @@ subprocess.run(["pdftoppm", "-png", "-r", "110", "-f", "1", "-l", "1", "-singlef
 # (title, sample count, who, steps, rules, [(image, caption)])
 SECTIONS = [
  ("Home screen", None, "Everyone. Money tiles only on the owner and accountant logins",
-  ["Quick actions at the top. The owner gets + New load in the top bar; staff get + Truck (register a truck).",
+  ["Quick actions at the top. Staff tap Add Truck; the owner also has New load for planning.",
    "Counts of loads at every stage. Tap a tile to see those loads.",
    "Red bar: loads changed by someone else since you last checked. Amber bar: trucks or sawmills still missing a document."],
   ["Staff do not see Planning, Truck fixed, freight, expenses, rates, bills or payments. The database does not send these to staff phones at all."],
@@ -23,23 +23,24 @@ SECTIONS = [
    ("02_owner_home_tiles", "Owner: loads by stage, freight and expenses this month, money to collect and pay"),
    ("20_staff_home", "Staff (Ravi): no Planning or Truck fixed, no money")]),
  ("1 · Planning", 5, "Owner login only",
-  ["Tap + New load. Choose the buyer, destination and truck size, and write the reason (e.g. the buyer's order).",
+  ["Tap New load. Choose the buyer, destination and truck size.",
    "Check which sawmills have wood: More → Mills → Ask mills about loads (ready WhatsApp message to each mill)."],
   ["Planning loads and their history are never shown to staff."],
   [("10_list_planning", "Loads in Planning"), ("11_load_planning", "A load in Planning")]),
  ("2 · Truck fixed", 5, "Owner login only",
-  ["Edit the load: truck number, driver, transporter. Move to Truck fixed with a reason.",
+  ["Edit the load: truck number, driver and transporter (the transporter is on the owner login only). Move to Truck fixed.",
    "Freight is entered on the owner login under Freight and expenses."],
   ["The app refuses to leave Planning without a truck number."],
   [("10_list_truck_fixed", "Loads with a truck fixed"), ("11_load_truck_fixed", "Truck and driver details")]),
- ("3 · Going to load: register the truck", 5, "Staff (or owner)",
-  ["Tap + Truck. Enter the date, truck number, capacity, driver name and phone.",
+ ("3 · Going to load: add the truck", 5, "Staff (or owner)",
+  ["Tap Add Truck. Enter the date, truck number, capacity (30 or 35 ton), driver name and phone.",
    "Take the photo of the driver standing beside the truck. This is compulsory.",
    "Driving licence and C-Book are optional. When missing they show “Not Provided” in grey and do not stop you.",
-   "Tap + Add sawmill for each sawmill the truck will load at, then + Add wood item: wood type, size (Small / Medium / Large), quantity and unit (CFT, CBM, RFT, SFT, Tons or Pieces), dimensions if known."],
+   "Tap + Add sawmill for each sawmill the truck will load at: type the name everyone uses for it (the party name) or pick a saved one, and the owner's name. A new name is saved for next time. Then + Add wood item: wood type, size (Small / Medium / Large), quantity and unit (CFT, CBM, RFT, SFT, Tons or Pieces), dimensions if known."],
   ["Without the driver photo the app shows a red “Driver photo with truck is mandatory.” and does not save.",
    "One truck = one trip, however many sawmills. A truck can also take its full load at a single sawmill."],
   [("21_register_missing_photo", "No photo yet: red warning, photo box highlighted, licence and C-Book “Not Provided”"),
+   ("21b_add_sawmill", "Add sawmill: only the party name and the owner's name"),
    ("22_staff_sawmills", "Ravi's truck: two sawmills, three wood items, CFT and Pieces kept apart"),
    ("10_list_going_to_load", "Trucks going to the sawmills")]),
  ("4 · Under loading", 6, "Staff",
@@ -50,15 +51,15 @@ SECTIONS = [
    "Staff never see rates or amounts."],
   [("10_list_under_loading", "Six trucks being loaded"),
    ("11b_load_under_loading_mills", "Owner's view: “Truck reached” time, wood items with purchase rate and amount")]),
- ("Piece tally: CFT from the piece count", None, "Staff at the sawmill, or in the office from the paper sheet",
-  ["On a sawmill, tap + Piece tally. Mango is chosen; pick the thickness: 1\", 1.5\" or 2\".",
+ ("Piece tally: CFT from the piece count", None, "Office (owner or accountant), from the paper tally sheet. Staff do not see the piece tally",
+  ["On a sawmill, tap + Piece tally. Mango is chosen. Pick the size (Small, Medium, Large or All sizes) and the thickness: 1\", 1.5\" or 2\". Choosing Small shows only the Small lengths.",
    "Each row is a length (1'6\" to 8'6\", with the paper style under it: 2.3 = 2'3\"), each column a width (4\" to 11\"). Type the count from the paper, or tap a box and use +1 / +5 / +10.",
    "The total updates as you type: pieces and CFT for Small, Medium and Large, and the CBM.",
-   "Save: the app makes the Small, Medium and Large wood items for that sawmill, in CFT, with the piece count. To change them, open the tally again (a reason is asked)."],
+   "Save: the app makes the Small, Medium and Large wood items for that sawmill, in CFT, with the piece count. To change them, open the tally again."],
   ["CFT = thickness × width × length × pieces ÷ 144, exactly as in the owner's Excel workbook. Checked against it: every sheet gives the same total, and the full truck comes to 1,350.00 CFT.",
    "Sizes for every wood: Small 1'6\" to 2'9\", Medium 3'0\" to 4'9\", Large 5'0\" and up.",
    "Counts stay on the phone if the signal drops before saving. After Loaded the tally is locked."],
-  [("27_tally_screen", "New tally: wood, thickness, grid of length × width"), ("28_tally_grid", "Counts typed from the paper (the workbook's sheet 1-1)"),
+  [("27_tally_screen", "New tally: wood, size, thickness, grid of length × width"), ("27b_tally_small_only", "Small chosen: only the Small lengths, 1'6\" to 2'9\""), ("28_tally_grid", "Counts typed from the paper (the workbook's sheet 1-1)"),
    ("29_tally_summary", "Total: 477 pieces, 36.91 CFT, split by size"), ("30_load_with_tally", "Saved: the tally and its Small / Medium / Large items"),
    ("19b_sample_tally_summary", "A sample truck's tally")]),
  ("5 · Loading done and weigh slip at each sawmill", 5, "Staff",
@@ -84,12 +85,12 @@ SECTIONS = [
   [("10_list_in_transit", "Trucks on the road"), ("11_load_in_transit", "A truck in transit"),
    ("11b_load_in_transit_slips", "Its weigh slips, one per sawmill")]),
  ("7 · Delivered and billing", 20, "Accountant bills and records payments",
-  ["When the party confirms unloading: Move to Delivered. The bill status becomes Ready to bill.",
+  ["When the party confirms unloading: Move to Delivered and write one note (for example, who approved it). The load then shows who completed it and when. The bill status becomes Ready to bill.",
    "Accountant: + Create bill (invoice number and date, sale quantity, rate, GST amount, credit days), then record payments."],
   ["Bill status moves by itself: Ready to bill → Billed → Payment pending (part paid or overdue) → Paid.",
    "GST in the sample is ₹0. The rate is for the accountant to confirm."],
   [("12_list_ready_to_bill", "Ready to bill (5)"), ("12_list_payment_pending", "Payment pending (5)"), ("12_list_paid", "Paid (5)"),
-   ("13_load_payment_pending", "A part-paid bill"), ("31_accountant_billing", "Lakshmi bills a load and records a part payment")]),
+   ("45_completed_note", "Completed: who, when and the note"), ("13_load_payment_pending", "A part-paid bill"), ("31_accountant_billing", "Lakshmi bills a load and records a part payment")]),
  ("Freight and expenses", None, "Entered on the owner login only · Accountant can view",
   ["On a load: + Add expense. Choose the category (Truck Freight, Fuel, Toll, Hamali / Loading, Unloading, Weighbridge Charges, Other Travel Expenses), amount, who was paid, and the sawmill if it belongs to one. Add the receipt photo if there is one.",
    "More → Expenses shows the month by category and trip by trip."],
@@ -100,17 +101,17 @@ SECTIONS = [
  ("Sawmill rates", None, "Entered on the owner login only · Accountant can view",
   ["More → Sawmill rates. Choose a sawmill and tap + New rate: wood type, size, unit, rate and the date it starts.",
    "On a load, the rate in force on the load date is suggested for each wood item."],
-  ["A new rate never changes rates already saved on past loads. The old rate stays in the history with who changed it and why."],
+  ["A new rate never changes rates already saved on past loads. The old rate stays in the history with who changed it and when."],
   [("15_rates", "A sawmill's current rates and its purchases and payments"), ("15b_rates_history", "Rate history"),
    ("40b_owner_rate_on_item", "Rate set on a wood item: 700 CFT × ₹350")]),
  ("Who changed what: red flags", None, "Everyone",
   ["Each person has their own “checked” point per load. A load nobody has opened yet shows blue; changes made by others after your check show red.",
-   "Open the load: new entries are red in the history, with the exact time, the person and the reason. Tap Mark checked when done.",
+   "Open the load: new entries are red in the history, with the exact time, the person and what changed. Tap Mark checked when done.",
    "The Updates screen lists every change across all loads."],
   ["Nobody can edit or delete the history. Money entries are visible only on the owner and accountant logins."],
   [("30_accountant_sees_staff_change", "Lakshmi opens Ravi's new truck"),
    ("42_accountant_red_flags", "After the owner adds freight and a rate, Lakshmi sees the load in red"),
-   ("42b_accountant_red_history", "The red entries: who, when, what, why"),
+   ("42b_accountant_red_history", "The red entries: who, when, what"),
    ("26_staff_history", "Staff see the same history without the money entries"),
    ("41_owner_updates_after", "Owner's Updates screen")]),
  ("Team and parties", None, "Owner login",
@@ -162,16 +163,16 @@ figcaption{{font-size:13.5px;color:#6b6058;margin-top:6px}}
 table{{border-collapse:collapse;width:100%;font-size:15px}}td,th{{border-bottom:1px solid #e6dfd5;padding:7px 6px;text-align:left;vertical-align:top}}
 footer{{text-align:center;color:#6b6058;font-size:13px;padding:16px}}
 </style></head><body>
-<header><h1>How each stage works</h1><p>Aditya Traders app 3.3 · sample data · who does what at every stage</p></header>
+<header><h1>How each stage works</h1><p>Aditya Traders app 3.4 · sample data · who does what at every stage</p></header>
 <main>
 <div class="try"><span style="flex:1;min-width:200px"><b>Try it yourself.</b> The demo has the same sample loads. Switch between Owner, Accountant and Staff at the top and watch each other's changes turn red.</span><a href="./">Open the demo</a></div>
 <section><h2>The people in the sample</h2><table>
 <tr><th>Login</th><th>Who</th><th>Can do</th></tr>
 <tr><td>Owner</td><td>Aditya and Bharat (one shared login)</td><td>Everything: Planning, Truck fixed, sawmill rates, freight and other charges, bills, payments, team and settings</td></tr>
-<tr><td>Accountant</td><td>Lakshmi</td><td>Bills, payments and balances. Can view rates and expenses but not enter them</td></tr>
-<tr><td>Staff</td><td>Ravi, Suresh, Prasad, Naidu, Kiran, Srinu, Raju, Venkat, Murali, Gopi</td><td>Register trucks, sawmills, wood items, piece tallies, weigh slips, loading PDF, stage moves, updates. Never Planning, Truck fixed or any money</td></tr>
+<tr><td>Accountant</td><td>Lakshmi</td><td>Bills, payments and balances, piece tallies. Can view rates and expenses but not enter them</td></tr>
+<tr><td>Staff</td><td>Ravi, Suresh, Prasad, Naidu, Kiran, Srinu, Raju, Venkat, Murali, Gopi</td><td>Add trucks, sawmills, wood items, weigh slips, loading PDF, stage moves, updates. No piece tally, and never Planning, Truck fixed or any money</td></tr>
 </table><p style="margin:8px 0 0;font-size:14px;color:#6b6058">All names, sawmills, buyers, rates and amounts are invented sample values. The sample was made by running every step as these people through the real database rules, 1 to 26 Nov 2026. Sample photos and weigh slips are placeholder pictures marked SAMPLE.</p></section>
 {''.join(parts)}
-</main><footer>Aditya Traders · app version 3.3 · sample walkthrough</footer></body></html>"""
+</main><footer>Aditya Traders · app version 3.4 · sample walkthrough</footer></body></html>"""
 open(os.path.join(HERE, "out", "guide.html"), "w", encoding="utf-8").write(page)
 print("guide built:", len(used), "pictures")

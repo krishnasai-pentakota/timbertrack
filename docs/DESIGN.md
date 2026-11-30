@@ -1,4 +1,4 @@
-# TimberTrack: design notes (version 3.3)
+# TimberTrack: design notes (version 3.4)
 
 ## People and permissions
 
@@ -17,13 +17,13 @@ There are three kinds of login: owner, accountant and staff. Aditya and Bharat s
 
 ## Staff: from truck to Loaded
 
-1. **+ Truck** (register a truck).
-   - Enter the date, truck number, capacity (tons and CFT), driver name and phone.
+1. **Add Truck** (the first quick action on the home screen; nothing else sits at the top right).
+   - Enter the date, truck number, capacity (30 or 35 ton, or another figure), driver name and phone. The transporter is on the owner login only.
    - The **photo of the driver beside the truck is compulsory**. Without it, a red box reads "Driver photo with truck is mandatory.", the photo tile is outlined in red, and nothing is saved.
    - The driving licence and C-Book are optional. When missing they show "Not Provided" in grey.
    - The truck is saved at **Going to load**.
-2. **+ Add sawmill** for each sawmill. Sawmill name, sawmill owner and party are kept as separate fields.
-3. **+ Add wood item**, or **+ Piece tally** for wood counted piece by piece.
+2. **+ Add sawmill** for each sawmill, with two fields only: the **party name** (the name the business, staff and transporters use for that sawmill) and the **owner name**. Pick a saved name or type a new one; a new name is saved as a sawmill for everyone, and a saved name typed in any capitals or spacing is matched to it. The saved owner name fills in by itself.
+3. **+ Add wood item.** Wood counted piece by piece goes in the **piece tally**, which the office (owner or accountant) enters from the paper sheet; staff do not see it.
    - Wood type comes from the saved list (staff can't invent one).
    - Size is Small / Medium / Large.
    - Give the quantity and unit (CFT, CBM, RFT, SFT, Tons, Pieces), plus the pieces count and dimensions.
@@ -35,13 +35,15 @@ There are three kinds of login: owner, accountant and staff. Aditya and Bharat s
    - A truck may take its full load at one sawmill.
 6. **Export Staff PDF** at any time after the items are in.
 7. **Move to: Loaded**, entering the kata net weight of the whole truck. This is refused while any sawmill has no weigh slip or any item is open.
-8. **In transit:** send the driver an "Ask location" WhatsApp message and post updates. Then mark **Delivered**.
+8. **In transit:** send the driver an "Ask location" WhatsApp message and post updates. Then mark **Delivered** with one optional **note** (for example, who approved it). The load then shows "Completed by …" with the exact time and the note.
+
+There are **no "reason" boxes** anywhere (owner, 30 Nov 2026). The history still records who changed what, before and after, and when.
 
 ## Owner
 
-- **+ New load** (Planning): buyer, destination, truck size and reason. Then **Truck fixed**: truck, driver and transporter.
+- **New load** (Planning, from the home screen's quick actions): buyer, destination and truck size. Then **Truck fixed**: truck, driver and transporter.
 - **Freight and charges:** + Add expense on a load, with the category, amount, who was paid, an optional sawmill and an optional receipt photo. The Expenses screen shows the month by category and trip by trip.
-- **Sawmill rates:** choose a sawmill, then + New rate (wood, size or any, unit, rate, start date, reason). On a load, Set rate on each item suggests the rate in force on the load date. A new rate never changes rates already saved.
+- **Sawmill rates:** choose a sawmill, then + New rate (wood, size or any, unit, rate, start date). On a load, Set rate on each item suggests the rate in force on the load date. A new rate never changes rates already saved.
 - **Home screen:**
   - loads changed since you last checked (red);
   - missing documents (amber);
@@ -80,7 +82,7 @@ There are three kinds of login: owner, accountant and staff. Aditya and Bharat s
 
 ## Piece tally
 
-See [CFT_TALLY.md](CFT_TALLY.md).
+Entered by the owner or accountant (staff do not see it). Size buttons above the grid (Small, Medium, Large, All sizes, each with its piece count) show only that size's lengths. See [CFT_TALLY.md](CFT_TALLY.md).
 
 ## Database
 
@@ -88,7 +90,7 @@ See [CFT_TALLY.md](CFT_TALLY.md).
 |---|---|
 | `profiles` | Person, role, permission flags |
 | `loads` | The truck trip: date, stage, truck, capacity, driver, transporter, party, destination, e-way bill, kata net weight |
-| `load_allocations` | One sawmill on one trip: owner name, party name, reached time, loading-done time, slip net weight |
+| `load_allocations` | One sawmill on one trip: owner name, reached time, loading-done time, slip net weight (the older `party_name` and `notes` columns are kept for past loads) |
 | `load_lines` | Wood items: wood type, size, quantity, unit, pieces, dimensions, status; `tally_id` when made by a tally |
 | `load_tallies` | Piece counts by thickness × length × width for one wood at one sawmill |
 | `line_prices` | Purchase rate and adjustment on an item (money) |
@@ -98,7 +100,7 @@ See [CFT_TALLY.md](CFT_TALLY.md).
 | `load_files` | Driver photo, licence, C-Book, weigh slips (with sawmill), other photos |
 | `sawmills`, `parties` | Sawmills; buyers and transporters |
 | `wood_types`, `expense_categories`, `app_settings` | Saved lists and rules |
-| `activity` | Every change: before → after, person, exact time, reason, stage, who may see it |
+| `activity` | Every change: before → after, person, exact time, note (the completion note, or an automatic description), stage, who may see it |
 | `load_reviews` | Each person's "checked" time per load (the red flags) |
 
 - **Views:** `v_loads`, `v_allocations`, `v_lines` and `v_balances` run with the caller's rights, so staff get blank money columns.

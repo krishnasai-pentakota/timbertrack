@@ -1,7 +1,7 @@
 """Browser tests for the piece-count tally (app 3.3, migration 013).
 Real app page + real supabase-js + local Supabase stand-in + real migrations on local Postgres.
-Staff type the client's own workbook counts into the tally screen; the app and the database
-must give exactly the workbook's CFT and pieces."""
+The office (accountant / owner) types the client's own workbook counts into the tally screen; the app
+and the database must give exactly the workbook's CFT and pieces. Staff do not see the piece tally (owner, 30 Nov 2026)."""
 import json, os, re, subprocess, sys, time, traceback
 import psycopg
 from openpyxl import load_workbook
@@ -103,15 +103,31 @@ def total_txt(pg): return pg.locator("#tTotal").inner_text()
 
 
 try:
-    s = phone("staff"); login(s, "staff")
+    st = phone("staff"); login(st, "staff")
+    st.goto(BASE + f"#/load/{LID}"); st.wait_for_selector("#pdfBtn")
+    check("staff: no '+ Piece tally' on the sawmills", lambda: (expect(st.locator(".alloc")).to_have_count(2), expect(st.locator("[data-newtally]")).to_have_count(0)))
+    st.goto(BASE + f"#/tally/{A1}/new"); st.wait_for_timeout(600)
+    check("staff opening a tally address is sent home", lambda: (truthy(st.url.endswith("#/"), st.url), expect(st.locator("#tGrid")).to_have_count(0)))
+    s = phone("acc"); login(s, "acc")
     s.goto(BASE + f"#/load/{LID}"); s.wait_for_selector("#pdfBtn")
-    check("each sawmill has '+ Piece tally'", lambda: expect(s.locator("[data-newtally]")).to_have_count(2))
+    check("accountant: each sawmill has '+ Piece tally'", lambda: expect(s.locator("[data-newtally]")).to_have_count(2))
     s.locator(f'[data-newtally="{A1}"]').click(); s.wait_for_selector("#tGrid")
     check("tally screen: Mango chosen, thickness 1\" / 1.5\" / 2\"", lambda: (expect(s.locator("#tWood")).to_have_value("Mango"), truthy([t.split('"')[0] for t in s.locator("#tTh .chip").all_inner_texts()] == ["1", "1.5", "2"], s.locator("#tTh .chip").all_inner_texts())))
     heads = s.locator("#tGrid thead th").all_inner_texts()
     check("grid widths 4\" to 11\" (the workbook's data)", lambda: truthy(heads[1:-1] == [f'{w}"' for w in range(4, 12)], heads))
     rows = [r.split("\n")[0] for r in s.locator("#tGrid tbody th").all_inner_texts()]
     check("grid lengths 1'6\" to 8'6\" in 3-inch steps, with the paper style (2.3 = 2'3\")", lambda: (truthy(rows[0] == "1'6\"" and rows[-1] == "8'6\"" and len(rows) == 29, rows), expect(s.locator("#tGrid tbody tr").nth(3).locator("th small")).to_have_text("2.3")))
+
+    lens = lambda: [r.split("\n")[0] for r in s.locator("#tGrid tbody th").all_inner_texts()]
+    check("size picker: Small, Medium, Large, All sizes (new tally starts on All sizes)", lambda: (truthy([t.split()[0] for t in s.locator("#tSz .chip").all_inner_texts()] == ["Small", "Medium", "Large", "All"], s.locator("#tSz .chip").all_inner_texts()), expect(s.locator('#tSz [data-sz="all"]')).to_have_attribute("aria-pressed", "true")))
+    s.click('#tSz [data-sz="small"]')
+    check("Small shows only 1'6\" to 2'9\" (6 lengths)", lambda: truthy(lens() == ["1'6\"", "1'9\"", "2'0\"", "2'3\"", "2'6\"", "2'9\""], lens()))
+    shot(s, "00_tally_small_only")
+    s.click('#tSz [data-sz="medium"]')
+    check("Medium shows only 3'0\" to 4'9\" (8 lengths)", lambda: truthy(lens()[0] == "3'0\"" and lens()[-1] == "4'9\"" and len(lens()) == 8, lens()))
+    s.click('#tSz [data-sz="large"]')
+    check("Large shows 5'0\" and up (15 lengths to 8'6\")", lambda: truthy(lens()[0] == "5'0\"" and lens()[-1] == "8'6\"" and len(lens()) == 15, lens()))
+    s.click('#tSz [data-sz="all"]')
 
     # ---- sheet 1-1 of the workbook, typed in (1 inch)
     sh11 = WB["sheets"]["1-1"]["counts"]
@@ -139,26 +155,27 @@ try:
     check("the draft is cleared after saving", lambda: truthy(s.evaluate(f"localStorage.getItem('at3_tally_{A1}_new')") is None))
     shot(s, "03_load_with_tally", ".tally")
 
-    # ---- add the 2-inch sheet 2.0 and save with a reason
+    # ---- add the 2-inch sheet 2.0 and save (no reason box any more)
     s.locator(".tally [data-opentally]").first.click(); s.wait_for_selector("#tGrid")
     s.click('#tTh [data-th="2"]'); type_counts(s, WB["sheets"]["2.0"]["counts"])
+    check("an opened tally keeps the size counts on the size buttons", lambda: expect(s.locator('#tSz [data-sz="small"] .c')).to_have_text(f'{sum(n for k, n in WB["sheets"]["2.0"]["counts"].items() if float(k.split("|")[0]) < 3) + sum(n for k, n in sh11.items() if float(k.split("|")[0]) < 3):,} pcs'))
     check("1\" + 2\" sheets: 335.05 CFT (36.91 + 298.14), 2,190 pieces", lambda: (expect(s.locator("#tTotal")).to_have_text("335.05"), expect(s.locator(".tsum tr").last).to_contain_text("2,190")))
-    s.click("#tSave"); s.wait_for_timeout(500)
-    check("changing a saved tally needs a reason", lambda: (expect(s.locator(".toast")).to_contain_text("reason"), truthy("#/tally/" in s.url)))
-    s.fill("#tReason", "Added 2 inch pieces from sheet 2"); s.click("#tSave"); s.wait_for_selector("#pdfBtn", timeout=10000); s.wait_for_timeout(300)
+    check("no reason box on the tally screen", lambda: expect(s.locator("#tReason")).to_have_count(0))
+    s.click("#tSave"); s.wait_for_selector("#pdfBtn", timeout=10000); s.wait_for_timeout(300)
     check("history: 'Piece tally changed: 36.91 CFT · 477 pcs → 335.05 CFT · 2,190 pcs' with the reason", lambda: expect(s.locator(".tl", has_text="Piece tally changed").first).to_contain_text("36.91 CFT · 477 pcs → 335.05 CFT · 2,190 pcs"))
-    check("history keeps the reason", lambda: expect(s.locator(".tl", has_text="Piece tally changed").first).to_contain_text("Added 2 inch pieces from sheet 2"))
+    check("history says who changed the tally", lambda: expect(s.locator(".tl", has_text="Piece tally changed").first).to_contain_text("Lakshmi"))
     # mark one tally item done: status only
-    s.locator(".item", has_text="Small").locator("[data-done]").click(); sheet(s, {"change_reason": "Small pieces loaded"}); s.wait_for_timeout(400)
+    s.locator(".item", has_text="Small").locator("[data-done]").click(); sheet(s, {}); s.wait_for_timeout(400)
     check("marking a tally item done keeps its CFT", lambda: truthy(db("select line_status, round(quantity,2)::text from public.load_lines where allocation_id=%s and size_grade='small'", (A1,))[0] == ("done", "161.27"), db("select line_status, quantity from public.load_lines where allocation_id=%s and size_grade='small'", (A1,))))
-    body = s.locator("main").inner_text()
-    check("staff see no ₹ or rates on the tally items", lambda: truthy("₹" not in body and "Purchase" not in body))
+    st.goto(BASE + f"#/load/{LID}"); st.wait_for_selector("#pdfBtn"); st.wait_for_timeout(300)
+    body = st.locator("main").inner_text()
+    check("staff see the tally's wood items, but no tally box, ₹ or rates", lambda: (expect(st.locator(".item")).to_have_count(3), expect(st.locator(".tally")).to_have_count(0), expect(st.locator(".item .na-pill", has_text="From tally")).to_have_count(0), truthy("₹" not in body and "Purchase" not in body)))
 
     # ---- whole workbook on the second sawmill (as the app would save it)
     full = {"1": {}, "2": {}}
     for v in WB["sheets"].values():
         for k, n in v["counts"].items(): full[v["thickness"]][k] = full[v["thickness"]].get(k, 0) + n
-    db("insert into public.load_tallies (allocation_id, wood_type, counts, change_reason) values (%s,'Mango',%s,'Whole vehicle from the workbook')", (A2, json.dumps(full)), who="staff")
+    db("insert into public.load_tallies (allocation_id, wood_type, counts, change_reason) values (%s,'Mango',%s,'Whole vehicle from the workbook')", (A2, json.dumps(full)), who="acc")
     s.reload(); s.wait_for_selector("#pdfBtn"); s.wait_for_timeout(300)
     check("the whole workbook vehicle shows 1,350.00 CFT · 8,245 pcs", lambda: expect(s.locator(".tally", has_text="1,350.00")).to_contain_text("1,350.00 CFT · 8,245 pcs · 1\", 2\" thick"))
     s.locator(f'.tally:has-text("1,350.00") [data-opentally]').click(); s.wait_for_selector("#tGrid")
@@ -193,9 +210,7 @@ try:
     o.goto(BASE + f"#/load/{LID}"); o.wait_for_selector("#pdfBtn")
     o.locator(f'.alloc:has-text("Durga Saw Mill") .item:has-text("Large") [data-rate]').click(); sheet(o, {"rate": "400"}); o.wait_for_timeout(500)
     check("owner sets a rate on a tally item: 82.29 CFT × ₹400 = ₹32,916", lambda: expect(o.locator('.alloc:has-text("Durga Saw Mill") .item:has-text("Large") .price')).to_contain_text("₹32,916"))
-    a = phone("acc"); login(a, "acc")
-    a.goto(BASE + f"#/load/{LID}"); a.wait_for_selector("#pdfBtn")
-    check("accountant sees the tally and its history (Ravi, reason)", lambda: (expect(a.locator(".tally")).to_have_count(2), expect(a.locator(".tl", has_text="Piece tally changed").first).to_contain_text("Ravi")))
+    check("owner sees the tally and its history (Lakshmi)", lambda: (expect(o.locator(".tally")).to_have_count(2), expect(o.locator(".tl", has_text="Piece tally changed").first).to_contain_text("Lakshmi")))
 
     # ---- locked after Loaded
     db("update public.app_settings set value=0 where key='weigh_slip_required'")
