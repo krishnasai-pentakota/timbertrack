@@ -152,8 +152,7 @@ class H(BaseHTTPRequestHandler):
             self.wfile.write(data)
 
     def body(self):
-        n = int(self.headers.get("Content-Length") or 0)
-        return self.rfile.read(n) if n else b""
+        return self._body   # read once per request in handle_any, so a keep-alive connection never sees leftover bytes
 
     def do_OPTIONS(self):
         self.send_response(204)
@@ -162,6 +161,8 @@ class H(BaseHTTPRequestHandler):
         self.end_headers()
 
     def handle_any(self, method):
+        n = int(self.headers.get("Content-Length") or 0)
+        self._body = self.rfile.read(n) if n else b""
         u = urlparse(self.path); path = u.path; qs = parse_qsl(u.query, keep_blank_values=True)
         try:
             if path in ("/app", "/app/"):

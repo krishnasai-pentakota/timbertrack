@@ -1,4 +1,4 @@
-# TimberTrack: design notes (version 3.4)
+# TimberTrack: design notes (version 3.5)
 
 ## People and permissions
 
@@ -15,37 +15,36 @@ There are three kinds of login: owner, accountant and staff. Aditya and Bharat s
 - **Changing a flag:** any flag can be given to another person from More → Team without a database change.
 - **Owner-only actions:** only the owner can create another owner, grant `people`, or reset an owner's password. The `team-admin` function checks this.
 
-## Staff: from truck to Loaded
+## Staff: from truck to Delivered
+
+On every truck, staff see **one big next-step button** that says what to do next (owner, 30 Nov 2026). A small "Change stage" link is under it for corrections.
 
 1. **Add Truck** (the first quick action on the home screen; nothing else sits at the top right).
    - Enter the date, truck number, capacity (30 or 35 ton, or another figure), driver name and phone. The transporter is on the owner login only.
    - The **photo of the driver beside the truck is compulsory**. Without it, a red box reads "Driver photo with truck is mandatory.", the photo tile is outlined in red, and nothing is saved.
    - The driving licence and C-Book are optional. When missing they show "Not Provided" in grey.
-   - The truck is saved at **Going to load**.
-2. **+ Add sawmill** for each sawmill, with two fields only: the **party name** (the name the business, staff and transporters use for that sawmill) and the **owner name**. Pick a saved name or type a new one; a new name is saved as a sawmill for everyone, and a saved name typed in any capitals or spacing is matched to it. The saved owner name fills in by itself.
-3. **+ Add wood item.** Wood counted piece by piece goes in the **piece tally**, which the office (owner or accountant) enters from the paper sheet; staff do not see it.
-   - Wood type comes from the saved list (staff can't invent one).
-   - Size is Small / Medium / Large.
-   - Give the quantity and unit (CFT, CBM, RFT, SFT, Tons, Pieces), plus the pieces count and dimensions.
-   - Units are never added together: a load shows, for example, "900 CFT + 100 Pieces".
-4. **Truck reached** on a sawmill. The load moves to **Under loading** and the arrival time is recorded.
-5. **Loading done here + weigh slip.**
-   - Take that sawmill's slip photo; the net weight is optional.
-   - The sawmill's items are marked done.
-   - A truck may take its full load at one sawmill.
-6. **Export Staff PDF** at any time after the items are in.
-7. **Move to: Loaded**, entering the kata net weight of the whole truck. This is refused while any sawmill has no weigh slip or any item is open.
-8. **In transit:** send the driver an "Ask location" WhatsApp message and post updates. Then mark **Delivered** with one optional **note** (for example, who approved it). The load then shows "Completed by …" with the exact time and the note.
+   - The truck is saved straight at **Under loading**. There is no "Going to load" stage any more.
+2. **Add sawmill** when the truck is at it, with two fields only: the **party name** (the name the business, staff and transporters use for that sawmill) and the **owner name** (optional). Pick a saved name or type a new one; a new name is saved as a sawmill for everyone, and a saved name typed in any capitals or spacing is matched to it. The saved owner name fills in by itself. The time is recorded as the truck's arrival at that sawmill.
+3. **Add wood item:** wood type (from the saved list), size Small / Medium / Large, **other size or shape** (a free note, for example firewood: round or split pieces), quantity and unit (CFT, CBM, RFT, SFT, Tons, Pieces). Pieces are a unit, not a separate field. Units are never added together: a load shows, for example, "900 CFT + 100 Pieces". Items have no status on screen.
+4. **Loading done at the sawmill + weigh slip.** Take that sawmill's slip photo; the net weight is optional. A truck may take its full load at one sawmill, or go on to the next one (Add sawmill again).
+5. **Loading document:** a preview on the load page, and **Export Staff PDF** (below).
+6. **Truck Loaded,** entering the kata net weight of the whole truck. This is refused while any sawmill has no weigh slip; any item not yet marked done is finished automatically.
+7. **In transit:** send the driver an "Ask location" WhatsApp message. Staff can **send a short update** ("crossed Nagpur") to the office; they do not see updates or history.
+8. **Delivered.**
 
 There are **no "reason" boxes** anywhere (owner, 30 Nov 2026). The history still records who changed what, before and after, and when.
 
+The **piece tally** is for the office (owner or accountant), from the paper sheet; staff do not see it. It is optional: most counts are done on paper and worked out in the Excel template.
+
 ## Owner
 
-- **New load** (Planning, from the home screen's quick actions): buyer, destination and truck size. Then **Truck fixed**: truck, driver and transporter.
+- **New load** (Planning, from the home screen's quick actions): buyer, destination and truck size. Then **Truck fixed**: truck, driver and transporter. Then **Under loading**, when the truck is at the first sawmill.
+- **Completed (owner only):** the last step after Delivered, "Complete (approve)", with one optional note. The load then shows "Completed by …" with the exact time and the note. Completed loads bill like Delivered ones.
+- **Owner copy of the loading document:** the same PDF with a Rate and Amount column and the purchase amount.
 - **Freight and charges:** + Add expense on a load, with the category, amount, who was paid, an optional sawmill and an optional receipt photo. The Expenses screen shows the month by category and trip by trip.
 - **Sawmill rates:** choose a sawmill, then + New rate (wood, size or any, unit, rate, start date). On a load, Set rate on each item suggests the rate in force on the load date. A new rate never changes rates already saved.
 - **Home screen:**
-  - loads changed since you last checked (red);
+  - loads with a major change since you last checked (red);
   - missing documents (amber);
   - loads by stage;
   - freight and expenses this month;
@@ -54,25 +53,34 @@ There are **no "reason" boxes** anywhere (owner, 30 Nov 2026). The history still
 ## Accountant
 
 - **Can view:** rates and expenses, without changing them.
-- **Bills:** once a load is Delivered, + Create bill (invoice number and date, sale quantity and rate, GST amount, credit days).
+- **Bills:** once a load is Delivered (or Completed), + Create bill (invoice number and date, sale quantity and rate, GST amount, credit days).
 - **Bill status moves by itself:** Ready to bill → Billed → Payment pending (part paid or overdue) → Paid.
 - **Payments:** from buyers, to sawmills and to transporters, with balances per party.
+
+## Updates and history
+
+- **Who:** the owner and the money logins (finance or expenses). Staff read none of it; the database does not return it to them. Staff can still post a short update, which the owner and accountant see.
+- **Major only:** each history row is marked `major` by the database (`v2_is_major`). Major: a truck added or deleted; a sawmill added or removed (the truck is there), loading done there; weigh slips; Loaded, Delivered, Completed, Cancelled; truck number, driver or kata weight changed; wood items added, removed, or their quantity, unit, size or wood changed; piece tallies; rates, freight and charges, bills, payments; notes. Everything else is recorded but not shown, and comes out in the Excel export.
+- **Red flags** count major changes only.
 
 ## Loading PDF (staff)
 
 - **Title:** **TRUCK LOADING / DISPATCH DETAILS**, marked as an operational document, not a tax invoice.
+- **Photo first:** the photo of the driver beside the truck, top left (made small enough for the PDF), with the header beside it.
 - **Header:** load reference, dates, destination, truck number, capacity, driver and kata net weight.
 - **Parties:** dispatch-from (the business and the sawmills) and the consignee.
 - **Table:** **Sl. No. · Saw Mill Name · Name of Product · Size · Quantity · Unit**.
+  - The whole load, sawmill by sawmill: each sawmill's name appears once, beside all its rows, and its wood is listed Small → Medium → Large.
   - The heading repeats on every page.
   - Columns are fixed, so nothing is cut off on A4.
 - **Below the table:**
   - quantity by unit;
   - weigh slips per sawmill;
-  - a piece-tally table (pieces and CFT by thickness and size);
   - remarks.
 - **Footer:** prepared by, driver acknowledgement, loading confirmation.
-- **No money:** the PDF is built only from a list of permitted fields. It never contains a rate, amount, GST, freight, bank or payment detail, even when the owner makes it.
+- **No money:** the staff PDF is built only from a list of permitted fields. It never contains a rate, amount, GST, freight, bank or payment detail, or a piece count, even when the owner makes it.
+- **Preview:** the same layout is shown on the load page, above the Export button.
+- **Owner copy:** a separate button for logins that may see rates. Same layout plus Rate and Amount columns and the purchase amount; titled OWNER COPY.
 
 ## Weigh slips
 
@@ -100,7 +108,7 @@ Entered by the owner or accountant (staff do not see it). Size buttons above the
 | `load_files` | Driver photo, licence, C-Book, weigh slips (with sawmill), other photos |
 | `sawmills`, `parties` | Sawmills; buyers and transporters |
 | `wood_types`, `expense_categories`, `app_settings` | Saved lists and rules |
-| `activity` | Every change: before → after, person, exact time, note (the completion note, or an automatic description), stage, who may see it |
+| `activity` | Every change: before → after, person, exact time, note (the completion note, or an automatic description), stage, who may see it, and `major` (computed) |
 | `load_reviews` | Each person's "checked" time per load (the red flags) |
 
 - **Views:** `v_loads`, `v_allocations`, `v_lines` and `v_balances` run with the caller's rights, so staff get blank money columns.
@@ -108,15 +116,16 @@ Entered by the owner or accountant (staff do not see it). Size buttons above the
 
 ## Rules enforced in the database
 
-- **Owner-only stages:** Planning, Truck fixed and Cancel. Loads in those stages, and their history, are never returned to staff.
+- **Owner-only stages:** Planning, Truck fixed and Cancel. Loads in those stages are never returned to staff. **Completed** is set (or undone) by the owner only, and only after Delivered.
 - **Stage order:**
   - no load leaves Planning without a truck number;
-  - Under loading needs a sawmill marked "Truck reached";
-  - the driver photo is required from Under loading on.
+  - "Going to load" no longer exists: an older phone that sends it is stored as Under loading;
+  - a sawmill added while the truck is loading gets its arrival time;
+  - the driver photo is required before sawmills are added and from Loaded on.
 - **Loaded:** needs at least one item, all items done, and a weigh slip for every sawmill. After Loaded, sawmills, items and tallies are locked: move back to Under loading first.
 - **Same truck only:** a weigh slip or an expense can only point to a sawmill on the same truck.
 - **Money:** the money tables are not readable by staff, and expense receipts can't be opened by staff in storage. The anonymous key reaches no table at all.
-- **History:** rate cards can't be edited or deleted, and nobody can edit or delete the history.
+- **History:** read only by the owner and the money logins; staff get none. Rate cards can't be edited or deleted, and nobody can edit or delete the history.
 
 ## Decisions
 

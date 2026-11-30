@@ -136,7 +136,7 @@ CREATE FUNCTION public.v2_alloc_rules() RETURNS trigger
 declare st text; lid bigint := coalesce(new.load_id, old.load_id);
 begin
   select truck_stage into st from public.loads where id = lid;
-  if st in ('loaded','in_transit','delivered') and tg_op in ('INSERT','DELETE') then
+  if st in ('loaded','in_transit','delivered','completed') and tg_op in ('INSERT','DELETE') then
     raise exception 'This load is already %. Move it back to Under loading first to change its sawmills.', replace(st, '_', ' ') using errcode = 'P0001';
   end if;
   if tg_op = 'INSERT' and st not in ('planning','truck_fixed') and public.v2_setting('driver_photo_required') = 1 and not public.v2_has_driver_photo(lid) then
@@ -145,6 +145,9 @@ begin
   if tg_op = 'UPDATE' and new.load_id <> old.load_id then raise exception 'An allocation cannot move to another load.' using errcode = 'P0001'; end if;
   if tg_op = 'INSERT' and new.owner_name is null then
     select contact_name into new.owner_name from public.sawmills where id = new.sawmill_id;
+  end if;
+  if tg_op = 'INSERT' and st = 'under_loading' and new.reached_at is null then
+    new.reached_at := now();   -- a sawmill is added when the truck is there (app 3.5: no separate "Truck reached" step)
   end if;
   return coalesce(new, old);
 end $$;
@@ -194,6 +197,28 @@ CREATE FUNCTION public.v2_has_driver_photo(p_load bigint) RETURNS boolean
 $$;
 
 --
+-- Name: v2_is_major(text, text, jsonb); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.v2_is_major(p_entity text, p_action text, p_changes jsonb) returns boolean
+    language sql immutable
+    set search_path to ''
+    as $$
+  select coalesce(case
+    when p_action = 'note' then true
+    when p_entity in ('load_costs','line_prices','sawmill_rates','load_billing','payments','load_tallies') then true
+    when p_entity = 'loads' then p_action in ('insert','delete')
+      or (p_action = 'stage' and (p_changes->'truck_stage'->>1) in ('loaded','delivered','completed','cancelled'))
+      or p_changes ?| array['vehicle_no','driver_name','net_weight_t']
+    when p_entity = 'load_allocations' then p_action in ('insert','delete')
+      or p_changes ?| array['sawmill_id','reached_at','loading_done_at']
+    when p_entity = 'load_lines' then p_action in ('insert','delete')
+      or p_changes ?| array['quantity','unit','size_grade','wood_type']
+    when p_entity = 'load_files' then (p_changes->>'kind') = 'Weigh slip'
+    else false end, false);
+$$;
+
+--
 -- Name: v2_item_alloc(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -220,7 +245,7 @@ CREATE FUNCTION public.v2_line_rules() RETURNS trigger
 declare st text;
 begin
   select truck_stage into st from public.loads where id = coalesce(new.load_id, old.load_id);
-  if st in ('loaded','in_transit','delivered') then
+  if st in ('loaded','in_transit','delivered','completed') then
     if tg_op = 'INSERT' or tg_op = 'DELETE' or new.line_status <> 'done' then
       raise exception 'This load is already %. Move it back to Under loading first to change its mill lines.', replace(st, '_', ' ')
         using errcode = 'P0001';
@@ -364,24 +389,28 @@ CREATE FUNCTION public.v2_stage_rules() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO ''
     AS $$
-declare n_lines int; n_open int; n_noslip int; moved boolean := (tg_op = 'INSERT' or new.truck_stage is distinct from old.truck_stage);
+declare n_lines int; n_open int; n_noslip int; moved boolean;
 begin
-  if new.truck_stage in ('truck_fixed','going_to_load','under_loading','loaded','in_transit','delivered')
+  if new.truck_stage = 'going_to_load' then new.truck_stage := 'under_loading'; end if;   -- stage removed in app 3.5; older phones may still send it
+  moved := (tg_op = 'INSERT' or new.truck_stage is distinct from old.truck_stage);
+  if new.truck_stage in ('truck_fixed','under_loading','loaded','in_transit','delivered','completed')
      and coalesce(trim(new.vehicle_no), '') = '' then
     raise exception 'Enter the truck number before moving past Planning.' using errcode = 'P0001';
   end if;
   if moved and new.truck_stage in ('planning','truck_fixed','cancelled') and not public.has_perm('plan') then
     raise exception 'Only the owner can use Planning, Truck fixed or Cancel.' using errcode = 'P0001';
   end if;
-  if moved and new.truck_stage in ('under_loading','loaded','in_transit','delivered')
+  if moved and (new.truck_stage = 'completed' or (tg_op = 'UPDATE' and old.truck_stage = 'completed')) and not public.is_owner() then
+    raise exception 'Only the owner can mark a load Completed or reopen it.' using errcode = 'P0001';
+  end if;
+  if moved and new.truck_stage = 'completed' and (tg_op = 'INSERT' or old.truck_stage <> 'delivered') then
+    raise exception 'Mark the load Delivered before Completed.' using errcode = 'P0001';
+  end if;
+  if moved and new.truck_stage in ('loaded','in_transit','delivered','completed')
      and public.v2_setting('driver_photo_required') = 1 and not public.v2_has_driver_photo(new.id) then
     raise exception 'Driver photo with truck is mandatory.' using errcode = 'P0001';
   end if;
-  if moved and new.truck_stage = 'under_loading'
-     and not exists (select 1 from public.load_allocations where load_id = new.id and reached_at is not null) then
-    raise exception 'Mark the sawmill the truck has reached first. Under loading starts only at the sawmill.' using errcode = 'P0001';
-  end if;
-  if moved and new.truck_stage in ('loaded','in_transit','delivered') then
+  if moved and new.truck_stage in ('loaded','in_transit','delivered','completed') then
     select count(*), count(*) filter (where line_status <> 'done') into n_lines, n_open from public.load_lines where load_id = new.id;
     if n_lines = 0 then raise exception 'Add at least one sawmill item before marking the load as Loaded.' using errcode = 'P0001'; end if;
     if n_open > 0 then raise exception 'Cannot mark as Loaded: % item(s) are not done yet.', n_open using errcode = 'P0001'; end if;
@@ -501,7 +530,7 @@ begin
     new.counts := public.v2_tally_clean(new.counts);
   end if;
   select truck_stage into st from public.loads where id = coalesce(new.load_id, old.load_id);
-  if st in ('loaded','in_transit','delivered') then
+  if st in ('loaded','in_transit','delivered','completed') then
     raise exception 'This load is already %. Move it back to Under loading first to change its tally.', replace(st, '_', ' ')
       using errcode = 'P0001';
   end if;
@@ -559,6 +588,7 @@ CREATE TABLE public.activity (
     visibility text DEFAULT 'all'::text NOT NULL,
     actor uuid,
     at timestamp with time zone DEFAULT now() NOT NULL,
+    major boolean GENERATED ALWAYS AS (public.v2_is_major(entity, action, changes)) STORED,
     CONSTRAINT activity_action_check CHECK ((action = ANY (ARRAY['insert'::text, 'update'::text, 'delete'::text, 'stage'::text, 'note'::text]))),
     CONSTRAINT activity_visibility_check CHECK ((visibility = ANY (ARRAY['all'::text, 'finance'::text, 'expenses'::text])))
 );
@@ -867,7 +897,7 @@ CREATE TABLE public.loads (
     CONSTRAINT loads_capacity_cft_check CHECK ((capacity_cft > (0)::numeric)),
     CONSTRAINT loads_capacity_t_check CHECK ((capacity_t > (0)::numeric)),
     CONSTRAINT loads_net_weight_t_check CHECK (((net_weight_t > (0)::numeric) AND (net_weight_t < (100)::numeric))),
-    CONSTRAINT loads_truck_stage_check CHECK ((truck_stage = ANY (ARRAY['planning'::text, 'truck_fixed'::text, 'going_to_load'::text, 'under_loading'::text, 'loaded'::text, 'in_transit'::text, 'delivered'::text, 'cancelled'::text])))
+    CONSTRAINT loads_truck_stage_check CHECK ((truck_stage = ANY (ARRAY['planning'::text, 'truck_fixed'::text, 'under_loading'::text, 'loaded'::text, 'in_transit'::text, 'delivered'::text, 'completed'::text, 'cancelled'::text])))
 );
 
 --
@@ -1202,7 +1232,7 @@ CREATE VIEW public.v_loads WITH (security_invoker='true') AS
             WHEN (NOT public.has_perm('finance'::text)) THEN NULL::text
             WHEN (bl.invoice_no IS NULL) THEN
             CASE
-                WHEN (l.truck_stage = 'delivered'::text) THEN 'ready_to_bill'::text
+                WHEN (l.truck_stage = ANY (ARRAY['delivered'::text, 'completed'::text])) THEN 'ready_to_bill'::text
                 ELSE 'not_ready'::text
             END
             WHEN ((COALESCE(pin.received, (0)::numeric) >= round((((COALESCE(bl.sale_qty, (0)::numeric) * COALESCE(bl.sale_rate, (0)::numeric)) + bl.sale_adjustment) + bl.gst_amount), 2)) AND (COALESCE(bl.sale_rate, (0)::numeric) > (0)::numeric)) THEN 'paid'::text
@@ -1260,7 +1290,7 @@ CREATE VIEW public.v_loads WITH (security_invoker='true') AS
             a.reason,
             a.action
            FROM public.activity a
-          WHERE (a.load_id = l.id)
+          WHERE ((a.load_id = l.id) AND a.major)
           ORDER BY a.at DESC, a.id DESC
          LIMIT 1) la ON (true));
 
@@ -1434,6 +1464,13 @@ ALTER TABLE ONLY public.wood_types
 --
 
 CREATE INDEX activity_at_idx ON public.activity USING btree (at DESC);
+
+
+--
+-- Name: activity_major_load; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX activity_major_load ON public.activity USING btree (load_id, at DESC) WHERE major;
 
 --
 -- Name: activity_load_idx; Type: INDEX; Schema: public; Owner: -
@@ -2432,7 +2469,7 @@ CREATE POLICY "rates people remove item rates" ON public.line_prices FOR DELETE 
 -- Name: activity read activity; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY "read activity" ON public.activity FOR SELECT TO authenticated USING ((( SELECT public.is_member() AS is_member) AND ((COALESCE(truck_stage, ''::text) <> ALL (ARRAY['planning'::text, 'truck_fixed'::text])) OR ( SELECT public.has_perm('plan'::text) AS has_perm)) AND ((visibility = 'all'::text) OR ((visibility = 'finance'::text) AND ( SELECT public.has_perm('finance'::text) AS has_perm)) OR ((visibility = 'expenses'::text) AND (( SELECT public.has_perm('expenses'::text) AS has_perm) OR ( SELECT public.has_perm('finance'::text) AS has_perm))))));
+CREATE POLICY "read activity" ON public.activity FOR SELECT TO authenticated USING ((( SELECT public.is_member() AS is_member) AND (( SELECT public.has_perm('finance'::text) AS has_perm) OR ( SELECT public.has_perm('expenses'::text) AS has_perm)) AND ((COALESCE(truck_stage, ''::text) <> ALL (ARRAY['planning'::text, 'truck_fixed'::text])) OR ( SELECT public.has_perm('plan'::text) AS has_perm)) AND ((visibility = 'all'::text) OR ((visibility = 'finance'::text) AND ( SELECT public.has_perm('finance'::text) AS has_perm)) OR ((visibility = 'expenses'::text) AND (( SELECT public.has_perm('expenses'::text) AS has_perm) OR ( SELECT public.has_perm('finance'::text) AS has_perm))))));
 
 --
 -- Name: load_allocations read allocations; Type: POLICY; Schema: public; Owner: -
@@ -2597,6 +2634,10 @@ GRANT ALL ON FUNCTION public.v2_has_driver_photo(p_load bigint) TO service_role;
 --
 -- Name: FUNCTION v2_item_alloc(); Type: ACL; Schema: public; Owner: -
 --
+
+REVOKE ALL ON FUNCTION public.v2_is_major(p_entity text, p_action text, p_changes jsonb) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.v2_is_major(p_entity text, p_action text, p_changes jsonb) TO authenticated;
+GRANT ALL ON FUNCTION public.v2_is_major(p_entity text, p_action text, p_changes jsonb) TO service_role;
 
 REVOKE ALL ON FUNCTION public.v2_item_alloc() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.v2_item_alloc() TO service_role;
@@ -3154,6 +3195,7 @@ revoke all on function public.size_grade_for(len numeric) from public;
 revoke all on function public.v2_profile_guard() from public;
 revoke all on function public.is_admin() from public;
 revoke all on function public.v2_item_alloc() from public;
+revoke all on function public.v2_is_major(p_entity text, p_action text, p_changes jsonb) from public;
 revoke all on function public.v2_has_driver_photo(p_load bigint) from public;
 revoke all on function public.v2_file_rules() from public;
 revoke all on function public.v2_expense_rules() from public;
@@ -3208,6 +3250,9 @@ revoke all on function public.v2_profile_guard() from service_role; grant execut
 revoke all on function public.is_admin() from anon;
 revoke all on function public.is_admin() from authenticated; grant execute on function public.is_admin() to authenticated;
 revoke all on function public.is_admin() from service_role; grant execute on function public.is_admin() to service_role;
+revoke all on function public.v2_is_major(p_entity text, p_action text, p_changes jsonb) from anon;
+revoke all on function public.v2_is_major(p_entity text, p_action text, p_changes jsonb) from authenticated; grant execute on function public.v2_is_major(p_entity text, p_action text, p_changes jsonb) to authenticated;
+revoke all on function public.v2_is_major(p_entity text, p_action text, p_changes jsonb) from service_role; grant execute on function public.v2_is_major(p_entity text, p_action text, p_changes jsonb) to service_role;
 revoke all on function public.v2_item_alloc() from anon;
 revoke all on function public.v2_item_alloc() from authenticated;
 revoke all on function public.v2_item_alloc() from service_role; grant execute on function public.v2_item_alloc() to service_role;

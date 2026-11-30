@@ -164,9 +164,7 @@ try:
     s.click("#tSave"); s.wait_for_selector("#pdfBtn", timeout=10000); s.wait_for_timeout(300)
     check("history: 'Piece tally changed: 36.91 CFT · 477 pcs → 335.05 CFT · 2,190 pcs' with the reason", lambda: expect(s.locator(".tl", has_text="Piece tally changed").first).to_contain_text("36.91 CFT · 477 pcs → 335.05 CFT · 2,190 pcs"))
     check("history says who changed the tally", lambda: expect(s.locator(".tl", has_text="Piece tally changed").first).to_contain_text("Lakshmi"))
-    # mark one tally item done: status only
-    s.locator(".item", has_text="Small").locator("[data-done]").click(); sheet(s, {}); s.wait_for_timeout(400)
-    check("marking a tally item done keeps its CFT", lambda: truthy(db("select line_status, round(quantity,2)::text from public.load_lines where allocation_id=%s and size_grade='small'", (A1,))[0] == ("done", "161.27"), db("select line_status, quantity from public.load_lines where allocation_id=%s and size_grade='small'", (A1,))))
+    check("3.5: no item status or 'Mark done' on wood items (loading done is per sawmill)", lambda: (expect(s.locator("[data-done]")).to_have_count(0), expect(s.locator(".item .pill")).to_have_count(0)))
     st.goto(BASE + f"#/load/{LID}"); st.wait_for_selector("#pdfBtn"); st.wait_for_timeout(300)
     body = st.locator("main").inner_text()
     check("staff see the tally's wood items, but no tally box, ₹ or rates", lambda: (expect(st.locator(".item")).to_have_count(3), expect(st.locator(".tally")).to_have_count(0), expect(st.locator(".item .na-pill", has_text="From tally")).to_have_count(0), truthy("₹" not in body and "Purchase" not in body)))
@@ -190,8 +188,8 @@ try:
         s.click("#pdfBtn")
     pdf = os.path.join(SHOTS, "tally_loading_details.pdf"); dl.value.save_as(pdf)
     text = "\n".join(p.extract_text() for p in PdfReader(pdf).pages)
-    check("PDF has the piece tally table with the size bands", lambda: truthy("Piece tally - Small 1'6\" to 2'9\", Medium 3'0\" to 4'9\", Large 5'0\" and up" in text, text[:500]))
-    check("PDF tally rows: 1,350 CFT / 8,245 pcs for the whole vehicle", lambda: truthy("1,350 CFT" in text and "8,245 pcs" in text, text[-800:]))
+    check("3.5 PDF: the whole vehicle's tally items in size order (Small 621.46, Medium 646.25, Large 82.29)", lambda: truthy(0 <= text.find("621.46") < text.find("646.25") < text.find("82.29"), text[:900]))
+    check("3.5 PDF: no piece counts and no separate tally table", lambda: truthy(" pcs" not in text and "Piece tally -" not in text.replace("Mango - Piece tally", ""), text[-600:]))
     bad = [w for w in ["Rate", "Amount", "GST", "Taxable", "Total", "Balance", "Freight", "Bank", "Payment", "₹", "Rs."] if w in text]
     check("PDF still has no money words or values", lambda: truthy(not bad, bad))
     # ---- Excel: Piece tally sheet

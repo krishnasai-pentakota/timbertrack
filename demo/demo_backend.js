@@ -1,15 +1,17 @@
-/* Aditya Traders: DEMO backend (app 3.3).
+/* Aditya Traders: DEMO backend (app 3.5).
    Runs inside the browser and answers the same requests the real app sends to
    Supabase, so the demo page is the real app page with sample data.
 
-   It copies the live database's rules (migrations 001-012):
+   It copies the live database's rules (supabase/schema.sql):
      * permissions per person (owner = everything; plan, finance, rates, expenses, people)
      * Planning / Truck fixed loads and their history never reach other phones
      * staff never receive freight, charges, rates, bills or payments
      * sawmill allocations -> wood items; weigh slips per sawmill
-     * Under loading only after the truck reached a sawmill; driver photo and
-       weigh-slip rules from the owner's settings; Loaded needs every item done
-     * every change logged (who, exact time, what, reason, stage); red flags per person
+     * no "Going to load": a truck is added at Under loading, and adding a sawmill records the arrival;
+       driver photo and weigh-slip rules from the owner's settings; Loaded needs every item done;
+       Completed (after Delivered) is the owner's last step
+     * every change logged (who, exact time, what, stage) and marked major or not; only the owner and
+       money logins read the history; red flags count major changes only
      * rate cards are insert-only (history kept)
      * piece tally: CFT = thickness x width x length x pieces / 144 (the owner's workbook);
        Small / Medium / Large items made from it and changed only through it
@@ -18,12 +20,24 @@
 (function () {
   "use strict";
   const BASE = "https://demo.adityatraders.local";
-  const KEY = "at3_demo_db_v2";
+  const KEY = "at3_demo_db_v35";   // new key: demo data saved by an older version is not reused
   const PASSWORD = "demo1234";               // every demo login uses this (sample data only)
   const SKIP = ["id", "created_at", "created_by", "updated_at", "updated_by", "change_reason"];
   const OWNER_STAGES = ["planning", "truck_fixed"];
-  const AFTER_PLAN = ["truck_fixed", "going_to_load", "under_loading", "loaded", "in_transit", "delivered"];
-  const LOADED_PLUS = ["loaded", "in_transit", "delivered"];
+  const AFTER_PLAN = ["truck_fixed", "under_loading", "loaded", "in_transit", "delivered", "completed"];
+  const LOADED_PLUS = ["loaded", "in_transit", "delivered", "completed"];
+  /* Same as public.v2_is_major: what the owner and accountant see as updates. */
+  const has = (o, ks) => !!o && ks.some(k => Object.prototype.hasOwnProperty.call(o, k));
+  function isMajor(a) {
+    const ch = a.changes || null, e = a.entity, act = a.action;
+    if (act === "note") return true;
+    if (["load_costs", "line_prices", "sawmill_rates", "load_billing", "payments", "load_tallies"].includes(e)) return true;
+    if (e === "loads") return ["insert", "delete"].includes(act) || (act === "stage" && ["loaded", "delivered", "completed", "cancelled"].includes(ch && ch.truck_stage && ch.truck_stage[1])) || has(ch, ["vehicle_no", "driver_name", "net_weight_t"]);
+    if (e === "load_allocations") return ["insert", "delete"].includes(act) || has(ch, ["sawmill_id", "reached_at", "loading_done_at"]);
+    if (e === "load_lines") return ["insert", "delete"].includes(act) || has(ch, ["quantity", "unit", "size_grade", "wood_type"]);
+    if (e === "load_files") return !!ch && ch.kind === "Weigh slip";
+    return false;
+  }
   const UNITS = ["CFT", "CBM", "RFT", "SFT", "Tons", "Pieces", "Quintal", "Kg"];
   const PK = {line_prices: "line_id", load_billing: "load_id", app_settings: "key", wood_types: "name", expense_categories: "name"};
   const LOG_VIS = {load_tallies: "all", loads: "all", load_allocations: "all", load_lines: "all", load_files: "all", load_costs: "expenses", line_prices: "finance", load_billing: "finance", payments: "finance", sawmill_rates: "finance"};
@@ -38,6 +52,7 @@
       if ((k === "at" || k.endsWith("_at")) && r[k]) r[k] = new Date(r[k]).toISOString();   // compare as text
     D = {t: j.tables, auth: {}, files: {}, seq: {}};
     D.t.load_tallies = D.t.load_tallies || [];
+    for (const a of D.t.activity) if (typeof a.major !== "boolean") a.major = isMajor(a);
     for (const p of D.t.profiles) D.auth[p.email] = {id: p.id, pw: PASSWORD};
     for (const [t, rows] of Object.entries(D.t)) D.seq[t] = rows.reduce((m, r) => Math.max(m, typeof r.id === "number" ? r.id : 0), 0);
     D.seq.load_no = D.t.loads.length;
@@ -114,13 +129,13 @@
       let bill = null;
       if (fin) {
         const full = bl ? r2((Number(bl.sale_qty) || 0) * Number(bl.sale_rate || 0) + Number(bl.sale_adjustment) + Number(bl.gst_amount)) : 0;
-        if (!bl || bl.invoice_no === null) bill = l.truck_stage === "delivered" ? "ready_to_bill" : "not_ready";
+        if (!bl || bl.invoice_no === null) bill = ["delivered", "completed"].includes(l.truck_stage) ? "ready_to_bill" : "not_ready";
         else if ((received || 0) >= full && Number(bl.sale_rate || 0) > 0) bill = "paid";
         else if ((received || 0) > 0 || (due && due < todayIST())) bill = "payment_pending";
         else bill = "billed";
       }
       const rv = D.t.load_reviews.find(r => r.load_id === l.id && r.user_id === c.uid);
-      const la = D.t.activity.filter(a => a.load_id === l.id).sort((x, y) => x.at < y.at ? 1 : x.at > y.at ? -1 : y.id - x.id)[0];
+      const la = !c.money ? null : D.t.activity.filter(a => a.load_id === l.id && a.major && (a.visibility === "all" || (a.visibility === "finance" && c.has("finance")) || (a.visibility === "expenses" && c.money))).sort((x, y) => x.at < y.at ? 1 : x.at > y.at ? -1 : y.id - x.id)[0];
       return {...l,
         party_name: b ? b.name : null, party_city: b ? b.city : null, party_state: b ? b.state : null, party_phone: b ? b.phone : null,
         transporter_name: tr ? tr.name : null, transporter_phone: tr ? tr.phone : null,
@@ -168,7 +183,7 @@
     load_tallies: c => r => c.member && visLoad(c, r.load_id),
     load_costs: c => () => c.money, line_prices: c => () => c.seeRates, sawmill_rates: c => () => c.seeRates,
     load_billing: c => () => c.has("finance"), payments: c => () => c.has("finance"),
-    activity: c => r => c.member && (!OWNER_STAGES.includes(r.truck_stage || "") || c.has("plan")) &&
+    activity: c => r => c.member && c.money && (!OWNER_STAGES.includes(r.truck_stage || "") || c.has("plan")) &&
       (r.visibility === "all" || (r.visibility === "finance" && c.has("finance")) || (r.visibility === "expenses" && c.money)),
     load_reviews: c => r => r.user_id === c.uid,
   };
@@ -206,18 +221,21 @@
       if (t === "loads" && d.truck_stage) act = "stage";
     } else d = strip(rec);
     const L = D.t.loads.find(l => l.id === lid);
-    D.t.activity.push({id: ++D.seq.activity, load_id: lid ?? null, entity: t, entity_id: String(rec.id ?? rec.line_id ?? rec.load_id), action: act, changes: d,
+    const row = {id: ++D.seq.activity, load_id: lid ?? null, entity: t, entity_id: String(rec.id ?? rec.line_id ?? rec.load_id), action: act, changes: d,
       reason: newR && newR.change_reason && String(newR.change_reason).trim() ? String(newR.change_reason).trim() : null,
-      truck_stage: L ? L.truck_stage : (t === "loads" ? rec.truck_stage : null), visibility: LOG_VIS[t], actor: c.uid, at: nowIso()});
+      truck_stage: L ? L.truck_stage : (t === "loads" ? rec.truck_stage : null), visibility: LOG_VIS[t], actor: c.uid, at: nowIso()};
+    row.major = isMajor(row); D.t.activity.push(row);
     touch(c, lid);
   }
   const hasPhoto = lid => D.t.load_files.some(f => f.load_id === lid && f.kind === "Driver with truck");
   function stageRules(c, r, old) {
+    if (r.truck_stage === "going_to_load") r.truck_stage = "under_loading";   // stage removed in 3.5
     const moved = !old || r.truck_stage !== old.truck_stage;
     if (AFTER_PLAN.includes(r.truck_stage) && !String(r.vehicle_no || "").trim()) throw ruleErr("Enter the truck number before moving past Planning.");
     if (moved && [...OWNER_STAGES, "cancelled"].includes(r.truck_stage) && !c.has("plan")) throw ruleErr("Only the owner can use Planning, Truck fixed or Cancel.");
-    if (moved && ["under_loading", ...LOADED_PLUS].includes(r.truck_stage) && setting("driver_photo_required") === 1 && !hasPhoto(r.id)) throw ruleErr("Driver photo with truck is mandatory.");
-    if (moved && r.truck_stage === "under_loading" && !D.t.load_allocations.some(a => a.load_id === r.id && a.reached_at)) throw ruleErr("Mark the sawmill the truck has reached first. Under loading starts only at the sawmill.");
+    if (moved && (r.truck_stage === "completed" || (old && old.truck_stage === "completed")) && !c.owner) throw ruleErr("Only the owner can mark a load Completed or reopen it.");
+    if (moved && r.truck_stage === "completed" && (!old || old.truck_stage !== "delivered")) throw ruleErr("Mark the load Delivered before Completed.");
+    if (moved && LOADED_PLUS.includes(r.truck_stage) && setting("driver_photo_required") === 1 && !hasPhoto(r.id)) throw ruleErr("Driver photo with truck is mandatory.");
     if (moved && LOADED_PLUS.includes(r.truck_stage)) {
       const ls = D.t.load_lines.filter(x => x.load_id === r.id);
       if (!ls.length) throw ruleErr("Add at least one sawmill item before marking the load as Loaded.");
@@ -236,6 +254,7 @@
     if (op === "update" && newR.load_id !== oldR.load_id) throw ruleErr("An allocation cannot move to another load.");
     if (op === "insert" && D.t.load_allocations.some(a => a.load_id === newR.load_id && a.sawmill_id === newR.sawmill_id)) throw new ApiErr(409, "23505", "duplicate key value violates unique constraint");
     if (op === "insert" && newR.owner_name == null) newR.owner_name = (D.t.sawmills.find(s => s.id === newR.sawmill_id) || {}).contact_name ?? null;
+    if (op === "insert" && st === "under_loading" && !newR.reached_at) newR.reached_at = nowIso();   // the truck is at the sawmill when it is added
   }
   function lineRules(op, oldR, newR) {
     if (newR && newR.allocation_id) {   // item takes its load and sawmill from the allocation
@@ -536,7 +555,7 @@
       const L = D.t.loads.find(l => l.id === Number(args.p_load)); if (!L) throw ruleErr("Load not found.");
       if (OWNER_STAGES.includes(L.truck_stage) && !c.has("plan")) throw ruleErr("not allowed");
       D.t.activity.push({id: ++D.seq.activity, load_id: L.id, entity: "note", entity_id: null, action: "note", changes: null, reason: msg.slice(0, 2000),
-        truck_stage: L.truck_stage, visibility: args.p_admin_only ? "finance" : "all", actor: c.uid, at: nowIso()});
+        truck_stage: L.truck_stage, visibility: args.p_admin_only ? "finance" : "all", actor: c.uid, at: nowIso(), major: true});
       touch(c, L.id); save(); return null;
     }
     throw new ApiErr(404, "42883", "function not found");
