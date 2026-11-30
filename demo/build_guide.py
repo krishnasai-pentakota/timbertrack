@@ -1,4 +1,4 @@
-"""Builds the stage-by-stage walkthrough page (out/guide.html) for app 3.10 from the demo screenshots.
+"""Builds the stage-by-stage walkthrough page (out/guide.html) for app 3.11 from the demo screenshots.
 Run test_demo.py first (it writes shots/*.png and shots/staff_loading_details.pdf)."""
 import html, os, subprocess
 from PIL import Image
@@ -34,7 +34,7 @@ SECTIONS = [
   [("10_list_truck_fixed", "Loads with a truck fixed"), ("11_load_truck_fixed", "Truck and driver details")]),
  ("3 · Under loading: add the truck", 11, "Staff (or owner)",
   ["Tap Add Truck. Enter the date, truck number, capacity (30 or 35 ton), driver name and phone. The truck starts at Under loading (there is no “Going to load” step).",
-   "Take the photo of the driver standing beside the truck. This is compulsory.",
+   "Photo of the driver standing beside the truck: tap Take photo to use the camera, or Upload to pick a photo already on the phone. This is compulsory.",
    "Driving licence and C-Book are optional. When missing they show “Not Provided” in grey and do not stop you.",
    "Then follow the one big orange button. It always says the next thing to do: Add sawmill → Add wood item → Loading done at the sawmill (with its weigh slip) → Truck Loaded.",
    "Add sawmill: type the name everyone uses for it (the party name) or pick a saved one, and the owner's name if you know it. A new name is saved for next time. The time the truck is at that sawmill is recorded.",
@@ -176,7 +176,7 @@ figcaption{{font-size:13.5px;color:#6b6058;margin-top:6px}}
 table{{border-collapse:collapse;width:100%;font-size:15px}}td,th{{border-bottom:1px solid #e6dfd5;padding:7px 6px;text-align:left;vertical-align:top}}
 footer{{text-align:center;color:#6b6058;font-size:13px;padding:16px}}
 </style></head><body>
-<header><h1>How each stage works</h1><p>Aditya Traders app 3.10 · sample data · who does what at every stage</p></header>
+<header><h1>How each stage works</h1><p>Aditya Traders app 3.11 · sample data · who does what at every stage</p></header>
 <main>
 <div class="try"><span style="flex:1;min-width:200px"><b>Try it yourself.</b> The demo has the same sample loads. Switch between Owner, Accountant and Staff at the top and watch each other's changes turn red.</span><a href="./">Open the demo</a></div>
 <section><h2>The people in the sample</h2><table>
@@ -186,6 +186,6 @@ footer{{text-align:center;color:#6b6058;font-size:13px;padding:16px}}
 <tr><td>Staff</td><td>Ravi, Suresh, Prasad, Naidu, Kiran, Srinu, Raju, Venkat, Murali, Gopi</td><td>Add trucks, sawmills, wood items, weigh slips, loading PDF, stage moves (following the big next-step button), short updates to the office. No piece tally, no history, and never Planning, Truck fixed, Completed or any money</td></tr>
 </table><p style="margin:8px 0 0;font-size:14px;color:#6b6058">All names, sawmills, buyers, rates and amounts are invented sample values. The sample was made by running every step as these people through the real database rules, 1 to 26 Nov 2026. Sample photos and weigh slips are placeholder pictures marked SAMPLE.</p></section>
 {''.join(parts)}
-</main><footer>Aditya Traders · app version 3.10 · sample walkthrough</footer></body></html>"""
+</main><footer>Aditya Traders · app version 3.11 · sample walkthrough</footer></body></html>"""
 open(os.path.join(HERE, "out", "guide.html"), "w", encoding="utf-8").write(page)
 print("guide built:", len(used), "pictures")

@@ -155,9 +155,12 @@ try:
     check("T1 photo section highlighted red; nothing saved", lambda: (truthy("req" in s.locator("#reg-driver").get_attribute("class")), truthy(db("select count(*) from public.loads where vehicle_no='AP39TB5678'")[0][0] == 0)))
     check("T2 licence and C-Book show 'Not Provided'", lambda: (expect(s.locator("#reg-licence-st")).to_have_text("Not Provided"), expect(s.locator("#reg-cbook-st")).to_have_text("Not Provided")))
     shot(s, "11_register_missing_photo")
-    s.set_input_files("#reg-driver-in", IMG); s.wait_for_timeout(200)
-    check("T1 after choosing the photo the warning goes", lambda: expect(s.locator("#regMust")).to_be_hidden())
+    check("3.11: the driver photo offers Take photo (camera) and Upload (from the phone)", lambda: (expect(s.locator("#reg-driver label.btn")).to_have_text(["Take photo", "Upload"]),
+        truthy(s.locator("#reg-driver-in").get_attribute("capture") == "environment" and s.locator("#reg-driver-up").get_attribute("capture") is None and s.locator("#reg-driver-up").get_attribute("accept") == "image/*")))
+    s.set_input_files("#reg-driver-up", IMG); s.wait_for_timeout(200)
+    check("T1 after choosing the photo (uploaded from the phone) the warning goes", lambda: (expect(s.locator("#regMust")).to_be_hidden(), expect(s.locator("#reg-driver-st")).to_have_text("Ready to upload")))
     s.click("#fSave"); wait_load_page(s)
+    check("3.11: on the truck's page the driver photo also has Retake photo and Upload", lambda: (expect(s.locator("#doc-driver label.btn")).to_have_text(["Retake photo", "Upload"]), truthy(s.locator("#doc-driver input[capture]").count() == 1 and s.locator("#doc-driver input:not([capture])").count() == 1)))
     L = db("select id, truck_stage from public.loads where vehicle_no='AP39TB5678'")[0]; LID = L[0]
     check("T2 staff proceeds without licence or C-Book; truck saved straight at Under loading (no Going to load)", lambda: truthy(L[1] == "under_loading", L))
     check("staff get one big next-step button: Add sawmill", lambda: (expect(s.locator("#nextStep")).to_have_text("Add sawmill"), expect(s.locator("#nextStage")).to_have_count(0)))
