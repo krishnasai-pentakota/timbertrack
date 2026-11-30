@@ -324,6 +324,15 @@ try:
     pg.goto(BASE + "#/updates"); pg.wait_for_selector(".tl")
     ok("owner's Updates shows Ravi's note and Lakshmi's bill", lambda: truthy("Tarpaulin tied" in pg.locator("main").inner_text() and "Lakshmi" in pg.locator("main").inner_text()))
     shot("41_owner_updates_after")
+    # 3.9: the update search on Home and in each load's history
+    pg.goto(BASE + "#/"); pg.wait_for_selector("#homeSearch")
+    pg.goto(BASE + "#/loads"); pg.wait_for_selector(".loadc"); pg.locator(".loadc", has_text="AP39TB5678").first.click(); wait_load()
+    ok("3.9: a load's Updates and history has the search box", lambda: expect(pg.locator("#histCard #loadSearch input")).to_be_visible())
+    shot("41b_history_search", "#histCard")
+    pg.fill("#loadSearch input", "durga"); pg.click("#loadSearch button"); pg.wait_for_url("**#/updates", timeout=8000)
+    pg.wait_for_function("document.querySelector('#upInfo') && document.querySelector('#upInfo').textContent.includes('durga')", timeout=8000)
+    ok("3.9: ...it opens Updates with the mill's results", lambda: expect(pg.locator("#upList .tl", has_text="Durga Saw Mill").first).to_be_visible())
+    pg.fill("#upSearch", ""); pg.wait_for_timeout(400)
 
     # ================================================= OWNER completes Ravi's truck with one note
     pg.goto(BASE + "#/loads"); pg.wait_for_selector(".loadc")
