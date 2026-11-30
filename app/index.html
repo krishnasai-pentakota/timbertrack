@@ -257,7 +257,7 @@ footer{text-align:center;color:var(--mut);font-size:12.5px;margin-top:18px}
 const CFG = window.ADITYA_CONFIG || {};
 const SUPABASE_URL = CFG.url || "https://yqcsmuycditxkhvdfwyz.supabase.co";
 const SUPABASE_KEY = CFG.key || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlxY3NtdXljZGl0eGtodmRmd3l6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzI3MzcsImV4cCI6MjExMTEwODczN30.qNVM2PJWVsK35nxS8da07YMh4xxrHpu4r2YNFpxSOJU";
-const APP_VERSION = "3.5 (30 Nov 2026)";
+const APP_VERSION = "3.6 (30 Nov 2026)";
 const JSPDF_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
 const AUTOTABLE_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js";
 const XLSX_URL = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
@@ -387,6 +387,10 @@ function sheet({title, intro = "", fields = [], ok = "Save", danger = null}){
       <form id="sheetForm" novalidate>${fields.map(field).join("")}<p class="small" id="sheetErr" style="color:var(--red);min-height:1em;margin:0 0 8px"></p>
       <div class="row"><button type="button" class="btn" id="sheetCancel">Cancel</button>${danger ? `<button type="button" class="btn red" id="sheetDanger">${esc(danger)}</button>` : ""}<button class="btn pri grow" id="sheetOk">${esc(ok)}</button></div></form></div>`;
     document.body.appendChild(bg);
+    const shown = f => !f.showIf || $("sf_" + f.showIf[0]).value === f.showIf[1];
+    const showHide = () => fields.filter(f => f.showIf).forEach(f => $("sf_" + f.id).closest("label").classList.toggle("hidden", !shown(f)));
+    fields.filter(f => f.showIf).forEach(f => $("sf_" + f.showIf[0]).addEventListener("change", () => { showHide(); if (shown(f)) $("sf_" + f.id).focus(); }));
+    showHide();
     const close = v => { bg.remove(); resolve(v); };
     const first = bg.querySelector("input,select,textarea"); if (first) first.focus({preventScroll:true});   // immediately: a delayed focus could steal typing from another box
     bg.addEventListener("click", e => { if (e.target === bg) close(null); });
@@ -397,6 +401,7 @@ function sheet({title, intro = "", fields = [], ok = "Save", danger = null}){
       const out = {};
       for (const f of fields) {
         const el = $("sf_" + f.id);
+        if (!shown(f)) { out[f.id] = ""; continue; }
         out[f.id] = f.type === "check" ? el.checked : f.type === "file" ? (el.files[0] || null) : el.value.trim();
         if (f.required && !out[f.id]) { $("sheetErr").textContent = (f.type === "file" ? "Add: " : "Fill in: ") + f.label; el.focus(); return; }
         if (f.type === "number" && out[f.id] !== "" && (isNaN(Number(out[f.id])) || (f.min !== undefined && Number(out[f.id]) < f.min))) { $("sheetErr").textContent = "Check the number in: " + f.label; el.focus(); return; }
@@ -821,10 +826,10 @@ async function renderLoad(id){
     <input type="file" id="fPick" accept="image/*,application/pdf" hidden></div>`;
 
   // ---- updates and history: owner and accountant only, major changes only (owner, 30 Nov 2026). Staff can still send a short update.
-  if (seesHistory()) h += `<div class="card"><div class="sect"><h3>Updates and history</h3><span class="small mut">major changes</span></div>
+  if (seesHistory()) h += `<div class="card"><div class="sect"><h3>Updates and history</h3></div><p class="small mut" style="margin:-4px 0 10px">Only rates, freight and charges, bills, payments and updates.</p>
     <form id="noteForm" class="row" style="margin-bottom:14px;align-items:flex-start"><textarea class="in grow" id="noteText" placeholder="Post an update" style="min-height:50px"></textarea>
     <div style="display:grid;gap:6px"><button class="btn pri">Post</button>${can("finance") ? `<label class="tiny row" style="gap:4px"><input type="checkbox" id="noteAdmin"> Money only</label>` : ""}</div></form>
-    ${acts.length ? acts.map(a => tlItem(a, since, lines, allocs)).join("") : `<p class="mut small">No major changes yet.</p>`}</div>`;
+    ${acts.length ? acts.map(a => tlItem(a, since, lines, allocs)).join("") : `<p class="mut small">No rates, freight, bills, payments or updates yet.</p>`}</div>`;
   else h += `<div class="card"><div class="sect"><h3>Send an update to the office</h3></div>
     <form id="noteForm" class="row" style="align-items:flex-start"><textarea class="in grow" id="noteText" placeholder="e.g. Crossed Nagpur" style="min-height:50px"></textarea><button class="btn pri">Send</button></form>
     <p class="small mut" style="margin-bottom:0">The owner and accountant see it.</p></div>`;
@@ -1013,10 +1018,11 @@ async function allocForm(L, a, done){
 async function itemForm(a, ln, done){
   /* Owner, 30 Nov 2026: wood type, size with a free note (e.g. firewood: round or split), quantity and unit. Pieces are a unit. */
   const units = UNITS.includes(ln?.unit) || !ln ? UNITS : [...UNITS, ln.unit];
+  const other = !!ln && !ln.size_grade && !!ln.dimensions;   // saved earlier with "Other"
   const v = await sheet({title: (ln ? "Edit wood item · " : "Add wood item · ") + a.sawmill_name, fields: [
     {id:"wood_type", label:"Wood type", type:"text", list:S.woods, value:ln?.wood_type ?? "", required:true, placeholder:"Search: Country Wood, Acacia, Teak…", hint: can("plan") ? "A new name is added to the list for everyone." : "Pick from the list. The owner can add new wood types."},
-    {id:"size_grade", label:"Size", type:"select", options:[["", "— choose —"], ...Object.entries(GRADES)], value:ln?.size_grade ?? ""},
-    {id:"dimensions", label:"Other size or shape (optional)", type:"text", value:ln?.dimensions ?? "", placeholder:"e.g. Firewood: round pieces"},
+    {id:"size_grade", label:"Size", type:"select", options:[["", "— choose —"], ...Object.entries(GRADES), ["other", "Other (write the size or shape)"]], value: other ? "other" : (ln?.size_grade ?? ""), required:true},
+    {id:"dimensions", label:"Other size or shape", type:"text", value: other ? ln.dimensions : "", placeholder:"e.g. Firewood: round pieces", required:true, showIf:["size_grade", "other"]},
     {id:"quantity", label:"Quantity", type:"number", value:ln?.quantity ?? "", min:0, required:true},
     {id:"unit", label:"Unit", type:"select", options:units.map(u => [u, u]), value:ln?.unit ?? "CFT"}
   ], ok: ln ? "Save" : "Add item", danger: ln ? "Remove item" : null});
@@ -1028,8 +1034,9 @@ async function itemForm(a, ln, done){
       if (!can("plan")) return toast("Choose a wood type from the list. The owner can add new ones.", true);
       await q(sb.from("wood_types").insert({name: wood})); S.woods.push(wood);
     }
-    if (!v.size_grade && !v.dimensions.trim()) return toast("Choose the size (Small, Medium or Large), or describe it in Other size or shape.", true);
-    const rec = {wood_type: known || wood, size_grade: v.size_grade || null, dimensions: v.dimensions.trim() || null, quantity: num(v.quantity), unit: v.unit, change_reason: null};
+    const rec = {wood_type: known || wood, size_grade: v.size_grade === "other" ? null : v.size_grade, quantity: num(v.quantity), unit: v.unit, change_reason: null};
+    if (v.size_grade === "other") rec.dimensions = v.dimensions.trim();
+    else if (!ln || other) rec.dimensions = null;   // an older note on a Small/Medium/Large item is kept
     if (ln) await q(sb.from("load_lines").update(rec).eq("id", ln.id));
     else {
       const st = (S.loads.find(l => l.id === a.load_id) || {}).truck_stage;
@@ -1548,7 +1555,7 @@ async function renderUpdates(){
   try {
     const acts = await q(sb.from("activity").select("*").eq("major", true).order("at", {ascending:false}).order("id", {ascending:false}).limit(150));
     if (here() !== "#/updates") return;
-    $("app").innerHTML = `<p class="small mut" style="margin-top:0">Major changes across all loads: trucks, sawmills, quantities, Loaded, Delivered, rates, freight, bills and payments, and staff updates. Everything else is still recorded and comes out in the Excel export.</p><div class="card">${acts.length ? acts.map(a => feedItem(a)).join("") : `<p class="mut">No updates yet.</p>`}</div>`;
+    $("app").innerHTML = `<p class="small mut" style="margin-top:0">Major changes across all loads: rates (sawmill rates by size and the rate on each wood item), freight and charges, bills and payments, staff updates and the owner's Completed note. Everything else is still recorded and comes out in the Excel export.</p><div class="card">${acts.length ? acts.map(a => feedItem(a)).join("") : `<p class="mut">No updates yet.</p>`}</div>`;
   } catch(e) { $("app").innerHTML = `<div class="empty">${esc(errText(e))}</div>`; }
 }
 

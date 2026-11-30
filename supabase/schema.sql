@@ -200,21 +200,14 @@ $$;
 -- Name: v2_is_major(text, text, jsonb); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.v2_is_major(p_entity text, p_action text, p_changes jsonb) returns boolean
-    language sql immutable
-    set search_path to ''
-    as $$
+CREATE FUNCTION public.v2_is_major(p_entity text, p_action text, p_changes jsonb) RETURNS boolean
+    LANGUAGE sql IMMUTABLE
+    SET search_path TO ''
+    AS $$
   select coalesce(case
     when p_action = 'note' then true
-    when p_entity in ('load_costs','line_prices','sawmill_rates','load_billing','payments','load_tallies') then true
-    when p_entity = 'loads' then p_action in ('insert','delete')
-      or (p_action = 'stage' and (p_changes->'truck_stage'->>1) in ('loaded','delivered','completed','cancelled'))
-      or p_changes ?| array['vehicle_no','driver_name','net_weight_t']
-    when p_entity = 'load_allocations' then p_action in ('insert','delete')
-      or p_changes ?| array['sawmill_id','reached_at','loading_done_at']
-    when p_entity = 'load_lines' then p_action in ('insert','delete')
-      or p_changes ?| array['quantity','unit','size_grade','wood_type']
-    when p_entity = 'load_files' then (p_changes->>'kind') = 'Weigh slip'
+    when p_entity in ('load_costs','line_prices','sawmill_rates','load_billing','payments') then true
+    when p_entity = 'loads' then p_action = 'stage' and (p_changes->'truck_stage'->>1) = 'completed'
     else false end, false);
 $$;
 

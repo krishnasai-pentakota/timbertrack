@@ -1,4 +1,4 @@
-/* Aditya Traders: DEMO backend (app 3.5).
+/* Aditya Traders: DEMO backend (app 3.6).
    Runs inside the browser and answers the same requests the real app sends to
    Supabase, so the demo page is the real app page with sample data.
 
@@ -10,8 +10,9 @@
      * no "Going to load": a truck is added at Under loading, and adding a sawmill records the arrival;
        driver photo and weigh-slip rules from the owner's settings; Loaded needs every item done;
        Completed (after Delivered) is the owner's last step
-     * every change logged (who, exact time, what, stage) and marked major or not; only the owner and
-       money logins read the history; red flags count major changes only
+     * every change logged (who, exact time, what, stage); only rates, freight and charges, bills,
+       payments, notes and the owner's Completed step are "major"; only the owner and money logins
+       read the history; red flags count major changes only
      * rate cards are insert-only (history kept)
      * piece tally: CFT = thickness x width x length x pieces / 144 (the owner's workbook);
        Small / Medium / Large items made from it and changed only through it
@@ -20,24 +21,20 @@
 (function () {
   "use strict";
   const BASE = "https://demo.adityatraders.local";
-  const KEY = "at3_demo_db_v35";   // new key: demo data saved by an older version is not reused
+  const KEY = "at3_demo_db_v36";   // new key: demo data saved by an older version is not reused
   const PASSWORD = "demo1234";               // every demo login uses this (sample data only)
   const SKIP = ["id", "created_at", "created_by", "updated_at", "updated_by", "change_reason"];
   const OWNER_STAGES = ["planning", "truck_fixed"];
   const AFTER_PLAN = ["truck_fixed", "under_loading", "loaded", "in_transit", "delivered", "completed"];
   const LOADED_PLUS = ["loaded", "in_transit", "delivered", "completed"];
   /* Same as public.v2_is_major: what the owner and accountant see as updates. */
-  const has = (o, ks) => !!o && ks.some(k => Object.prototype.hasOwnProperty.call(o, k));
-  function isMajor(a) {
-    const ch = a.changes || null, e = a.entity, act = a.action;
-    if (act === "note") return true;
-    if (["load_costs", "line_prices", "sawmill_rates", "load_billing", "payments", "load_tallies"].includes(e)) return true;
-    if (e === "loads") return ["insert", "delete"].includes(act) || (act === "stage" && ["loaded", "delivered", "completed", "cancelled"].includes(ch && ch.truck_stage && ch.truck_stage[1])) || has(ch, ["vehicle_no", "driver_name", "net_weight_t"]);
-    if (e === "load_allocations") return ["insert", "delete"].includes(act) || has(ch, ["sawmill_id", "reached_at", "loading_done_at"]);
-    if (e === "load_lines") return ["insert", "delete"].includes(act) || has(ch, ["quantity", "unit", "size_grade", "wood_type"]);
-    if (e === "load_files") return !!ch && ch.kind === "Weigh slip";
-    return false;
+  function isMajor(a) {   // money entries and messages only (app 3.6)
+    const ch = a.changes || null;
+    if (a.action === "note") return true;
+    if (["load_costs", "line_prices", "sawmill_rates", "load_billing", "payments"].includes(a.entity)) return true;
+    return a.entity === "loads" && a.action === "stage" && !!ch && !!ch.truck_stage && ch.truck_stage[1] === "completed";
   }
+
   const UNITS = ["CFT", "CBM", "RFT", "SFT", "Tons", "Pieces", "Quintal", "Kg"];
   const PK = {line_prices: "line_id", load_billing: "load_id", app_settings: "key", wood_types: "name", expense_categories: "name"};
   const LOG_VIS = {load_tallies: "all", loads: "all", load_allocations: "all", load_lines: "all", load_files: "all", load_costs: "expenses", line_prices: "finance", load_billing: "finance", payments: "finance", sawmill_rates: "finance"};

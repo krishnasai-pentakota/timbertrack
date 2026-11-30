@@ -162,8 +162,7 @@ try:
     check("1\" + 2\" sheets: 335.05 CFT (36.91 + 298.14), 2,190 pieces", lambda: (expect(s.locator("#tTotal")).to_have_text("335.05"), expect(s.locator(".tsum tr").last).to_contain_text("2,190")))
     check("no reason box on the tally screen", lambda: expect(s.locator("#tReason")).to_have_count(0))
     s.click("#tSave"); s.wait_for_selector("#pdfBtn", timeout=10000); s.wait_for_timeout(300)
-    check("history: 'Piece tally changed: 36.91 CFT · 477 pcs → 335.05 CFT · 2,190 pcs' with the reason", lambda: expect(s.locator(".tl", has_text="Piece tally changed").first).to_contain_text("36.91 CFT · 477 pcs → 335.05 CFT · 2,190 pcs"))
-    check("history says who changed the tally", lambda: expect(s.locator(".tl", has_text="Piece tally changed").first).to_contain_text("Lakshmi"))
+    check("3.6: piece tally changes are recorded but not listed as updates", lambda: truthy(s.locator(".tl", has_text="Piece tally").count() == 0 and db("select count(*) from public.activity where entity='load_tallies' and action='update' and not major")[0][0] == 1))
     check("3.5: no item status or 'Mark done' on wood items (loading done is per sawmill)", lambda: (expect(s.locator("[data-done]")).to_have_count(0), expect(s.locator(".item .pill")).to_have_count(0)))
     st.goto(BASE + f"#/load/{LID}"); st.wait_for_selector("#pdfBtn"); st.wait_for_timeout(300)
     body = st.locator("main").inner_text()
@@ -208,7 +207,7 @@ try:
     o.goto(BASE + f"#/load/{LID}"); o.wait_for_selector("#pdfBtn")
     o.locator(f'.alloc:has-text("Durga Saw Mill") .item:has-text("Large") [data-rate]').click(); sheet(o, {"rate": "400"}); o.wait_for_timeout(500)
     check("owner sets a rate on a tally item: 82.29 CFT × ₹400 = ₹32,916", lambda: expect(o.locator('.alloc:has-text("Durga Saw Mill") .item:has-text("Large") .price')).to_contain_text("₹32,916"))
-    check("owner sees the tally and its history (Lakshmi)", lambda: (expect(o.locator(".tally")).to_have_count(2), expect(o.locator(".tl", has_text="Piece tally changed").first).to_contain_text("Lakshmi")))
+    check("owner sees both tallies; the history shows his rate, not the tally edits", lambda: (expect(o.locator(".tally")).to_have_count(2), expect(o.locator(".tl", has_text="purchase rate").first).to_be_visible(), expect(o.locator(".tl", has_text="Piece tally")).to_have_count(0)))
 
     # ---- locked after Loaded
     db("update public.app_settings set value=0 where key='weigh_slip_required'")
