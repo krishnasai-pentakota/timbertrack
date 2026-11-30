@@ -4,7 +4,7 @@
 
 Personal project, designed and built end to end by Krishna Sai Pentakota for **Aditya Traders**, a timber trader that trucks wood from sawmills in Andhra Pradesh to buyers in Rajasthan. Live since 27 Nov 2026.
 
-![Four phone screens: the owner's home screen, truck registration with the red "driver photo is mandatory" warning, the piece-tally grid, and the weigh-slip section with one slip per sawmill](docs/screenshots/hero.png)
+![Four phone screens: the owner's home screen, Add Truck with the red "driver photo is mandatory" warning, the piece-tally grid, and the weigh-slip section with one slip per sawmill](docs/screenshots/hero.png)
 
 ## Links
 
@@ -24,10 +24,10 @@ Personal project, designed and built end to end by Krishna Sai Pentakota for **A
 ## What it does
 
 - **Loads and stages:** Planning → Truck fixed → Going to load → Under loading → Loaded → In transit → Delivered, then the bill moves through Ready to bill → Billed → Payment pending → Paid.
-- **Register a truck:** truck number, capacity (tons and CFT) and driver. A **photo of the driver beside the truck is compulsory**: without it a red warning shows and nothing is saved. The driving licence and C-Book are optional and show "Not Provided" when missing.
-- **Sawmills and wood items:** add any number of sawmills to one truck, and any number of wood items to each sawmill (wood type, Small / Medium / Large, quantity, unit). Units are never mixed (CFT, CBM, RFT, SFT, Tons, Pieces).
+- **Add a truck:** truck number, capacity (30 or 35 ton) and driver. A **photo of the driver beside the truck is compulsory**: without it a red warning shows and nothing is saved. The driving licence and C-Book are optional and show "Not Provided" when missing.
+- **Sawmills and wood items:** add any number of sawmills to one truck, each by the name everyone calls it (pick a saved one or type a new one) and its owner's name, and any number of wood items to each sawmill (wood type, Small / Medium / Large, quantity, unit). Units are never mixed (CFT, CBM, RFT, SFT, Tons, Pieces).
 - **Arrival and loading:** Under loading starts only when the truck reaches a sawmill. "Loading done here" takes that sawmill's weigh slip, and the truck can't be marked Loaded until every sawmill has one.
-- **Piece tally:** a phone version of the paper grid. The database works out CFT exactly as the owner's Excel workbook does, and splits it into Small, Medium and Large (details below).
+- **Piece tally (office only):** a phone version of the paper grid, entered by the owner or accountant from the paper sheet. Pick Small, Medium or Large to see only that size's lengths. The database works out CFT exactly as the owner's Excel workbook does, and splits it into Small, Medium and Large (details below).
 - **Loading PDF for staff:** *TRUCK LOADING / DISPATCH DETAILS*, with the columns Sl. No. · Saw Mill Name · Name of Product · Size · Quantity · Unit. It contains no rates, amounts, GST, freight or bank details.
 - **Owner's money:**
   - Sawmill rate cards (Small / Medium / Large per unit, from a date) keep their full history. A new rate never changes past loads.
@@ -35,7 +35,7 @@ Personal project, designed and built end to end by Krishna Sai Pentakota for **A
   - Freight and charges by category (Truck Freight, Fuel, Toll, Hamali / Loading, Unloading, Weighbridge Charges, Other), with receipt photos.
 - **Accountant:** creates bills (invoice, GST amount, credit days), records payments from buyers and to sawmills and transporters, and sees balances.
 - **Who changed what:**
-  - Every change keeps the person, the exact time, the reason, and the stage at that moment.
+  - Every change keeps the person, the exact time, what changed and the stage at that moment. There are no "reason" boxes: the only note is at the end, when the load is completed, and the app shows who completed it and when.
   - Each person has their own "checked" mark, so anything changed since they last looked shows in red.
   - Nobody can edit or delete the history.
 - **Also:** an "Ask location" WhatsApp message to the driver, an Excel export (one sheet per kind of record, money sheets only for money users), and the team, permissions and settings screens.
@@ -47,7 +47,9 @@ Aditya and Bharat share **one owner login**. The rules are enforced **inside the
 | | Owner | Accountant | Staff |
 |---|:---:|:---:|:---:|
 | Planning and Truck fixed | ✓ | | never |
-| Register trucks, sawmills, wood items, tallies, weigh slips, loading PDF | ✓ | ✓ | ✓ |
+| Add trucks, sawmills, wood items, weigh slips, loading PDF | ✓ | ✓ | ✓ |
+| Piece tally | ✓ | ✓ | |
+| Transporter on a truck | ✓ | | |
 | Enter sawmill rates and item rates | ✓ | view only | never |
 | Enter freight and other charges, receipts | ✓ | view only | never |
 | Bills, payments, balances | ✓ | ✓ | never |
@@ -60,7 +62,7 @@ The formula comes straight from the owner's Excel workbook:
 
 > **CFT = thickness (in) × width (in) × length (ft) × pieces ÷ 144**  ·  CBM = CFT ÷ 35.3147
 
-- **Grid:** thickness 1", 1.5" or 2". Lengths run 1'6" to 8'6" in 3-inch steps, written the paper way (so "2.3" means 2 ft 3 in). Widths run 4" to 11". The grid size can be changed in Settings.
+- **Grid:** size Small, Medium, Large or all, and thickness 1", 1.5" or 2". Lengths run 1'6" to 8'6" in 3-inch steps, written the paper way (so "2.3" means 2 ft 3 in). Widths run 4" to 11". The grid size can be changed in Settings.
 - **Sizes for every wood:** Small 1'6"–2'9", Medium 3'0"–4'9", Large 5'0" and up.
 - **Rounding:** none inside the calculation. Totals are shown to 2 decimals.
 - **Checked against the workbook:** typing the workbook's counts into the app gives the same figures to the cent. One sheet comes to 36.91 CFT and 477 pieces. The whole truck comes to **1,350.00 CFT (38.23 CBM) and 8,245 pieces**: Small 621.46, Medium 646.25 and Large 82.29 CFT.
@@ -78,15 +80,17 @@ All screenshots use the demo's sample data.
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/owner-dashboard.jpg" width="250" alt="Owner dashboard with loads by stage, freight this month, money to collect and pay"> | <img src="docs/screenshots/owner-freight.jpg" width="250" alt="Freight and hamali entered on a truck by the owner"> | <img src="docs/screenshots/owner-rate-cards.jpg" width="250" alt="A sawmill's rate card with Small, Medium and Large rates"> |
 | Dashboard: stages, freight, money to collect and pay | Freight and charges on a truck | Sawmill rate cards |
-| <img src="docs/screenshots/owner-rate.jpg" width="250" alt="Purchase rate set on a wood item: 700 CFT at 350 rupees"> | <img src="docs/screenshots/owner-expenses.jpg" width="250" alt="Expenses for the month by category"> | <img src="docs/screenshots/owner-rate-history.jpg" width="250" alt="Rate history with who changed it and why"> |
+| <img src="docs/screenshots/owner-rate.jpg" width="250" alt="Purchase rate set on a wood item: 700 CFT at 350 rupees"> | <img src="docs/screenshots/owner-expenses.jpg" width="250" alt="Expenses for the month by category"> | <img src="docs/screenshots/owner-rate-history.jpg" width="250" alt="Rate history with who changed it and when"> |
 | Rate on each wood item | Expenses for the month | Rate history: old rates are kept |
 
 **Staff**
 
 | | | |
 |:---:|:---:|:---:|
-| <img src="docs/screenshots/staff-home.jpg" width="250" alt="Staff home screen without Planning, Truck fixed or any money"> | <img src="docs/screenshots/staff-register-photo.jpg" width="250" alt="Register truck: red warning that the driver photo with truck is mandatory; licence and C-Book Not Provided"> | <img src="docs/screenshots/staff-sawmills.jpg" width="250" alt="One truck with two sawmills and three wood items"> |
-| Home: no Planning, no money | Driver photo is compulsory | Two sawmills, three wood items |
+| <img src="docs/screenshots/staff-home.jpg" width="250" alt="Staff home screen: a big Add Truck button, no Planning, no money"> | <img src="docs/screenshots/staff-register-photo.jpg" width="250" alt="Add Truck: red warning that the driver photo with truck is mandatory; licence and C-Book Not Provided"> | <img src="docs/screenshots/add-sawmill.jpg" width="250" alt="Add sawmill: only the party name and the owner's name"> |
+| Home: Add Truck, no Planning, no money | Driver photo is compulsory | Add sawmill: two fields |
+| <img src="docs/screenshots/staff-sawmills.jpg" width="250" alt="One truck with two sawmills and three wood items"> | <img src="docs/screenshots/completed-note.jpg" width="250" alt="A delivered load showing who completed it, when, and the note"> | |
+| Two sawmills, three wood items | Completed: who, when and the note | |
 | <img src="docs/screenshots/staff-weigh-slips.jpg" width="250" alt="Weigh slips: one section per sawmill"> | <img src="docs/screenshots/staff-pdf-button.jpg" width="250" alt="Export Staff PDF button on the load page"> | <img src="docs/screenshots/staff-history.jpg" width="250" alt="History seen by staff, without money entries"> |
 | A weigh slip per sawmill | Loading PDF | History without money |
 
@@ -94,10 +98,12 @@ All screenshots use the demo's sample data.
 
 | | | |
 |:---:|:---:|:---:|
-| <img src="docs/screenshots/tally-grid.jpg" width="250" alt="Piece tally grid: lengths down, widths across, with +1 +5 +10 buttons"> | <img src="docs/screenshots/tally-summary.jpg" width="250" alt="Tally totals: pieces and CFT by size and thickness, CBM"> | <img src="docs/screenshots/load-with-tally.jpg" width="250" alt="Small, Medium and Large items made from a tally on the load page"> |
-| Tally grid, as on paper | Totals by size and thickness | Small / Medium / Large items from the tally |
-| <img src="docs/screenshots/accountant-red-flags.jpg" width="250" alt="Accountant sees a load in red: changed since she last checked"> | <img src="docs/screenshots/accountant-history.jpg" width="250" alt="Red history entries with who, when, what and why"> | <img src="docs/screenshots/accountant-billing.jpg" width="250" alt="Accountant creates a bill and records a part payment"> |
-| Changes since she last looked | Who, when, what, why | Bill and part payment |
+| <img src="docs/screenshots/tally-size.jpg" width="250" alt="Piece tally with Small chosen: only the Small lengths 1'6 to 2'9 are shown"> | <img src="docs/screenshots/tally-grid.jpg" width="250" alt="Piece tally grid: lengths down, widths across, with +1 +5 +10 buttons"> | <img src="docs/screenshots/tally-summary.jpg" width="250" alt="Tally totals: pieces and CFT by size and thickness, CBM"> |
+| Pick a size: only its lengths | Tally grid, as on paper | Totals by size and thickness |
+| <img src="docs/screenshots/load-with-tally.jpg" width="250" alt="Small, Medium and Large items made from a tally on the load page"> | | |
+| Small / Medium / Large items from the tally | | |
+| <img src="docs/screenshots/accountant-red-flags.jpg" width="250" alt="Accountant sees a load in red: changed since she last checked"> | <img src="docs/screenshots/accountant-history.jpg" width="250" alt="Red history entries with who, when and what"> | <img src="docs/screenshots/accountant-billing.jpg" width="250" alt="Accountant creates a bill and records a part payment"> |
+| Changes since she last looked | Who, when, what | Bill and part payment |
 
 **Loading PDF (no money in it)**
 
@@ -119,9 +125,9 @@ All screenshots use the demo's sample data.
 |---|---:|---|
 | [tests/db/test_db_v3.py](tests/db/test_db_v3.py) | 130 | Each person's rights, run as that person (staff get no money, Planning or receipts), stage rules, driver photo, weigh slips, rate history, history and red flags |
 | [tests/db/test_db_tally.py](tests/db/test_db_tally.py) | 51 | Piece tally against the owner's workbook counts (1,350.00 CFT), size bands, locks after Loaded, who can see tallies |
-| [tests/e2e/test_app_v3.py](tests/e2e/test_app_v3.py) | 59 | The real page in Chrome at phone size: the 10 acceptance tests of the requirements, PDF text, an API leak probe as staff, two devices |
-| [tests/e2e/test_app_tally.py](tests/e2e/test_app_tally.py) | 33 | Tally screen, totals, PDF and Excel output, history wording |
-| [demo/test_demo.py](demo/test_demo.py) | 48 | The demo page, the screenshots above and the walkthrough |
+| [tests/e2e/test_app_v3.py](tests/e2e/test_app_v3.py) | 68 | The real page in Chrome at phone size: the 10 acceptance tests of the requirements, the owner's 30 Nov changes, PDF text, an API leak probe as staff, two devices |
+| [tests/e2e/test_app_tally.py](tests/e2e/test_app_tally.py) | 40 | Tally screen (office only), size picker, totals, PDF and Excel output, history wording |
+| [demo/test_demo.py](demo/test_demo.py) | 53 | The demo page, the screenshots above and the walkthrough |
 
 **Running the tests.** You need PostgreSQL 16, Python 3.11+, Google Chrome and Node (npm):
 
@@ -153,6 +159,7 @@ Each suite rebuilds a local database from `supabase/schema.sql`, using a small s
 | 26 Nov | 3.0–3.2 | Full requirements: permissions enforced in the database, one owner login, sawmills with several wood items, compulsory driver photo, Under loading on arrival, a weigh slip per sawmill, the staff PDF, rate cards with history, freight and expenses. |
 | 26 Nov | 3.3 | Piece tally from the owner's Excel workbook, with sizes for every wood. |
 | 27 Nov | Live | Database update and login service deployed, checked on the live database, trial logins for the owner, accountant and staff. |
+| 30 Nov | 3.4 | Simpler after the owner's review: Add Truck, nothing at the top right, no reason boxes (one completion note at the end), no CFT capacity, transporter on the owner login only, Add sawmill with just the party name and owner name, piece tally in the office with a size picker. |
 
 Design notes: [docs/DESIGN.md](docs/DESIGN.md).
 
@@ -170,9 +177,9 @@ Design notes: [docs/DESIGN.md](docs/DESIGN.md).
 
 ```
 app/index.html                   the app (same file as the live site)
-supabase/schema.sql              the whole database, version 3.3
+supabase/schema.sql              the whole database (version 3.3; app 3.4 needed no database change)
 supabase/functions/team-admin/   login service (Edge Function)
-demo/                            in-browser demo backend, sample-data maker, demo and walkthrough builders
+demo/                            in-browser demo backend, sample-data maker, demo, walkthrough and README picture builders
 tests/                           database and browser tests, shared settings, Supabase stand-in
 docs/                            design notes, CFT tally notes, screenshots
 ```

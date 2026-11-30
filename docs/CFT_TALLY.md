@@ -33,9 +33,11 @@ These apply to every wood. They come from the workbook's summary sheet, and the 
 1. **Checks every box:** a known thickness, a 3-inch length step, a whole-inch width and whole-number counts.
 2. **Works out** the CFT and pieces by size.
 3. **Creates one wood item per size** that has pieces (for example "Mango · Small · 621.46 CFT · 5,034 pcs"). Rates and amounts then work on these items like on any other.
-4. **Logs the change:** history records the reason and the before and after, for example "36.91 CFT · 477 pcs → 335.05 CFT · 2,190 pcs".
+4. **Logs the change:** history records who changed it, when, and the before and after, for example "36.91 CFT · 477 pcs → 335.05 CFT · 2,190 pcs".
 
 Items made by a tally can only be changed through the tally. After the truck is Loaded, the tally is locked.
+
+**Who enters it (app 3.4):** the office, on the owner or accountant login, from the paper tally sheet. Staff do not see the tally screen. Size buttons above the grid show only the lengths of the chosen size (Small 1'6"–2'9", Medium 3'0"–4'9", Large 5'0"+), or all of them.
 
 ## Checked against the workbook
 
