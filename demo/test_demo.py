@@ -1,4 +1,4 @@
-"""Browser test of the DEMO page (app 3.12) + screenshots for the walkthrough guide.
+"""Browser test of the DEMO page (app 3.13) + screenshots for the walkthrough guide.
 Serves demo2/out on localhost; supabase-js, SheetJS and jsPDF are served from local copies.
 Phone-sized screens (390 x 844)."""
 import json, os, re, subprocess, sys, time
@@ -91,6 +91,7 @@ def sheet(values, ok_btn=True):
         if t.startswith("SELECT"):
             el.select_option(value=str(v)[1:]) if str(v).startswith("=") else el.select_option(label=v)
         elif t.endswith("checkbox"): el.set_checked(bool(v))
+        elif t.endswith("hidden"): pg.click(f".sheet [data-seg='{k}'][data-v='{v}']")   # Rajasthan / Others buttons
         elif t.endswith("file"): el.set_input_files(v)
         else: el.fill(str(v))
     if ok_btn:
@@ -210,23 +211,24 @@ try:
         pg.locator(f".alloc:has-text('{mill}') [data-additem]").click(); sheet(vals); pg.wait_for_timeout(400); wait_load()
     add_alloc("Durga Saw Mill", "Durga"); add_alloc("Sai Ram Saw Mill")
     ok("3.12: saved party names reused; staff do not get the saved owner name", lambda: (expect(pg.locator(".alloc:has-text('Durga Saw Mill') .sub")).to_have_text("Owner: —"), expect(pg.locator(".alloc:has-text('Sai Ram Saw Mill') .sub")).to_have_text("Owner: —"), expect(pg.locator("main")).not_to_contain_text("Chinna Rao")))
-    add_item("Durga Saw Mill", {"wood_type": "Country Wood", "size_grade": "Large", "quantity": "700", "unit": "CFT"})
-    add_item("Durga Saw Mill", {"wood_type": "Acacia", "size_grade": "Medium", "quantity": "200", "unit": "CFT"})
+    add_item("Durga Saw Mill", {"wood_type": "Country Wood", "market": "rajasthan", "sizes_large": "700", "unit": "CFT"})
+    add_item("Durga Saw Mill", {"wood_type": "Acacia", "market": "rajasthan", "sizes_medium": "200", "unit": "CFT"})
     pg.locator(".alloc:has-text('Sai Ram Saw Mill') [data-additem]").click(); pg.wait_for_selector("#sf_wood_type")
     vis = lambda: [t for t in pg.locator(".sheet .f:visible > span").all_inner_texts()]
-    ok("3.7: Add wood item: wood type, size, item description, quantity, unit", lambda: truthy(vis() == ["Wood type", "Size", "Item description", "Quantity", "Unit"], vis()))
-    ok("Size list: Small, Medium, Large and Other", lambda: truthy(pg.locator("#sf_size_grade option").all_inner_texts()[1:] == ["Small", "Medium", "Large", "Other (write the size or shape)"], pg.locator("#sf_size_grade option").all_inner_texts()))
-    pg.select_option("#sf_size_grade", value="other"); pg.wait_for_timeout(150)
-    ok("3.7: choosing Other moves the cursor to Item description", lambda: truthy(pg.evaluate("document.activeElement.id") == "sf_details", pg.evaluate("document.activeElement.id")))
-    shot("22b_size_other")
+    ok("3.13: Add wood item: wood type, item description, then Load for: Rajasthan or Others", lambda: (truthy(vis() == ["Wood type", "Item description", "Load for", "Unit"], vis()), truthy(pg.locator(".sheet [data-seg=market]").all_inner_texts() == ["Rajasthan", "Others"])))
+    pg.locator("#sf_wood_type").fill("Country Wood"); pg.click(".sheet [data-seg=market][data-v=rajasthan]"); pg.wait_for_timeout(150)
+    ok("3.13: Rajasthan shows Small, Medium and Large at once", lambda: (truthy(pg.locator(".sheet .sizes3 label > span").all_inner_texts() == ["Small", "Medium", "Large"]), truthy(all(pg.locator(x).is_visible() for x in ["#sf_sizes", "#sf_sizes_medium", "#sf_sizes_large"]))))
+    pg.fill("#sf_sizes", "120"); pg.fill("#sf_sizes_medium", "80"); shot("22b_rajasthan_sizes")
+    pg.click(".sheet [data-seg=market][data-v=others]"); pg.wait_for_timeout(150)
+    ok("3.13: Others shows no sizes, just the quantity", lambda: truthy(vis() == ["Wood type", "Item description", "Load for", "Quantity", "Unit"], vis()))
     ok("units: CFT, CBM, RFT, SFT, Tons, Pieces (no Quintal or Kg)", lambda: truthy(pg.locator("#sf_unit option").all_inner_texts() == ["CFT", "CBM", "RFT", "SFT", "Tons", "Pieces"], pg.locator("#sf_unit option").all_inner_texts()))
-    pg.locator("#sf_wood_type").fill("Teak"); pg.select_option("#sf_size_grade", label="Small"); pg.locator("#sf_quantity").fill("100"); pg.select_option("#sf_unit", label="Pieces")
+    pg.locator("#sf_wood_type").fill("Teak"); pg.locator("#sf_quantity").fill("100"); pg.select_option("#sf_unit", label="Pieces")
     pg.locator("#sf_details").fill("6 ft × 5 in"); pg.locator(".drow .dp").nth(0).fill("60")
     pg.click("#sf_details_add"); pg.locator(".drow .dd").nth(1).fill("4 ft round"); pg.locator(".drow .dp").nth(1).fill("40")
     ok("3.8: '+ Add description' gives another description with its own pieces", lambda: truthy(pg.locator(".drow").count() == 2))
     shot("22a_add_wood_item")
     pg.click("#sheetOk"); pg.wait_for_selector(".sheet", state="detached", timeout=8000); wait_load()
-    add_item("Sai Ram Saw Mill", {"wood_type": "Firewood", "size_grade": "=other", "details": "Round pieces", "quantity": "6", "unit": "Tons"})
+    add_item("Sai Ram Saw Mill", {"wood_type": "Firewood", "market": "others", "details": "Round pieces", "quantity": "6", "unit": "Tons"})
     ok("3.8: the Teak item lists both descriptions with their pieces and the total", lambda: (expect(pg.locator(".item", has_text="Teak").locator(".dets")).to_contain_text("6 ft × 5 in · 60 pcs"), expect(pg.locator(".item", has_text="Teak").locator(".dets")).to_contain_text("Total in descriptions: 100 pcs")))
     ok("one truck, two sawmills, four wood items (one firewood with its shape)", lambda: (expect(pg.locator(".alloc")).to_have_count(2), expect(pg.locator(".item")).to_have_count(4), expect(pg.locator(".item", has_text="Firewood")).to_contain_text("Round pieces")))
     shot("22_staff_sawmills", ".card:has(h3:has-text('Sawmills'))")
