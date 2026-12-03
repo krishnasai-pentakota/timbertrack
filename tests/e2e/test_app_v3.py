@@ -38,7 +38,7 @@ def db(sql, params=()):
 
 reset_db()
 db("insert into auth.users (instance_id,id,aud,role,email) values ('00000000-0000-0000-0000-000000000000','c0000000-0000-0000-0000-000000000001','authenticated','authenticated',%s)", (OWNER[0],))
-db("update public.profiles set full_name='Owner (Aditya & Bharat)' where email=%s", (OWNER[0],))
+db("update public.profiles set full_name='Owner' where email=%s", (OWNER[0],))   # 3.12: just "Owner" (one shared login)
 json.dump({OWNER[0]: ["c0000000-0000-0000-0000-000000000001", OWNER[1]]}, open("/tmp/e2e_users.json", "w"))
 subprocess.run("pkill -f fake_supabase.py", shell=True)
 srv = subprocess.Popen([sys.executable, os.path.join(ROOT, "fake_supabase.py"), str(PORT)], env={**os.environ, "FAKE_SB_USERS": "/tmp/e2e_users.json"})
@@ -106,11 +106,11 @@ try:
         o.click("#addPerson"); sheet(o, {"role": role_label})
         sheet(o, {"full_name": name, "login": login_id, "password": pwd, **(extra or {})})
         o.wait_for_selector(f"text={name}", timeout=8000)
-    add_person("Accountant", "Lakshmi", "accounts@adityatraders.test", "acc-test-pass-1")
+    add_person("Accountant", "Accountant", "accounts@adityatraders.test", "acc-test-pass-1")
     for i in range(1, 11):
         add_person("Staff", f"Staff {i}", f"98480{i:05d}", f"staff-test-pass-{i}")
     perms = {r[0]: r[1:] for r in db("select full_name, role, perm_plan, perm_finance, perm_expenses, perm_rates, perm_people from public.profiles where active")}
-    check("accountant: bills/payments (views rates and charges); no planning, no rate or charge entry, no people", lambda: truthy(perms["Lakshmi"] == ("accountant", False, True, False, False, False), perms["Lakshmi"]))
+    check("accountant: bills/payments (views rates and charges); no planning, no rate or charge entry, no people", lambda: truthy(perms["Accountant"] == ("accountant", False, True, False, False, False), perms["Accountant"]))
     check("10 staff with no money permissions", lambda: truthy(sum(1 for k, v in perms.items() if v == ("staff", False, False, False, False, False)) == 10))
     check("only one owner login (shared by Aditya and Bharat)", lambda: truthy(db("select count(*) from public.profiles where role='owner'")[0][0] == 1))
     o.click("#addPerson"); o.wait_for_selector("#sf_role")
@@ -130,7 +130,9 @@ try:
     # ============================================================ staff: Test 6 (no planning, no money anywhere)
     s = phone("staff"); login(s, "98480 00001", "staff-test-pass-1")
     shot(s, "10_staff_home")
-    check("staff home: big 'Add Truck' action, nothing at the top right", lambda: (expect(s.locator(".qa a", has_text="Add Truck")).to_be_visible(), truthy(s.locator(".qa a", has_text="Add Truck").get_attribute("href") == "#/register"), expect(s.locator("#topNew")).to_have_count(0), expect(s.locator("#refreshBtn")).to_have_count(0)))
+    check("staff home: big 'Add Truck' button, nothing at the top right", lambda: (expect(s.locator("main a.btn", has_text="+ Add Truck")).to_be_visible(), truthy(s.locator("main a.btn", has_text="+ Add Truck").first.get_attribute("href") == "#/register"), expect(s.locator("#topNew")).to_have_count(0)))
+    check("3.12: staff home is Add Truck, Under loading and Loaded only (no 'Loads by stage', no 'Pending documents', no quick actions)", lambda: (truthy(s.locator("main .sect h3").all_inner_texts() == ["Under loading", "Loaded"], s.locator("main .sect h3").all_inner_texts()),
+        expect(s.locator(".tile")).to_have_count(0), expect(s.locator(".banner.amber")).to_have_count(0), expect(s.locator(".qa")).to_have_count(0)))
     check("3.5: staff have no Updates tab, no 'Latest updates' and no 'to check' banner", lambda: (expect(s.locator("#navUpdates")).to_be_hidden(), expect(s.locator("#homeFeed")).to_have_count(0), expect(s.locator(".banner.red")).to_have_count(0)))
     s.goto(BASE + "#/updates"); s.wait_for_timeout(500)
     check("3.5: staff opening the Updates address are sent home", lambda: truthy(s.url.endswith("#/"), s.url))
@@ -138,6 +140,7 @@ try:
     check("T6 staff home: no New load / Expenses / Rates / Parties actions, no money tiles", lambda: (expect(s.locator(".qa a", has_text="New load")).to_have_count(0), expect(s.locator(".qa a", has_text="Expenses")).to_have_count(0), expect(s.locator(".qa a", has_text="Sawmill rates")).to_have_count(0), expect(s.locator(".tile.money")).to_have_count(0)))
     s.goto(BASE + "#/loads"); s.wait_for_selector(".chip")
     check("T6 staff load filters have no Planning / Truck fixed", lambda: (expect(s.locator("[data-f=planning]")).to_have_count(0), expect(s.locator("[data-f=truck_fixed]")).to_have_count(0)))
+    check("3.12: staff filters are All, Under loading and Loaded only", lambda: truthy(s.locator(".chip").evaluate_all("els => els.map(e => e.firstChild.textContent)") == ["All", "Under loading", "Loaded"], s.locator(".chip").all_inner_texts()))
     check("T6 the owner's Planning load is not on staff phones", lambda: expect(s.locator(".loadc")).to_have_count(0))
     for path, name in [("#/new", "Add Truck"), ("#/expenses", None), ("#/rates", None), ("#/team", None), ("#/parties", "Mills")]:
         s.goto(BASE + path); s.wait_for_timeout(500)
@@ -182,9 +185,9 @@ try:
 
     def add_item(mill, vals):
         s.locator(f".alloc:has-text('{mill}') [data-additem]").click(); sheet(s, vals); s.wait_for_timeout(500); wait_load_page(s)
-    db("insert into public.sawmills (name, place, contact_name) values ('Sawmill B','Peddapuram','Ramana')")   # a name the business already saved
+    db("with m as (insert into public.sawmills (name, place, area) values ('Sawmill B','Peddapuram','East Godavari') returning id) insert into public.sawmill_contacts (sawmill_id, contact_name, phone) select id, 'Ramana', '9440012345' from m")   # a mill the office already saved
     add_alloc("Sawmill A", "Appa Rao")
-    add_alloc("  sawmill b ", "", "Sawmill B")   # saved name typed loosely: that sawmill is used, its owner filled in
+    add_alloc("  sawmill b ", "", "Sawmill B")   # saved name typed loosely: that sawmill is used (staff do not get its saved owner name)
     add_alloc("Sawmill C", "Krishna")
     add_item("Sawmill A", {"wood_type": "Country Wood", "size_grade": "Large", "quantity": "700", "unit": "CFT"})
     add_item("Sawmill A", {"wood_type": "Country Wood", "size_grade": "Medium", "quantity": "200", "unit": "CFT"})
@@ -221,8 +224,9 @@ try:
     s.click("#sheetCancel") if s.locator("#sheetCancel").count() else None
     counts = db("select (select count(*) from public.loads where vehicle_no='AP39TB5678'), (select count(*) from public.load_allocations where load_id=%s), (select count(*) from public.load_lines where load_id=%s)", (LID, LID))[0]
     check("T3 one truck trip, 3 sawmills, 4 wood items (no duplicate trucks)", lambda: truthy(counts == (1, 3, 4), counts))
-    check("T3 a new party name becomes a saved sawmill with its owner", lambda: truthy(db("select s.contact_name, a.owner_name from public.load_allocations a join public.sawmills s on s.id=a.sawmill_id where s.name='Sawmill A'") == [("Appa Rao", "Appa Rao")]))
-    check("T3 a saved name typed loosely reuses that sawmill (no duplicate) and fills its owner", lambda: truthy(db("select count(distinct s.id), max(a.owner_name) from public.sawmills s left join public.load_allocations a on a.sawmill_id=s.id where lower(s.name)='sawmill b'")[0] == (1, "Ramana")))
+    check("T3 a new party name becomes a saved sawmill; the owner name typed becomes its saved contact (office only)", lambda: truthy(db("select c.contact_name, a.owner_name from public.load_allocations a join public.sawmills s on s.id=a.sawmill_id left join public.sawmill_contacts c on c.sawmill_id=s.id where s.name='Sawmill A'") == [("Appa Rao", "Appa Rao")]))
+    check("T3 a saved name typed loosely reuses that sawmill (no duplicate); staff do not get its saved owner name", lambda: truthy(db("select count(distinct s.id), max(a.owner_name) from public.sawmills s left join public.load_allocations a on a.sawmill_id=s.id where lower(s.name)='sawmill b'")[0] == (1, None)))
+    check("3.12: staff's sawmill card shows no saved owner name or phone", lambda: (expect(s.locator(".alloc:has-text('Sawmill B') .sub")).to_have_text("Owner: —"), expect(s.locator("main")).not_to_contain_text("9440012345")))
     check("T3 load summary keeps CFT and Pieces apart", lambda: truthy(db("select qty_summary from public.v_loads where id=%s", (LID,))[0][0] == "1,100 CFT + 100 Pieces"))
     shot(s, "12_staff_sawmills")
     # 3.8: Save load sits left of Share on WhatsApp; it checks the office has everything and goes back to the list
@@ -239,29 +243,38 @@ try:
     # ============================================================ Test 5 (weigh slip at the end of loading at each sawmill)
     check("T5 three sawmills → three weigh-slip sections, each 'Not Uploaded'", lambda: (expect(s.locator(".slip")).to_have_count(3), expect(s.locator(".slip .na-pill")).to_have_count(3)))
 
-    def loading_done(mill, net=None, slip=True):
+    def loading_done(mill, slip=True):
         s.locator(f".alloc:has-text('{mill}') [data-ldone]").click()
         vals = {}
         if slip: vals["slip"] = IMG
-        if net: vals["slip_net_weight_t"] = net
         sheet(s, vals); s.wait_for_selector(f".alloc:has-text('{mill}') .ok-pill:has-text('Loading done')", timeout=10000); wait_load_page(s)
     s.locator(".alloc:has-text('Sawmill A') [data-ldone]").click(); s.click("#sheetOk"); s.wait_for_timeout(300)
     check("T5 'Loading done' asks for that sawmill's weigh slip", lambda: expect(s.locator("#sheetErr")).to_contain_text("Weigh slip photo"))
+    check("3.12: 'Loading done' has no net weight box (only the slip photo)", lambda: (expect(s.locator("#sf_slip_net_weight_t")).to_have_count(0), expect(s.locator(".sheet")).not_to_contain_text("Net weight")))
     s.click("#sheetCancel"); s.wait_for_timeout(300)
-    loading_done("Sawmill A", "21.3")
+    loading_done("Sawmill A")
     s.set_input_files(f"#slip-{allocs['Sawmill A']}", IMG); s.wait_for_selector(f".slip[data-slipfor='{allocs['Sawmill A']}'] .ok-pill:has-text('2 uploaded')", timeout=10000); wait_load_page(s)
-    loading_done("Sawmill B", "6.9")
+    loading_done("Sawmill B")
     check("T5 Sawmill C still shows 'Not Uploaded'", lambda: expect(s.locator(f".slip[data-slipfor='{allocs['Sawmill C']}'] .na-pill")).to_have_text("Not Uploaded"))
     s.click("#setStage"); sheet(s, {"stage": "Loaded"}); s.wait_for_timeout(400)
     check("Loaded is refused while Sawmill C has no weigh slip", lambda: expect(s.locator(".toast")).to_contain_text("Upload the weigh slip for: Sawmill C"))
-    loading_done("Sawmill C", "6.1")
+    loading_done("Sawmill C")
     slips = dict(db("select s.name, count(f.id) from public.load_allocations a join public.sawmills s on s.id=a.sawmill_id left join public.load_files f on f.allocation_id=a.id and f.kind='Weigh slip' where a.load_id=%s group by s.name", (LID,)))
     check("T5 each slip is linked to its own sawmill (A: 2, B: 1, C: 1)", lambda: truthy(slips == {"Sawmill A": 2, "Sawmill B": 1, "Sawmill C": 1}, slips))
-    check("loading done marks every item of that sawmill done; slip net weights kept", lambda: truthy(db("select count(*) filter (where line_status='done'), (select string_agg(slip_net_weight_t::text, ',' order by id) from public.load_allocations where load_id=%s) from public.load_lines where load_id=%s", (LID, LID))[0] == (4, "21.300,6.900,6.100")))
+    check("loading done marks every item of that sawmill done", lambda: truthy(db("select count(*) filter (where line_status='done'), count(*) from public.load_lines where load_id=%s", (LID,))[0] == (4, 4)))
     shot(s, "13_weigh_slips")
     check("next step: Truck Loaded", lambda: expect(s.locator("#nextStep")).to_have_text("Truck Loaded"))
-    s.click("#nextStep"); sheet(s, {"net_weight_t": "34.4"}); s.wait_for_selector(".sect .pill.s-loaded", timeout=8000)
-    check("staff loads the truck (Loaded, kata 34.4 T)", lambda: truthy(db("select truck_stage, net_weight_t::text from public.loads where id=%s", (LID,))[0] == ("loaded", "34.400")))
+    s.click("#nextStep"); o_vis = s.locator(".sheet .f").count(); sheet(s, {}); s.wait_for_selector(".sect .pill.s-loaded", timeout=8000); wait_load_page(s)
+    check("staff load the truck: Loaded, no kata net weight asked (3.12)", lambda: truthy(db("select truck_stage, net_weight_t from public.loads where id=%s", (LID,))[0] == ("loaded", None) and o_vis == 0, o_vis))
+    check("3.12: staff stop at Loaded: no next step to In transit, 'Loading completed' shown", lambda: (expect(s.locator("#nextStep")).to_have_count(0), expect(s.locator("main")).to_contain_text("Loading completed"), expect(s.locator(".stepper .step")).to_have_text(["Under loading", "Loaded"])))
+    s.click("#setStage"); s.wait_for_selector("#sf_stage")
+    check("3.12: staff can choose only Under loading or Loaded", lambda: truthy(s.locator("#sf_stage option").all_inner_texts() == ["Under loading", "Loaded"], s.locator("#sf_stage option").all_inner_texts()))
+    s.click("#sheetCancel"); s.wait_for_timeout(200)
+    check("3.12: no kata net weight anywhere on the staff's truck page", lambda: expect(s.locator("main")).not_to_contain_text("Kata"))
+    s.goto(BASE + "#/"); s.wait_for_selector("main .sect h3:has-text('Under loading')"); s.wait_for_timeout(300)
+    check("3.12: the loaded truck moves to the staff's 'Loaded' list (purple)", lambda: (truthy(s.locator("main .loadc").count() == 1), expect(s.locator("main .loadc .pill.s-loaded")).to_be_visible(), truthy(s.locator("main .loadc .pill.s-loaded").evaluate("e => getComputedStyle(e).color") == "rgb(91, 33, 182)")))
+    shot(s, "15_staff_home_loaded", False)
+    s.goto(BASE + f"#/load/{LID}"); wait_load_page(s)
 
     # ============================================================ owner enters freight and other charges (Test 7)
     o.goto(BASE + f"#/load/{LID}"); wait_load_page(o)
@@ -297,8 +310,13 @@ try:
     pos = [text.find(h) for h in heads]
     check("T4 PDF title is an operational document, not a tax invoice", lambda: truthy("TRUCK LOADING / DISPATCH DETAILS" in text and "not a tax invoice" in text))
     check("T4 PDF columns: Sl. No. first, Saw Mill Name second, then Product, Size, Quantity, Unit", lambda: truthy(all(p >= 0 for p in pos) and pos == sorted(pos), pos))
-    check("T4 PDF rows carry sawmill, wood details, size, quantity and unit", lambda: truthy(all(t in text for t in ["Sawmill A", "Sawmill B", "Sawmill C", "Country Wood", "Acacia - Round pieces", "Acacia", "Teak", "Large", "Medium", "Small", "700", "Pieces", "AP39TB5678", "Sankar", "net 21.3 T"]), text[:400]))
-    check("T4 the PDF starts with the photo of the driver beside the truck", lambda: truthy(len(PdfReader(pdf_path).pages[0].images) == 1 and text.find("Driver with truck") < text.find("Saw Mill Name")))
+    check("T4 PDF rows carry sawmill, wood details, size, quantity and unit", lambda: truthy(all(t in text for t in ["Sawmill A", "Sawmill B", "Sawmill C", "Country Wood", "Acacia - Round pieces", "Acacia", "Teak", "Large", "Medium", "Small", "700", "Pieces", "AP39TB5678", "Sankar"]), text[:400]))
+    gone = [w for w in ["Kata", "Destination", "Consignor", "Consignee", "Dispatch From", "Driver acknowledgement", "Loading confirmation", "net "] if w in text]
+    check("3.12: the PDF has no consignor/consignee blocks, no kata, no destination, no acknowledgement boxes", lambda: truthy(not gone, gone))
+    order = [text.find(t) for t in ["Saw Mill Name", "Prepared by", "Driver with truck - Sankar", "Weigh slip - Sawmill A (1 of 2)", "Weigh slip - Sawmill A (2 of 2)", "Weigh slip - Sawmill B", "Weigh slip - Sawmill C"]]
+    check("3.12: footer 'Prepared by', then the driver photo, then every weigh slip sawmill by sawmill", lambda: truthy(all(x >= 0 for x in order) and order == sorted(order), order))
+    draws = sum(pg.get_contents().get_data().count(b" Do") for pg in PdfReader(pdf_path).pages)
+    check("3.12: the PDF draws 5 photos (driver + 4 weigh slips), all after the item table", lambda: truthy(draws == 5, draws))
     check("T4 each sawmill once, its wood Small → Medium → Large (Sawmill A: Medium 200 before Large 700)", lambda: truthy(text.find("Medium 200") < text.find("Large 700"), text[:900]))
     check("3.8: the PDF lists each item description with its pieces under the wood", lambda: truthy("- 6 ft x 5 in - 20 pcs" in text and "- 4 ft round - 12 pcs" in text, text[:1500]))
     check("T4 Sawmill A appears on two rows (two wood items)", lambda: truthy(len(re.findall(r"\n\d+ Sawmill A", "\n" + text)) == 2 or text.count("Sawmill A") >= 3, text.count("Sawmill A")))
@@ -310,6 +328,18 @@ try:
     otext = "\n".join(p.extract_text() for p in PdfReader(dl2.value.path()).pages)
     check("T4 even the owner's loading PDF has no money (same staff layout)", lambda: truthy(not [w for w in ["Rate", "Amount", "GST", "Freight", "95,000", "350"] if w in otext]))
 
+    # 3.12: staff Mills page: name and village/area only
+    s.goto(BASE + "#/mills"); s.wait_for_selector("#millSearch")
+    check("3.12: staff Mills page shows name and village/area only (no phone, owner, Call, Add, Edit or Ask)", lambda: (expect(s.locator("main")).to_contain_text("Sawmill B"), expect(s.locator("main")).to_contain_text("Peddapuram, East Godavari"),
+        expect(s.locator("main")).not_to_contain_text("Ramana"), expect(s.locator("main")).not_to_contain_text("9440012345"), expect(s.locator("main")).not_to_contain_text("Appa Rao"),
+        [expect(s.locator(x)).to_have_count(0) for x in ["#addMill", "#askMills", "[data-editmill]", "a[href^='tel:']", "a[href^='#/mill/']"]]))
+    s.fill("#millSearch", "peddap"); s.wait_for_timeout(200)
+    check("3.12: staff can search mills by name or village", lambda: truthy(s.locator("main .line").count() == 1 and "Sawmill B" in s.locator("main .line").inner_text()))
+    shot(s, "14_staff_mills", False)
+    s.fill("#millSearch", ""); mid_b = db("select id from public.sawmills where name='Sawmill B'")[0][0]
+    s.goto(BASE + f"#/mill/{mid_b}"); s.wait_for_timeout(500)
+    check("3.12: staff opening a mill's history are sent to Mills", lambda: truthy(s.url.endswith("#/mills"), s.url))
+    s.goto(BASE + f"#/load/{LID}"); wait_load_page(s)
     # staff screens: no money anywhere
     body = s.locator("main").inner_text()
     check("T6 staff load page shows no ₹, rates, freight or expenses", lambda: truthy(not [w for w in ["₹", "Purchase", "Freight", "expense", "Billing", "Payments"] if w in body], [w for w in ["₹", "Purchase", "Freight", "expense", "Billing", "Payments"] if w in body]))
@@ -323,8 +353,11 @@ try:
       const a = await sb.from('activity').select('visibility,truck_stage'); out.money_or_planning_history = (a.data||[]).filter(x => x.visibility !== 'all' || ['planning','truck_fixed'].includes(x.truck_stage)).length;
       const pl = await sb.from('loads').select('id').eq('truck_stage','planning'); out.planning_loads = (pl.data||[]).length;
       const rc = await sb.storage.from('lorry-files').createSignedUrl('expenses/x.jpg', 60); out.receipt_link = rc.data ? 1 : 0;
+      for (const t of ['sawmill_contacts','parties']) { const r = await sb.from(t).select('*'); out[t] = (r.data||[]).length; }
+      const va = await sb.from('v_allocations').select('sawmill_phone'); out.alloc_phones = (va.data||[]).filter(x => x.sawmill_phone).length;
+      const sm = await sb.from('sawmills').select('*'); out.mill_contact_columns = (sm.data||[]).filter(x => 'phone' in x || 'contact_name' in x).length;
       return out; }""")
-    check("T6 through the API staff receive no expenses, rates, bills, payments, balances, money history or planning loads", lambda: truthy(all(v == 0 for v in leak.values()), leak))
+    check("T6 through the API staff receive no expenses, rates, bills, payments, balances, money history, planning loads, mill contacts or buyers", lambda: truthy(all(v == 0 for v in leak.values()), leak))
 
     # ============================================================ accountant: Test 7 / 8
     a.goto(BASE + "#/loads"); a.wait_for_selector(".loadc")
@@ -337,6 +370,19 @@ try:
     a.goto(BASE + "#/team"); a.wait_for_timeout(500)
     check("T7 accountant without the people permission cannot open Team", lambda: truthy(a.url.endswith("#/"), a.url))
     shot(a, "40_accountant_home")
+
+    # ============================================================ 3.12: owner searches a mill and sees its loads by date
+    o.goto(BASE + "#/mills"); o.wait_for_selector("#millSearch")
+    check("3.12: the owner's Mills page keeps contacts, Add mill and Ask mills", lambda: (expect(o.locator("main")).to_contain_text("Ramana"), expect(o.locator("#addMill")).to_be_visible(), expect(o.locator("#askMills")).to_be_visible()))
+    o.fill("#millSearch", "sawmill a"); o.wait_for_timeout(200)
+    check("3.12: searching a mill name narrows the list", lambda: truthy(o.locator("main .line").count() == 1, o.locator("main .line").count()))
+    o.locator("main .line a.btn", has_text="Loads by date").click(); o.wait_for_selector("#mhFrom")
+    check("3.12: the mill's loads by date show truck, wood, size, quantity and weigh slip", lambda: (expect(o.locator(".loadc").first).to_contain_text("AP39TB5678"), expect(o.locator(".loadc").first).to_contain_text("Country Wood · Large"),
+        expect(o.locator(".loadc").first).to_contain_text("700 CFT"), expect(o.locator(".loadc").first.locator(".ok-pill")).to_have_text("2 uploaded"), expect(o.locator("main")).to_contain_text("1 load · 900 CFT")))
+    shot(o, "47_mill_history", False)
+    o.fill("#mhFrom", "2030-01-01"); o.wait_for_selector("text=No loads from this mill in these dates.", timeout=5000)
+    check("3.12: a date range with no loads says so", lambda: expect(o.locator("main")).to_contain_text("0 loads"))
+    o.click("#mhAll"); o.wait_for_selector(".loadc")
 
     # ============================================================ owner completes the load with one note (who and when kept)
     o.goto(BASE + f"#/load/{LID}"); wait_load_page(o)
@@ -366,6 +412,8 @@ try:
     a.goto(BASE + f"#/load/{LID}"); a.reload(); wait_load_page(a)
     check("3.8: the accountant sees the final slip and both exports, but cannot upload it", lambda: (expect(a.locator("#endCard .ok-pill")).to_have_text("1 uploaded"), expect(a.locator("#endPdf")).to_be_visible(), expect(a.locator("#endXlsx")).to_be_visible(), expect(a.locator("#finalPick")).to_have_count(0)))
     s.goto(BASE + f"#/load/{LID}"); s.reload(); wait_load_page(s)
+    check("3.12: after the truck leaves, staff still see it as Loaded, with no Change stage and no Edit", lambda: (expect(s.locator(".sect .pill.s-loaded")).to_be_visible(), expect(s.locator(".pill.s-in_transit")).to_have_count(0),
+        expect(s.locator("#setStage")).to_have_count(0), expect(s.locator(f"a[href='#/edit/{LID}']")).to_have_count(0)))
     check("3.8: staff do not get the end card or the final slip on screen", lambda: (expect(s.locator("#endCard")).to_have_count(0), expect(s.locator("main")).not_to_contain_text("Final weigh slip")))
     fpath = db("select storage_path from public.load_files where kind='Final weigh slip'")[0][0]
     pr2 = phone("probe2"); pr2.goto(BASE); pr2.wait_for_selector("#lUser")

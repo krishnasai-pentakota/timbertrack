@@ -1,4 +1,4 @@
-# TimberTrack: design notes (version 3.11)
+# TimberTrack: design notes (version 3.12)
 
 ## People and permissions
 
@@ -24,13 +24,14 @@ On every truck, staff see **one big next-step button** that says what to do next
    - The **photo of the driver beside the truck is compulsory**: **Take photo** opens the camera, **Upload** picks a photo already on the phone (3.11; also on the truck's page as Retake photo / Upload). Without it, a red box reads "Driver photo with truck is mandatory.", the photo tile is outlined in red, and nothing is saved.
    - The driving licence and C-Book are optional. When missing they show "Not Provided" in grey.
    - The truck is saved straight at **Under loading**. There is no "Going to load" stage any more.
-2. **Add sawmill** when the truck is at it, with two fields only: the **party name** (the name the business, staff and transporters use for that sawmill) and the **owner name** (optional). Pick a saved name or type a new one; a new name is saved as a sawmill for everyone, and a saved name typed in any capitals or spacing is matched to it. The saved owner name fills in by itself. The time is recorded as the truck's arrival at that sawmill.
+2. **Add sawmill** when the truck is at it, with two fields only: the **party name** (the name the business, staff and transporters use for that sawmill) and the **owner name** (optional). Pick a saved name or type a new one; a new name is saved as a sawmill for everyone, and a saved name typed in any capitals or spacing is matched to it. The saved owner name fills in by itself. The time is recorded as the truck's arrival at that sawmill. Staff never get a mill's saved owner name or phone (3.12): the owner name they type stays on the load, and fills the mill's saved contact if it has none.
 3. **Add wood item:** wood type (from the saved list), size Small / Medium / Large or **Other**, **Item descriptions**: any number of lines, each a description with its own number of pieces (for example "6 ft × 5 in" 60 pcs and "4 ft round" 40 pcs inside one Small item; + Add description, × removes a line; optional, but needed when the size is Other). The load shows each line and the pieces total; the item keeps one total quantity and unit (CFT, CBM, RFT, SFT, Tons, Pieces). Pieces are a unit, not a separate field. Units are never added together: a load shows, for example, "900 CFT + 100 Pieces". Items have no status on screen.
-4. **Loading done at the sawmill + weigh slip.** Take that sawmill's slip photo; the net weight is optional. A truck may take its full load at one sawmill, or go on to the next one (Add sawmill again).
+4. **Loading done at the sawmill + weigh slip.** Take that sawmill's slip photo. There is no net weight box (3.12): the slip photo is the record. A truck may take its full load at one sawmill, or go on to the next one (Add sawmill again).
 5. **Loading document:** a preview on the load page, and **Export Staff PDF** (below).
-6. **Truck Loaded,** entering the kata net weight of the whole truck. This is refused while any sawmill has no weigh slip; any item not yet marked done is finished automatically.
-7. **In transit:** send the driver an "Ask location" WhatsApp message. Staff can **send a short update** ("crossed Nagpur") to the office; they do not see updates or history.
-8. **Delivered.**
+6. **Truck Loaded.** This is refused while any sawmill has no weigh slip; any item not yet marked done is finished automatically. **Staff stop here** (3.12): the page says "Loading completed", and the database refuses a staff login that tries to move the truck to In transit, Delivered or Completed, or to change a truck that has left.
+7. **After Loaded** (owner or accountant): In transit, then Delivered. Staff still see the truck as Loaded (purple) on their list for 30 days from its date, then it drops off; they can send a **short update** ("crossed Nagpur") to the office but do not see updates or history.
+
+**Staff home (3.12):** a big + Add Truck button, the trucks Under loading, and the trucks Loaded in the last 30 days. No stage tiles, no pending-documents bar. **Staff Mills page:** mill name and village/area, with a search box; no phone numbers, owner names or buttons.
 
 **Save load** sits left of Share on WhatsApp at the bottom of every load. Entries are saved the moment they are added; Save load checks that the office has them (it needs signal), warns if an update was typed but not sent, and goes back to the loads list.
 
@@ -72,9 +73,7 @@ The **piece tally** is for the office (owner or accountant), from the paper shee
 ## Loading PDF (staff)
 
 - **Title:** **TRUCK LOADING / DISPATCH DETAILS**, marked as an operational document, not a tax invoice.
-- **Photo first:** the photo of the driver beside the truck, top left (made small enough for the PDF), with the header beside it.
-- **Header:** load reference, dates, destination, truck number, capacity, driver and kata net weight.
-- **Parties:** dispatch-from (the business and the sawmills) and the consignee.
+- **Header:** load reference, document and loading dates, truck number, capacity and driver. No destination, no kata net weight and no consignor/consignee blocks (owner, 3 Dec 2026).
 - **Table:** **Sl. No. · Saw Mill Name · Name of Product · Size · Quantity · Unit**.
   - The whole load, sawmill by sawmill: each sawmill's name appears once, beside all its rows, and its wood is listed Small → Medium → Large.
   - The heading repeats on every page.
@@ -83,7 +82,8 @@ The **piece tally** is for the office (owner or accountant), from the paper shee
   - quantity by unit;
   - weigh slips per sawmill;
   - remarks.
-- **Footer:** prepared by, driver acknowledgement, loading confirmation.
+- **Footer:** Prepared by (name and time) only.
+- **Photos at the end:** the driver beside the truck, then every weigh slip photo, sawmill by sawmill, two to a row (a weigh slip kept as a PDF is named, to open in the app).
 - **No money:** the staff PDF is built only from a list of permitted fields. It never contains a rate, amount, GST, freight, bank or payment detail, even when the owner makes it. The only piece counts are the ones staff write in the item descriptions (listed under the wood); tally counts are not printed.
 - **Preview:** the same layout is shown on the load page, above the Export button.
 - **Owner copy:** a separate button for logins that may see rates. Same layout plus Rate and Amount columns and the purchase amount; titled OWNER COPY.
@@ -103,8 +103,10 @@ Entered by the owner or accountant (staff do not see it). Size buttons above the
 | Table | Holds |
 |---|---|
 | `profiles` | Person, role, permission flags |
-| `loads` | The truck trip: date, stage, truck, capacity, driver, transporter, party, destination, e-way bill, kata net weight |
-| `load_allocations` | One sawmill on one trip: owner name, reached time, loading-done time, slip net weight (the older `party_name` and `notes` columns are kept for past loads) |
+| `loads` | The truck trip: date, stage, truck, capacity, driver, transporter, party, destination, e-way bill (`net_weight_t`, the kata net weight, is kept for old loads; the app no longer asks for it) |
+| `load_allocations` | One sawmill on one trip: owner name, reached time, loading-done time (the older `party_name`, `notes` and `slip_net_weight_t` columns are kept for past loads) |
+| `sawmills` | Mill name, village/place and area: what every login sees |
+| `sawmill_contacts` | A mill's owner/contact name, phone and notes. Read and written only by the office (`v2_office()`: Planning, Finance or Expenses permission), so staff phones never receive them (3.12) |
 | `load_lines` | Wood items: wood type, size, quantity, unit, status; `details` (the item descriptions, each `{d, pcs}`, 1 to 50, checked by the database) with `dimensions` as the same text for older screens; `tally_id` when made by a tally |
 | `load_tallies` | Piece counts by thickness × length × width for one wood at one sawmill |
 | `line_prices` | Purchase rate and adjustment on an item (money) |
@@ -112,7 +114,7 @@ Entered by the owner or accountant (staff do not see it). Size buttons above the
 | `load_costs` | Freight and charges: category, amount, paid to, receipt, optional sawmill |
 | `load_billing`, `payments` | Bill per load; payments from buyers, to sawmills and transporters |
 | `load_files` | Driver photo, licence, C-Book, weigh slips (with sawmill), the final weigh slip (owner adds, owner and accountant read), other photos |
-| `sawmills`, `parties` | Sawmills; buyers and transporters |
+| `parties` | Buyers and transporters (office only since 3.12; staff loads show no buyer) |
 | `wood_types`, `expense_categories`, `app_settings` | Saved lists and rules |
 | `activity` | Every change: before → after, person, exact time, note (the completion note, or an automatic description), stage, who may see it, and `major` (computed) |
 | `load_reviews` | Each person's "checked" time per load (the red flags) |

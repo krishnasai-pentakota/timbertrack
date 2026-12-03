@@ -21,7 +21,7 @@
 (function () {
   "use strict";
   const BASE = "https://demo.adityatraders.local";
-  const KEY = "at3_demo_db_v36";   // new key: demo data saved by an older version is not reused
+  const KEY = "at3_demo_db_v312";   // new key: demo data saved by an older version is not reused
   const PASSWORD = "demo1234";               // every demo login uses this (sample data only)
   const SKIP = ["id", "created_at", "created_by", "updated_at", "updated_by", "change_reason"];
   const OWNER_STAGES = ["planning", "truck_fixed"];
@@ -36,7 +36,7 @@
   }
 
   const UNITS = ["CFT", "CBM", "RFT", "SFT", "Tons", "Pieces", "Quintal", "Kg"];
-  const PK = {line_prices: "line_id", load_billing: "load_id", app_settings: "key", wood_types: "name", expense_categories: "name"};
+  const PK = {sawmill_contacts: "sawmill_id", line_prices: "line_id", load_billing: "load_id", app_settings: "key", wood_types: "name", expense_categories: "name"};
   const LOG_VIS = {load_tallies: "all", loads: "all", load_allocations: "all", load_lines: "all", load_files: "all", load_costs: "expenses", line_prices: "finance", load_billing: "finance", payments: "finance", sawmill_rates: "finance"};
   let D = null, ready = null, tallyWrite = false; const blobs = {};
 
@@ -45,15 +45,33 @@
   async function load(fresh) {
     if (!fresh) { try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.t) { D = s; return; } } catch (e) {} }
     const j = await (await window.__realFetch("sample_data.json", {cache: "no-store"})).json();
+    shiftDates(j);   // 3.12: the sample always ends "today", so it looks current (staff see the last 30 days)
     for (const rows of Object.values(j.tables)) for (const r of rows) for (const k of Object.keys(r))
       if ((k === "at" || k.endsWith("_at")) && r[k]) r[k] = new Date(r[k]).toISOString();   // compare as text
     D = {t: j.tables, auth: {}, files: {}, seq: {}};
-    D.t.load_tallies = D.t.load_tallies || [];
+    D.t.load_tallies = D.t.load_tallies || []; D.t.sawmill_contacts = D.t.sawmill_contacts || [];
     for (const a of D.t.activity) if (typeof a.major !== "boolean") a.major = isMajor(a);
     for (const p of D.t.profiles) D.auth[p.email] = {id: p.id, pw: PASSWORD};
     for (const [t, rows] of Object.entries(D.t)) D.seq[t] = rows.reduce((m, r) => Math.max(m, typeof r.id === "number" ? r.id : 0), 0);
     D.seq.load_no = D.t.loads.length;
     save();
+  }
+  /* Move every date in the sample forward by whole days so the sample's last moment is today. */
+  function shiftDates(j) {
+    const base = String(j.now || "").slice(0, 10), today = new Date().toLocaleDateString("en-CA", {timeZone: "Asia/Kolkata"});
+    const days = base ? Math.round((Date.parse(today) - Date.parse(base)) / 864e5) : 0;
+    if (!(days > 0)) return;
+    const DAY_KEYS = ["load_date", "loaded_on", "paid_on", "invoice_date", "effective_from", "due_date"];
+    const mv = (k, v) => {
+      if (typeof v !== "string") return v;
+      if ((k === "at" || k.endsWith("_at")) && /^\d{4}-\d{2}-\d{2}T/.test(v)) return new Date(Date.parse(v) + days * 864e5).toISOString();
+      if (DAY_KEYS.includes(k) && /^\d{4}-\d{2}-\d{2}$/.test(v)) return new Date(Date.parse(v + "T00:00:00Z") + days * 864e5).toISOString().slice(0, 10);
+      return v;
+    };
+    for (const rows of Object.values(j.tables)) for (const r of rows) for (const k of Object.keys(r)) {
+      r[k] = mv(k, r[k]);
+      if (k === "changes" && r.changes && typeof r.changes === "object") for (const [ck, cv] of Object.entries(r.changes)) r.changes[ck] = Array.isArray(cv) ? cv.map(x => mv(ck, x)) : mv(ck, cv);
+    }
   }
   window.ADITYA_DEMO = {reset: async () => { localStorage.removeItem(KEY); await load(true); }, password: PASSWORD};
 
@@ -81,7 +99,8 @@
     const me = uid ? D.t.profiles.find(p => p.id === uid) : null;
     const member = !!(me && me.active), owner = member && me.role === "owner";
     const has = p => owner || (member && !!me["perm_" + p]);
-    return {uid, me, member, owner, has, money: has("expenses") || has("finance"), seeRates: has("finance") || has("rates")};
+    return {uid, me, member, owner, has, money: has("expenses") || has("finance"), seeRates: has("finance") || has("rates"),
+      office: has("plan") || has("finance") || has("expenses")};   // public.v2_office (3.12)
   }
   const loadVisible = (c, l) => !!l && c.member && (!OWNER_STAGES.includes(l.truck_stage) || c.has("plan"));
   const visLoad = (c, id) => loadVisible(c, D.t.loads.find(l => l.id === id));
@@ -100,7 +119,7 @@
   function vAllocations(c) {
     return D.t.load_allocations.filter(a => c.member && visLoad(c, a.load_id)).map(a => {
       const s = D.t.sawmills.find(m => m.id === a.sawmill_id) || {}, its = D.t.load_lines.filter(x => x.allocation_id === a.id);
-      return {...a, sawmill_name: s.name, sawmill_place: s.place, sawmill_area: s.area, sawmill_phone: s.phone, items_total: its.length,
+      return {...a, sawmill_name: s.name, sawmill_place: s.place, sawmill_area: s.area, sawmill_phone: c.office ? (D.t.sawmill_contacts.find(x => x.sawmill_id === s.id) || {}).phone ?? null : null, items_total: its.length,
         items_done: its.filter(x => x.line_status === "done").length, weigh_slips: D.t.load_files.filter(f => f.allocation_id === a.id && f.kind === "Weigh slip").length};
     });
   }
@@ -109,7 +128,7 @@
     if (!c.member) return [];
     const VL = vLines(c);
     return D.t.loads.filter(l => loadVisible(c, l)).map(l => {
-      const b = D.t.parties.find(p => p.id === l.party_id), tr = D.t.parties.find(p => p.id === l.transporter_id);
+      const b = c.office ? D.t.parties.find(p => p.id === l.party_id) : null, tr = c.office ? D.t.parties.find(p => p.id === l.transporter_id) : null;   // parties: office only
       const lines = VL.filter(x => x.load_id === l.id), byUnit = {};
       lines.forEach(x => { if (x.quantity !== null) byUnit[x.unit] = (byUnit[x.unit] || 0) + Number(x.quantity); });
       const units = Object.keys(byUnit).sort(), amounts = lines.map(x => x.amount).filter(x => x !== null);
@@ -158,7 +177,7 @@
       out.push({party_kind: "buyer", party_id: p.id, sawmill_id: null, name: p.name, place: p.city, phone: p.phone, total_due: r2(ls.reduce((s, l) => s + Number(l.invoice_total || 0), 0)),
         total_paid: paid("buyer", x => x.party_id === p.id), bills: ls.filter(l => l.invoice_no !== null).length, oldest_due: open[0] || null});
     });
-    D.t.sawmills.forEach(s => out.push({party_kind: "mill", party_id: null, sawmill_id: s.id, name: s.name, place: s.place, phone: s.phone,
+    D.t.sawmills.forEach(s => out.push({party_kind: "mill", party_id: null, sawmill_id: s.id, name: s.name, place: s.place, phone: (D.t.sawmill_contacts.find(x => x.sawmill_id === s.id) || {}).phone ?? null,
       total_due: r2(LN.filter(x => x.sawmill_id === s.id).reduce((a, x) => a + Number(x.amount || 0), 0)), total_paid: paid("mill", x => x.sawmill_id === s.id),
       bills: new Set(D.t.load_lines.filter(x => x.sawmill_id === s.id).map(x => x.load_id)).size, oldest_due: null}));
     D.t.parties.filter(p => p.kind === "transporter").forEach(p => {
@@ -173,7 +192,7 @@
   /* ---------------- row-level security ---------------- */
   const READ = {
     profiles: c => r => c.member || r.id === c.uid,
-    sawmills: c => () => c.member, parties: c => () => c.member, app_settings: c => () => c.member, wood_types: c => () => c.member,
+    sawmills: c => () => c.member, parties: c => () => c.office, sawmill_contacts: c => () => c.office, app_settings: c => () => c.member, wood_types: c => () => c.member,
     expense_categories: c => () => c.money,
     loads: c => r => loadVisible(c, r),
     load_allocations: c => r => c.member && visLoad(c, r.load_id), load_lines: c => r => c.member && visLoad(c, r.load_id), load_files: c => r => c.member && visLoad(c, r.load_id) && (r.kind !== "Final weigh slip" || c.has("finance")),
@@ -185,12 +204,12 @@
     load_reviews: c => r => r.user_id === c.uid,
   };
   const CAN = {
-    insert: {load_tallies: c => c.member, sawmills: c => c.member, parties: c => c.member, loads: c => c.member, load_allocations: c => c.member, load_lines: c => c.member, load_files: c => c.member,
+    insert: {load_tallies: c => c.member, sawmills: c => c.member, parties: c => c.office, sawmill_contacts: c => c.office, loads: c => c.member, load_allocations: c => c.member, load_lines: c => c.member, load_files: c => c.member,
       load_costs: c => c.has("expenses"), line_prices: c => c.has("rates"), sawmill_rates: c => c.has("rates"), load_billing: c => c.has("finance"), payments: c => c.has("finance"),
       wood_types: c => c.has("plan"), expense_categories: c => c.has("expenses"), app_settings: c => c.has("people")},
-    update: {load_tallies: c => c.member, sawmills: c => c.member, parties: c => c.member, loads: c => c.member, load_allocations: c => c.member, load_lines: c => c.member, load_costs: c => c.has("expenses"),
+    update: {load_tallies: c => c.member, sawmills: c => c.office, parties: c => c.office, sawmill_contacts: c => c.office, loads: c => c.member, load_allocations: c => c.member, load_lines: c => c.member, load_costs: c => c.has("expenses"),
       line_prices: c => c.has("rates"), load_billing: c => c.has("finance"), payments: c => c.has("finance"), profiles: c => c.has("people"), app_settings: c => c.has("people"), wood_types: c => c.has("plan")},
-    delete: {load_tallies: c => c.member, sawmills: c => c.owner, parties: c => c.owner, loads: c => c.owner, load_files: c => c.member, load_allocations: c => c.member, load_lines: c => c.member,
+    delete: {load_tallies: c => c.member, sawmills: c => c.owner, parties: c => c.owner, sawmill_contacts: c => c.office, loads: c => c.owner, load_files: c => c.member, load_allocations: c => c.member, load_lines: c => c.member,
       load_costs: c => c.has("expenses"), line_prices: c => c.has("rates"), load_billing: c => c.has("finance"), payments: c => c.has("finance")},
   };
   const allowed = (c, op, t, row) => {
@@ -228,6 +247,8 @@
   function stageRules(c, r, old) {
     if (r.truck_stage === "going_to_load") r.truck_stage = "under_loading";   // stage removed in 3.5
     const moved = !old || r.truck_stage !== old.truck_stage;
+    if (old && ["in_transit", "delivered", "completed"].includes(old.truck_stage) && !c.office) throw ruleErr("This truck has left. Only the owner or accountant can change it now.");
+    if (moved && ["in_transit", "delivered", "completed"].includes(r.truck_stage) && !c.office) throw ruleErr("Staff stop at Loaded. The owner or accountant moves the truck after that.");
     if (AFTER_PLAN.includes(r.truck_stage) && !String(r.vehicle_no || "").trim()) throw ruleErr("Enter the truck number before moving past Planning.");
     if (moved && [...OWNER_STAGES, "cancelled"].includes(r.truck_stage) && !c.has("plan")) throw ruleErr("Only the owner can use Planning, Truck fixed or Cancel.");
     if (moved && (r.truck_stage === "completed" || (old && old.truck_stage === "completed")) && !c.owner) throw ruleErr("Only the owner can mark a load Completed or reopen it.");
@@ -244,13 +265,19 @@
       }
     }
   }
-  function allocRules(op, oldR, newR) {
+  function allocRules(op, oldR, newR, c) {
     const lid = (newR || oldR).load_id, L = D.t.loads.find(l => l.id === lid), st = L ? L.truck_stage : null;
     if (LOADED_PLUS.includes(st) && op !== "update") throw ruleErr(`This load is already ${st.replace("_", " ")}. Move it back to Under loading first to change its sawmills.`);
     if (op === "insert" && !OWNER_STAGES.includes(st) && setting("driver_photo_required") === 1 && !hasPhoto(lid)) throw ruleErr("Driver photo with truck is mandatory.");
     if (op === "update" && newR.load_id !== oldR.load_id) throw ruleErr("An allocation cannot move to another load.");
     if (op === "insert" && D.t.load_allocations.some(a => a.load_id === newR.load_id && a.sawmill_id === newR.sawmill_id)) throw new ApiErr(409, "23505", "duplicate key value violates unique constraint");
-    if (op === "insert" && newR.owner_name == null) newR.owner_name = (D.t.sawmills.find(s => s.id === newR.sawmill_id) || {}).contact_name ?? null;
+    const con = () => D.t.sawmill_contacts.find(x => x.sawmill_id === newR.sawmill_id);
+    if (op === "insert" && !String(newR.owner_name ?? "").trim() && c && c.office) newR.owner_name = (con() || {}).contact_name ?? null;   // office only (3.12)
+    if (op !== "delete" && String(newR.owner_name ?? "").trim()) {   // a name staff type fills the mill's saved contact if it has none
+      const k = con();
+      if (!k) D.t.sawmill_contacts.push({sawmill_id: newR.sawmill_id, contact_name: String(newR.owner_name).trim(), phone: null, notes: null, updated_at: nowIso(), updated_by: c ? c.uid : null});
+      else if (k.contact_name == null) k.contact_name = String(newR.owner_name).trim();
+    }
     if (op === "insert" && st === "under_loading" && !newR.reached_at) newR.reached_at = nowIso();   // the truck is at the sawmill when it is added
   }
   function lineRules(op, oldR, newR) {
@@ -389,6 +416,7 @@
     if (t === "payments") Object.assign(base, {paid_on: todayIST(), mode: "bank"});
     if (t === "load_files") base.kind = "Other";
     if (t === "parties") Object.assign(base, {kind: "buyer", credit_days: 30});
+    if (t === "sawmill_contacts") Object.assign(base, {contact_name: null, phone: null, notes: null, updated_at: n, updated_by: c.uid});
     if (t === "sawmill_rates") base.effective_from = todayIST();
     if (["wood_types", "expense_categories"].includes(t)) Object.assign(base, {sort: 100, active: true});
     return {...base, ...r};
@@ -476,9 +504,10 @@
   }
   function update(c, t, row, patch) {
     const old = clone(row), next = {...row, ...patch};
+    if (t === "sawmill_contacts") { next.updated_at = nowIso(); next.updated_by = c.uid; }
     if (["loads", "load_allocations", "load_lines", "load_costs", "payments", "line_prices", "load_billing", "load_tallies"].includes(t)) { next.updated_at = nowIso(); next.updated_by = c.uid; }
     if (t === "load_lines") lineRules("update", old, next);
-    if (t === "load_allocations") allocRules("update", old, next);
+    if (t === "load_allocations") allocRules("update", old, next, c);
     if (t === "load_tallies") tallyRules("update", old, next);
     checkRow(c, t, next, "update", old);
     Object.assign(row, next);
@@ -493,7 +522,7 @@
     if (["load_allocations", "load_lines", "load_files", "load_costs"].includes(t) && !visLoad(c, t === "load_lines" && row.allocation_id ? (D.t.load_allocations.find(a => a.id === row.allocation_id) || {}).load_id : row.load_id)) throw deny();
     if (t === "load_tallies" && !visLoad(c, (D.t.load_allocations.find(a => a.id === row.allocation_id) || {}).load_id)) throw deny();
     if (t === "load_lines") lineRules("insert", null, row);
-    if (t === "load_allocations") allocRules("insert", null, row);
+    if (t === "load_allocations") allocRules("insert", null, row, c);
     if (t === "load_tallies") tallyRules("insert", null, row);
     if (t === "line_prices" && !D.t.load_lines.some(l => l.id === row.line_id)) throw new ApiErr(409, "23503", "item not found");
     checkRow(c, t, row, "insert", null);

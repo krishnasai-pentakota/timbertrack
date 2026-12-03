@@ -72,7 +72,7 @@ e2 = WB["expected"]["2TOTAL"]["bands_cft"]
 ok("2-inch total by size = the workbook's 2TOTAL bands (548.22 / 598.05 / 53.44+16.89+6.59)", bands == {"small": e2[0], "medium": e2[1], "large": round(e2[2] + e2[3] + e2[4], 2)}, bands)
 
 # ---------------------------------------------------------------- a real tally on a load
-mill = one("owner", "insert into public.sawmills (name, place, contact_name) values ('Sri Lakshmi Saw Mill','Rajanagaram','Appa Rao') returning id")
+mill = one("owner", "insert into public.sawmills (name, place) values ('Sri Lakshmi Saw Mill','Rajanagaram') returning id")
 buyer = one("owner", "insert into public.parties (name, city, kind) values ('Goel Timber Store','Bornada','buyer') returning id")
 for k in ("driver_photo_required", "weigh_slip_required"):
     run("owner", "update public.app_settings set value=0 where key=%s", (k,), fetch=False)

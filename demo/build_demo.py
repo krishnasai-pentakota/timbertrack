@@ -9,8 +9,8 @@ APP = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "app", "ind
 OUT = os.path.join(HERE, "out"); os.makedirs(OUT, exist_ok=True)
 
 PEOPLE = [  # (label, login) — sample accounts, all with the demo password
-    ("Owner (Aditya & Bharat)", "owner@adityatraders.demo"),
-    ("Lakshmi · Accountant", "accounts@adityatraders.demo"),
+    ("Owner", "owner@adityatraders.demo"),
+    ("Accountant", "accounts@adityatraders.demo"),
     ("Ravi · Staff", "9848000001"),
     ("Suresh · Staff", "9848000002"),
     ("Prasad · Staff", "9848000003"),
