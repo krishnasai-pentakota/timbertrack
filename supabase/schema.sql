@@ -1,4 +1,4 @@
--- TimberTrack (Aditya Traders): complete database for app version 3.3.
+-- TimberTrack (Aditya Traders): complete database for app version 3.12.
 --
 -- Builds everything from scratch on a new Supabase project:
 --   tables, views, row-level security, triggers, permission helpers,
@@ -8,7 +8,7 @@
 -- Run once: Supabase Dashboard -> SQL Editor -> paste this file -> Run.
 -- Then deploy supabase/functions/team-admin (the login service).
 --
--- Generated with pg_dump from the database the tests run against (version 3.3),
+-- Generated with pg_dump from the database the tests run against (version 3.12),
 -- so it matches the live app. Runs as one transaction.
 
 begin;
@@ -143,14 +143,28 @@ begin
     raise exception 'Driver photo with truck is mandatory.' using errcode = 'P0001';
   end if;
   if tg_op = 'UPDATE' and new.load_id <> old.load_id then raise exception 'An allocation cannot move to another load.' using errcode = 'P0001'; end if;
-  if tg_op = 'INSERT' and new.owner_name is null then
-    select contact_name into new.owner_name from public.sawmills where id = new.sawmill_id;
+  if tg_op = 'INSERT' and nullif(trim(new.owner_name), '') is null and public.v2_office() then
+    select contact_name into new.owner_name from public.sawmill_contacts where sawmill_id = new.sawmill_id;
+  end if;
+  if tg_op in ('INSERT','UPDATE') and nullif(trim(new.owner_name), '') is not null then
+    insert into public.sawmill_contacts (sawmill_id, contact_name) values (new.sawmill_id, trim(new.owner_name))
+      on conflict (sawmill_id) do update set contact_name = excluded.contact_name
+      where public.sawmill_contacts.contact_name is null;
   end if;
   if tg_op = 'INSERT' and st = 'under_loading' and new.reached_at is null then
     new.reached_at := now();   -- a sawmill is added when the truck is there (app 3.5: no separate "Truck reached" step)
   end if;
   return coalesce(new, old);
 end $$;
+
+--
+-- Name: v2_contact_stamp(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.v2_contact_stamp() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$ begin new.updated_at := now(); new.updated_by := coalesce(auth.uid(), new.updated_by); return new; end $$;
 
 --
 -- Name: v2_expense_rules(); Type: FUNCTION; Schema: public; Owner: -
@@ -337,6 +351,15 @@ begin
 end $$;
 
 --
+-- Name: v2_office(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.v2_office() RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$ select public.has_perm('plan') or public.has_perm('finance') or public.has_perm('expenses'); $$;
+
+--
 -- Name: v2_post_note(bigint, text, boolean); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -397,6 +420,12 @@ declare n_lines int; n_open int; n_noslip int; moved boolean;
 begin
   if new.truck_stage = 'going_to_load' then new.truck_stage := 'under_loading'; end if;   -- stage removed in app 3.5; older phones may still send it
   moved := (tg_op = 'INSERT' or new.truck_stage is distinct from old.truck_stage);
+  if tg_op = 'UPDATE' and old.truck_stage in ('in_transit','delivered','completed') and not public.v2_office() then
+    raise exception 'This truck has left. Only the owner or accountant can change it now.' using errcode = 'P0001';
+  end if;
+  if moved and new.truck_stage in ('in_transit','delivered','completed') and not public.v2_office() then
+    raise exception 'Staff stop at Loaded. The owner or accountant moves the truck after that.' using errcode = 'P0001';
+  end if;
   if new.truck_stage in ('truck_fixed','under_loading','loaded','in_transit','delivered','completed')
      and coalesce(trim(new.vehicle_no), '') = '' then
     raise exception 'Enter the truck number before moving past Planning.' using errcode = 'P0001';
@@ -1013,6 +1042,19 @@ CREATE TABLE public.profiles (
 );
 
 --
+-- Name: sawmill_contacts; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.sawmill_contacts (
+    sawmill_id bigint NOT NULL,
+    contact_name text,
+    phone text,
+    notes text,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by uuid DEFAULT auth.uid()
+);
+
+--
 -- Name: sawmill_rates; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1053,12 +1095,9 @@ CREATE TABLE public.sawmills (
     id bigint NOT NULL,
     name text NOT NULL,
     place text,
-    phone text,
-    notes text,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     created_by uuid DEFAULT auth.uid(),
     area text,
-    contact_name text,
     CONSTRAINT sawmills_name_check CHECK ((length(TRIM(BOTH FROM name)) > 0))
 );
 
@@ -1097,7 +1136,7 @@ CREATE VIEW public.v_allocations WITH (security_invoker='true') AS
     s.name AS sawmill_name,
     s.place AS sawmill_place,
     s.area AS sawmill_area,
-    s.phone AS sawmill_phone,
+    c.phone AS sawmill_phone,
     ( SELECT count(*) AS count
            FROM public.load_lines x
           WHERE (x.allocation_id = a.id)) AS items_total,
@@ -1107,8 +1146,9 @@ CREATE VIEW public.v_allocations WITH (security_invoker='true') AS
     ( SELECT count(*) AS count
            FROM public.load_files f
           WHERE ((f.allocation_id = a.id) AND (f.kind = 'Weigh slip'::text))) AS weigh_slips
-   FROM (public.load_allocations a
-     JOIN public.sawmills s ON ((s.id = a.sawmill_id)));
+   FROM ((public.load_allocations a
+     JOIN public.sawmills s ON ((s.id = a.sawmill_id)))
+     LEFT JOIN public.sawmill_contacts c ON ((c.sawmill_id = s.id)));
 
 --
 -- Name: v_balances; Type: VIEW; Schema: public; Owner: -
@@ -1446,6 +1486,13 @@ ALTER TABLE ONLY public.profiles
     ADD CONSTRAINT profiles_pkey PRIMARY KEY (id);
 
 --
+-- Name: sawmill_contacts sawmill_contacts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sawmill_contacts
+    ADD CONSTRAINT sawmill_contacts_pkey PRIMARY KEY (sawmill_id);
+
+--
 -- Name: sawmill_rates sawmill_rates_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1472,18 +1519,17 @@ ALTER TABLE ONLY public.wood_types
 
 CREATE INDEX activity_at_idx ON public.activity USING btree (at DESC);
 
+--
+-- Name: activity_load_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX activity_load_idx ON public.activity USING btree (load_id, at DESC);
 
 --
 -- Name: activity_major_load; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX activity_major_load ON public.activity USING btree (load_id, at DESC) WHERE major;
-
---
--- Name: activity_load_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX activity_load_idx ON public.activity USING btree (load_id, at DESC);
 
 --
 -- Name: load_allocations_load_idx; Type: INDEX; Schema: public; Owner: -
@@ -1602,7 +1648,7 @@ UNION ALL
     s.id AS sawmill_id,
     s.name,
     s.place,
-    s.phone,
+    c.phone,
     COALESCE(( SELECT sum(z.amount) AS sum
            FROM public.v_lines z
           WHERE (z.sawmill_id = s.id)), (0)::numeric) AS total_due,
@@ -1613,7 +1659,8 @@ UNION ALL
            FROM public.load_lines z
           WHERE (z.sawmill_id = s.id)) AS bills,
     NULL::date AS oldest_due
-   FROM public.sawmills s
+   FROM (public.sawmills s
+     LEFT JOIN public.sawmill_contacts c ON ((c.sawmill_id = s.id)))
   WHERE public.has_perm('finance'::text)
 UNION ALL
  SELECT 'transporter'::text AS party_kind,
@@ -1791,6 +1838,12 @@ CREATE TRIGGER payments_stamp BEFORE UPDATE ON public.payments FOR EACH ROW EXEC
 --
 
 CREATE TRIGGER profiles_guard BEFORE UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION public.v2_profile_guard();
+
+--
+-- Name: sawmill_contacts sawmill_contacts_stamp; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER sawmill_contacts_stamp BEFORE UPDATE ON public.sawmill_contacts FOR EACH ROW EXECUTE FUNCTION public.v2_contact_stamp();
 
 --
 -- Name: sawmill_rates sawmill_rates_log; Type: TRIGGER; Schema: public; Owner: -
@@ -2072,6 +2125,20 @@ ALTER TABLE ONLY public.profiles
     ADD CONSTRAINT profiles_id_fkey FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
 --
+-- Name: sawmill_contacts sawmill_contacts_sawmill_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sawmill_contacts
+    ADD CONSTRAINT sawmill_contacts_sawmill_id_fkey FOREIGN KEY (sawmill_id) REFERENCES public.sawmills(id) ON DELETE CASCADE;
+
+--
+-- Name: sawmill_contacts sawmill_contacts_updated_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sawmill_contacts
+    ADD CONSTRAINT sawmill_contacts_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES public.profiles(id) ON DELETE SET NULL;
+
+--
 -- Name: sawmill_rates sawmill_rates_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2305,34 +2372,10 @@ ALTER TABLE public.load_tallies ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.loads ENABLE ROW LEVEL SECURITY;
 
 --
--- Name: parties members add parties; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY "members add parties" ON public.parties FOR INSERT TO authenticated WITH CHECK (( SELECT public.is_member() AS is_member));
-
---
 -- Name: sawmills members add sawmills; Type: POLICY; Schema: public; Owner: -
 --
 
 CREATE POLICY "members add sawmills" ON public.sawmills FOR INSERT TO authenticated WITH CHECK (( SELECT public.is_member() AS is_member));
-
---
--- Name: parties members edit parties; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY "members edit parties" ON public.parties FOR UPDATE TO authenticated USING (( SELECT public.is_member() AS is_member)) WITH CHECK (( SELECT public.is_member() AS is_member));
-
---
--- Name: sawmills members edit sawmills; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY "members edit sawmills" ON public.sawmills FOR UPDATE TO authenticated USING (( SELECT public.is_member() AS is_member)) WITH CHECK (( SELECT public.is_member() AS is_member));
-
---
--- Name: parties members read parties; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY "members read parties" ON public.parties FOR SELECT TO authenticated USING (( SELECT public.is_member() AS is_member));
 
 --
 -- Name: sawmills members read sawmills; Type: POLICY; Schema: public; Owner: -
@@ -2381,6 +2424,54 @@ CREATE POLICY "my checks: read" ON public.load_reviews FOR SELECT TO authenticat
 --
 
 CREATE POLICY "my checks: update" ON public.load_reviews FOR UPDATE TO authenticated USING ((user_id = ( SELECT auth.uid() AS uid))) WITH CHECK ((user_id = ( SELECT auth.uid() AS uid)));
+
+--
+-- Name: sawmill_contacts office adds mill contacts; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "office adds mill contacts" ON public.sawmill_contacts FOR INSERT TO authenticated WITH CHECK (( SELECT public.v2_office() AS v2_office));
+
+--
+-- Name: parties office adds parties; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "office adds parties" ON public.parties FOR INSERT TO authenticated WITH CHECK (( SELECT public.v2_office() AS v2_office));
+
+--
+-- Name: sawmill_contacts office deletes mill contacts; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "office deletes mill contacts" ON public.sawmill_contacts FOR DELETE TO authenticated USING (( SELECT public.v2_office() AS v2_office));
+
+--
+-- Name: sawmill_contacts office edits mill contacts; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "office edits mill contacts" ON public.sawmill_contacts FOR UPDATE TO authenticated USING (( SELECT public.v2_office() AS v2_office)) WITH CHECK (( SELECT public.v2_office() AS v2_office));
+
+--
+-- Name: parties office edits parties; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "office edits parties" ON public.parties FOR UPDATE TO authenticated USING (( SELECT public.v2_office() AS v2_office)) WITH CHECK (( SELECT public.v2_office() AS v2_office));
+
+--
+-- Name: sawmills office edits sawmills; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "office edits sawmills" ON public.sawmills FOR UPDATE TO authenticated USING (( SELECT public.v2_office() AS v2_office)) WITH CHECK (( SELECT public.v2_office() AS v2_office));
+
+--
+-- Name: sawmill_contacts office reads mill contacts; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "office reads mill contacts" ON public.sawmill_contacts FOR SELECT TO authenticated USING (( SELECT public.v2_office() AS v2_office));
+
+--
+-- Name: parties office reads parties; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "office reads parties" ON public.parties FOR SELECT TO authenticated USING (( SELECT public.v2_office() AS v2_office));
 
 --
 -- Name: loads owner deletes loads; Type: POLICY; Schema: public; Owner: -
@@ -2523,6 +2614,12 @@ CREATE POLICY "read visible loads" ON public.loads FOR SELECT TO authenticated U
 CREATE POLICY "remove own files or owner" ON public.load_files FOR DELETE TO authenticated USING ((( SELECT public.is_owner() AS is_owner) OR ((created_by = ( SELECT auth.uid() AS uid)) AND ( SELECT public.is_member() AS is_member))));
 
 --
+-- Name: sawmill_contacts; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.sawmill_contacts ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: sawmill_rates; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -2617,6 +2714,13 @@ REVOKE ALL ON FUNCTION public.v2_alloc_rules() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.v2_alloc_rules() TO service_role;
 
 --
+-- Name: FUNCTION v2_contact_stamp(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.v2_contact_stamp() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.v2_contact_stamp() TO service_role;
+
+--
 -- Name: FUNCTION v2_expense_rules(); Type: ACL; Schema: public; Owner: -
 --
 
@@ -2639,12 +2743,16 @@ GRANT ALL ON FUNCTION public.v2_has_driver_photo(p_load bigint) TO authenticated
 GRANT ALL ON FUNCTION public.v2_has_driver_photo(p_load bigint) TO service_role;
 
 --
--- Name: FUNCTION v2_item_alloc(); Type: ACL; Schema: public; Owner: -
+-- Name: FUNCTION v2_is_major(p_entity text, p_action text, p_changes jsonb); Type: ACL; Schema: public; Owner: -
 --
 
 REVOKE ALL ON FUNCTION public.v2_is_major(p_entity text, p_action text, p_changes jsonb) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.v2_is_major(p_entity text, p_action text, p_changes jsonb) TO authenticated;
 GRANT ALL ON FUNCTION public.v2_is_major(p_entity text, p_action text, p_changes jsonb) TO service_role;
+
+--
+-- Name: FUNCTION v2_item_alloc(); Type: ACL; Schema: public; Owner: -
+--
 
 REVOKE ALL ON FUNCTION public.v2_item_alloc() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.v2_item_alloc() TO service_role;
@@ -2670,6 +2778,14 @@ GRANT ALL ON FUNCTION public.v2_log() TO service_role;
 REVOKE ALL ON FUNCTION public.v2_mark_checked(p_load_ids bigint[]) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.v2_mark_checked(p_load_ids bigint[]) TO authenticated;
 GRANT ALL ON FUNCTION public.v2_mark_checked(p_load_ids bigint[]) TO service_role;
+
+--
+-- Name: FUNCTION v2_office(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.v2_office() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.v2_office() TO authenticated;
+GRANT ALL ON FUNCTION public.v2_office() TO service_role;
 
 --
 -- Name: FUNCTION v2_post_note(p_load bigint, p_message text, p_admin_only boolean); Type: ACL; Schema: public; Owner: -
@@ -2931,6 +3047,13 @@ GRANT ALL ON TABLE public.profiles TO authenticated;
 GRANT ALL ON TABLE public.profiles TO service_role;
 
 --
+-- Name: TABLE sawmill_contacts; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.sawmill_contacts TO authenticated;
+GRANT ALL ON TABLE public.sawmill_contacts TO service_role;
+
+--
 -- Name: TABLE sawmill_rates; Type: ACL; Schema: public; Owner: -
 --
 
@@ -3166,6 +3289,9 @@ revoke all on table public.sawmill_rates from service_role; grant DELETE, INSERT
 revoke all on sequence public.sawmill_rates_id_seq from anon; grant SELECT, UPDATE, USAGE on sequence public.sawmill_rates_id_seq to anon;
 revoke all on sequence public.sawmill_rates_id_seq from authenticated; grant SELECT, UPDATE, USAGE on sequence public.sawmill_rates_id_seq to authenticated;
 revoke all on sequence public.sawmill_rates_id_seq from service_role; grant SELECT, UPDATE, USAGE on sequence public.sawmill_rates_id_seq to service_role;
+revoke all on table public.sawmill_contacts from anon;
+revoke all on table public.sawmill_contacts from authenticated; grant DELETE, INSERT, SELECT, UPDATE on table public.sawmill_contacts to authenticated;
+revoke all on table public.sawmill_contacts from service_role; grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.sawmill_contacts to service_role;
 revoke all on table public.sawmills from anon;
 revoke all on table public.sawmills from authenticated; grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.sawmills to authenticated;
 revoke all on table public.sawmills from service_role; grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.sawmills to service_role;
@@ -3291,5 +3417,14 @@ revoke all on function public.v2_tally_rules() from service_role; grant execute 
 revoke all on function public.v2_tally_items() from anon;
 revoke all on function public.v2_tally_items() from authenticated;
 revoke all on function public.v2_tally_items() from service_role; grant execute on function public.v2_tally_items() to service_role;
+
+revoke all on function public.v2_office() from public;
+revoke all on function public.v2_office() from anon;
+revoke all on function public.v2_office() from authenticated; grant execute on function public.v2_office() to authenticated;
+revoke all on function public.v2_office() from service_role; grant execute on function public.v2_office() to service_role;
+revoke all on function public.v2_contact_stamp() from public;
+revoke all on function public.v2_contact_stamp() from anon;
+revoke all on function public.v2_contact_stamp() from authenticated;
+revoke all on function public.v2_contact_stamp() from service_role; grant execute on function public.v2_contact_stamp() to service_role;
 
 commit;

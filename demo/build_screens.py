@@ -17,6 +17,7 @@ PHONE = {   # README picture  <-  demo screenshot
     "staff-sawmills": "22_staff_sawmills", "staff-weigh-slips": "23_weigh_slips", "staff-pdf-button": "25_staff_pdf_button",
     "staff-send-update": "26_staff_send_update", "staff-next-step": "21c_staff_next_step", "add-wood-item": "22a_add_wood_item", "tally-size": "27b_tally_small_only", "tally-grid": "28_tally_grid",
     "tally-summary": "29_tally_summary", "load-with-tally": "30_load_with_tally",
+    "staff-mills": "20b_staff_mills", "mill-history": "17b_mill_history",
 }
 for out, src in PHONE.items():
     im = Image.open(os.path.join(SHOTS, src + ".png")).convert("RGB")

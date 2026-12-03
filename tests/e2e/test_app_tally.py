@@ -44,10 +44,11 @@ def db(sql, params=(), who=None):
 reset_db()
 for k, (uid, email, _) in USERS.items():
     db("insert into auth.users (instance_id,id,aud,role,email) values ('00000000-0000-0000-0000-000000000000',%s,'authenticated','authenticated',%s)", (uid, email))
-db("update public.profiles set full_name='Owner (Aditya & Bharat)' where id=%s", (USERS["owner"][0],))
+db("update public.profiles set full_name='Owner' where id=%s", (USERS["owner"][0],))
 db("update public.profiles set active=true, role='accountant', full_name='Lakshmi', perm_finance=true where id=%s", (USERS["acc"][0],))
 db("update public.profiles set active=true, role='staff', full_name='Ravi' where id=%s", (USERS["staff"][0],))
-mill = db("insert into public.sawmills (name, place, contact_name) values ('Sri Lakshmi Saw Mill','Rajanagaram','Appa Rao') returning id", who="owner")[0][0]
+mill = db("insert into public.sawmills (name, place) values ('Sri Lakshmi Saw Mill','Rajanagaram') returning id", who="owner")[0][0]
+db("insert into public.sawmill_contacts (sawmill_id, contact_name) values (%s, 'Appa Rao')", (mill,), who="owner")
 mill2 = db("insert into public.sawmills (name, place) values ('Durga Saw Mill','Peddapuram') returning id", who="owner")[0][0]
 buyer = db("insert into public.parties (name, city, state, kind) values ('Goel Timber Store','Bornada','Rajasthan','buyer') returning id", who="owner")[0][0]
 LID = db("insert into public.loads (party_id, destination, vehicle_no, capacity_t, driver_name, change_reason) values (%s,'Bornada','AP31TB1234',35,'Sankar','Mango order') returning id", (buyer,), who="owner")[0][0]

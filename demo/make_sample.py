@@ -5,7 +5,7 @@ the local test Postgres, so history, flags, stage rules, permissions and money
 maths are exactly what the live app does. Times are moved onto a realistic
 timeline (1 to 26 Nov 2026, IST).
 
-People: one shared owner login (Aditya & Bharat), the accountant Lakshmi, 10 staff.
+People: one shared owner login ("Owner"), the accountant ("Accountant"), 10 staff. Staff stop at Loaded (3.12).
 Owner enters sawmill rates and all freight / charges; the accountant bills and
 records payments; staff add trucks (straight at Under loading), add each sawmill when the truck
 is there, add wood items, finish loading with the weigh slip, move the truck along and send short
@@ -26,8 +26,8 @@ conn = psycopg.connect(DSN, autocommit=True)
 
 # ---------------------------------------------------------------- people
 P = {}
-people = [("owner", "Owner (Aditya & Bharat)", "owner", None, "owner@adityatraders.demo", False),
-          ("acc", "Lakshmi (Accountant)", "accountant", None, "accounts@adityatraders.demo", True)]
+people = [("owner", "Owner", "owner", None, "owner@adityatraders.demo", False),
+          ("acc", "Accountant", "accountant", None, "accounts@adityatraders.demo", True)]
 staff_names = ["Ravi", "Suresh", "Prasad", "Naidu", "Kiran", "Srinu", "Raju", "Venkat", "Murali", "Gopi"]
 for i, n in enumerate(staff_names, 1):
     ph = f"98480{i:05d}"; people.append((n.lower(), n, "staff", ph, f"{ph}@staff.adityatraders.in", False))
@@ -98,7 +98,9 @@ mills = [("Sri Lakshmi Saw Mill", "Rajanagaram", "Appa Rao"), ("Durga Saw Mill",
          ("Sai Ram Saw Mill", "Narsipatnam", "Chinna Rao"), ("Annapurna Saw Mill", "Rajam", "Krishna"), ("Sri Rama Wood Works", "Anandapuram", "Ramu"),
          ("Kanaka Durga Saw Mill", "Yelamanchili", "Nookaraju"), ("Satya Sai Saw Mill", "Pendurthi", "Babji"), ("Padmavathi Saw Mill", "Pithapuram", "Suri Babu"),
          ("Gowri Shankar Saw Mill", "Rajam", "Ganesh")]
-M = [one("owner", "insert into public.sawmills (name, place, area, contact_name, phone) values (%s,%s,%s,%s,%s) returning id", (n, pl, pl, c, f"94400{i + 1:05d}")) for i, (n, pl, c) in enumerate(mills)]
+M = [one("owner", "insert into public.sawmills (name, place, area) values (%s,%s,%s) returning id", (n, pl, pl)) for (n, pl, c) in mills]
+for i, ((n, pl, c), mid) in enumerate(zip(mills, M)):   # 3.12: contacts are office-only
+    run("owner", "insert into public.sawmill_contacts (sawmill_id, contact_name, phone) values (%s,%s,%s)", (mid, c, f"94400{i + 1:05d}"))
 buyers = [("Goel Timber Store", "Yamunanagar", "Haryana", 15), ("Shree Balaji Timbers", "Jodhpur", "Rajasthan", 30), ("Mahaveer Wood Traders", "Kishangarh", "Rajasthan", 30),
           ("Jain Plywood & Timber", "Jaipur", "Rajasthan", 21), ("Annapurna Traders", "Koraput", "Odisha", 30)]
 B = [one("owner", "insert into public.parties (name, city, state, kind, credit_days, phone) values (%s,%s,%s,'buyer',%s,%s) returning id", (n, c, st, cd, f"98120{i + 1:05d}")) for i, (n, c, st, cd) in enumerate(buyers)]
@@ -195,21 +197,21 @@ def build(target, start, bill=None, cancel=False, single=False, staff_registered
         step(random.uniform(2, 5))
         run(who, "insert into public.load_files (load_id, allocation_id, kind, storage_path, file_name, mime_type) values (%s,%s,'Weigh slip',%s,'slip.jpg','image/svg+xml')", (lid, a, f"demo/kata-{lid}-{a}.svg"))
         run(who, "update public.load_lines set line_status='done', loaded_on=%s, change_reason=%s where allocation_id=%s", (CLOCK[0].date(), "Loading done at this sawmill", a))
-        run(who, "update public.load_allocations set loading_done_at=%s, slip_net_weight_t=%s, change_reason='Loading done, weigh slip taken' where id=%s",
-            (CLOCK[0], round(cap / n_m - random.uniform(.2, 1.2), 2), a))
+        random.uniform(.2, 1.2)   # (was the slip net weight; kept so the sample stays the same)
+        run(who, "update public.load_allocations set loading_done_at=%s, change_reason='Loading done, weigh slip taken' where id=%s", (CLOCK[0], a))
         run("owner", "insert into public.load_costs (load_id, allocation_id, cost_type, amount, paid_to, paid_on, change_reason) values (%s,%s,'Hamali / Loading',%s,'Loading gang',%s,'Paid loading gang')",
             (lid, a, random.choice([3000, 3500, 4000, 6000]), CLOCK[0].date()))
-    step(.5); kata = round(cap - random.uniform(.2, 1.4), 2)
-    run(s1, "update public.loads set truck_stage='loaded', net_weight_t=%s, change_reason=%s where id=%s", (kata, f"All sawmills loaded, kata {kata} T", lid))
+    step(.5); random.uniform(.2, 1.4)   # (was the kata net weight)
+    run(s1, "update public.loads set truck_stage='loaded', change_reason='All sawmills loaded' where id=%s", (lid,))
     run("owner", "insert into public.load_costs (load_id, cost_type, amount, paid_to, paid_on, change_reason) values (%s,'Weighbridge Charges',%s,'Kata',%s,'Final kata')", (lid, random.choice([200, 250, 300]), CLOCK[0].date()))
     if tgt < 4: return lid
     step(random.randint(2, 6)); run("acc", "update public.loads set eway_bill_no=%s, change_reason='E-way bill generated' where id=%s", (str(random.randint(321000000000, 321999999999)), lid))
-    step(1); run(s1, "update public.loads set truck_stage='in_transit', change_reason='Truck left with e-way bill' where id=%s", (lid,))
+    step(1); run("owner", "update public.loads set truck_stage='in_transit', change_reason='Truck left with e-way bill' where id=%s", (lid,))   # staff stop at Loaded (3.12)
     if random.random() < .6:
         step(random.randint(20, 40)); run(s2, "select public.v2_post_note(%s,%s,false)", (lid, random.choice(["Driver called: crossed Nagpur", "Driver called: near Indore, 2 days more", "Truck at Hyderabad, tyre changed, moving"])))
         run("owner", "insert into public.load_costs (load_id, cost_type, amount, paid_on, change_reason) values (%s,'Toll',%s,%s,'Toll paid on the way')", (lid, random.choice([1800, 2400, 3100]), CLOCK[0].date()))
     if tgt < 5: return lid
-    step(random.randint(40, 70)); run(random.choice(["owner", s1]), "update public.loads set truck_stage='delivered' where id=%s", (lid,))
+    step(random.randint(40, 70)); random.choice(["owner", s1]); run("owner", "update public.loads set truck_stage='delivered' where id=%s", (lid,))   # staff stop at Loaded (3.12)
     for (a, mid) in allocs:
         if random.random() < .7:
             step(2); amt = one("acc", "select sum(amount) from public.v_lines where allocation_id=%s", (a,))
@@ -268,7 +270,7 @@ for who, when in [("owner", "2026-11-25 20:30+05:30"), ("acc", "2026-11-25 19:00
     conn.execute("""insert into public.load_reviews (load_id, user_id, reviewed_at) select id, %s, %s from public.loads where created_at < %s
                     on conflict (load_id, user_id) do update set reviewed_at = greatest(public.load_reviews.reviewed_at, excluded.reviewed_at)""", (P[who], when, when))
 
-tables = ["profiles", "sawmills", "parties", "app_settings", "wood_types", "expense_categories", "loads", "load_allocations", "load_tallies", "load_lines", "line_prices", "load_costs",
+tables = ["profiles", "sawmills", "sawmill_contacts", "parties", "app_settings", "wood_types", "expense_categories", "loads", "load_allocations", "load_tallies", "load_lines", "line_prices", "load_costs",
           "load_billing", "payments", "load_files", "sawmill_rates", "activity", "load_reviews"]
 data = {"generated": dt.datetime.now(IST).isoformat(), "now": END.isoformat(), "people": P, "tables": {}}
 for t in tables:

@@ -62,8 +62,9 @@ ok("has_perm: owner has every permission", one("owner", "select public.has_perm(
 ok("has_perm: staff has none", one("staff", "select public.has_perm('finance') or public.has_perm('plan') or public.has_perm('expenses') or public.has_perm('people')") is False)
 ok("has_perm: freight operator has expenses only", one("freight", "select public.has_perm('expenses') and not public.has_perm('finance') and not public.has_perm('plan')"))
 
-mill_a = one("owner", "insert into public.sawmills (name, place, contact_name) values ('Sawmill A', 'Rajanagaram', 'Appa Rao') returning id")
-mill_b = one("staff", "insert into public.sawmills (name, place, contact_name) values ('Sawmill B', 'Peddapuram', 'Ramana') returning id")
+mill_a = one("owner", "insert into public.sawmills (name, place) values ('Sawmill A', 'Rajanagaram') returning id")
+run("owner", "insert into public.sawmill_contacts (sawmill_id, contact_name, phone, notes) values (%s, 'Appa Rao', '9876500001', 'Pays on Fridays')", (mill_a,), fetch=False)
+mill_b = one("staff", "insert into public.sawmills (name, place) values ('Sawmill B', 'Peddapuram') returning id")
 mill_c = one("staff", "insert into public.sawmills (name, place) values ('Sawmill C', 'Rajam') returning id")
 buyer = one("owner", "insert into public.parties (name, city, state, kind, credit_days) values ('Goel Timber Store','Yamunanagar','Haryana','buyer',15) returning id")
 trans = one("owner", "insert into public.parties (name, city, kind) values ('Sri Sai Transport','Rajahmundry','transporter') returning id")
@@ -117,7 +118,7 @@ ok("T2 licence and C-Book still 'not provided' and nothing blocks", run("staff",
 A = one("staff", "insert into public.load_allocations (load_id, sawmill_id, party_name, change_reason) values (%s,%s,'Sri Lakshmi Timbers','Mill A loading') returning id", (L2, mill_a))
 B = one("staff", "insert into public.load_allocations (load_id, sawmill_id) values (%s,%s) returning id", (L2, mill_b))
 C = one("staff", "insert into public.load_allocations (load_id, sawmill_id) values (%s,%s) returning id", (L2, mill_c))
-ok("T3 sawmill owner name is prefilled from the mill (kept separate from party name)", run("staff", "select owner_name, party_name from public.load_allocations where id=%s", (A,))[0] == ("Appa Rao", "Sri Lakshmi Timbers"))
+ok("3.12: staff do not get the mill's saved owner name; party name kept separately", run("staff", "select owner_name, party_name from public.load_allocations where id=%s", (A,))[0] == (None, "Sri Lakshmi Timbers"))
 e = err("staff", "insert into public.load_allocations (load_id, sawmill_id) values (%s,%s)", (L2, mill_a))
 ok("T3 the same sawmill is not added twice to one trip (add items instead)", e and "duplicate key" in e, e)
 items = [(A, "Country Wood", "large", 300, "CFT", None, '3" x 3" x 6\''), (A, "Country Wood", "medium", 200, "CFT", None, None),
@@ -229,8 +230,16 @@ ok("T9 rate changes are in the money-only history", count("acc", "select * from 
 ok("3.6: rates, item rates and freight / charges are major updates", count("acc", "select * from public.activity where entity in ('sawmill_rates','line_prices','load_costs') and not major") == 0 and count("acc", "select * from public.activity where entity in ('sawmill_rates','line_prices','load_costs') and major") >= 5)
 
 # ---------------------------------------------------------------- billing through to paid
-run("staff", "update public.loads set truck_stage='in_transit', change_reason='Left' where id=%s", (L2,), fetch=False)
-run("staff", "update public.loads set truck_stage='delivered', party_id=%s, transporter_id=%s, change_reason='Unloaded' where id=%s", (buyer, trans, L2), fetch=False)
+e = err("staff", "update public.loads set truck_stage='in_transit', change_reason='Left' where id=%s", (L2,))
+ok("3.12: staff stop at Loaded (cannot mark In transit)", e and "Staff stop at Loaded" in e, e)
+ok("3.12: the load is still Loaded after the refusal", one("owner", "select truck_stage from public.loads where id=%s", (L2,)) == "loaded")
+run("acc", "update public.loads set truck_stage='in_transit', change_reason='Left' where id=%s", (L2,), fetch=False)
+for st in ["delivered", "loaded", "under_loading"]:
+    e = err("staff", f"update public.loads set truck_stage='{st}', change_reason='x' where id=%s", (L2,))
+    ok(f"3.12: staff cannot move a truck that has left (to {st})", e and "has left" in e, e)
+e = err("staff", "update public.loads set driver_name='Someone else', change_reason='x' where id=%s", (L2,))
+ok("3.12: staff cannot change a truck that has left", e and "has left" in e, e)
+run("acc", "update public.loads set truck_stage='delivered', party_id=%s, transporter_id=%s, change_reason='Unloaded' where id=%s", (buyer, trans, L2), fetch=False)
 ok("delivered load is Ready to bill (for finance)", one("acc", "select bill_stage from public.v_loads where id=%s", (L2,)) == "ready_to_bill")
 for who in ["staff", "acc"]:
     e = err(who, "update public.loads set truck_stage='completed', change_reason='x' where id=%s", (L2,))
@@ -298,6 +307,42 @@ run(None, "insert into storage.objects (bucket_id, name, owner) values ('lorry-f
 ok("3.8: the final slip file opens only for owner and accountant", one("staff", "select count(*) from storage.objects where name like 'final/%%'") == 0 and one("freight", "select count(*) from storage.objects where name like 'final/%%'") == 0
    and one("acc", "select count(*) from storage.objects where name like 'final/%%'") == 1 and one("owner", "select count(*) from storage.objects where name like 'final/%%'") == 1)
 ok("3.8: the owner can remove the stored file of a deleted load", one("owner", "with d as (delete from storage.objects where name='final/l2/slip.jpg' returning 1) select count(*) from d") == 1)
+
+# ---------------------------------------------------------------- 3.12: mill contacts and buyers stay in the office
+ok("3.12: the sawmills table has no phone, contact or notes columns", one(None, "select count(*) from information_schema.columns where table_schema='public' and table_name='sawmills' and column_name in ('phone','contact_name','notes')") == 0)
+ok("3.12: staff read mill names and places", run("staff", "select name, place from public.sawmills where id=%s", (mill_a,)) == [("Sawmill A", "Rajanagaram")])
+ok("3.12: staff get no mill contacts from the database", one("staff", "select count(*) from public.sawmill_contacts") == 0)
+for who in ["owner", "acc", "freight"]:
+    ok(f"3.12: the office reads mill contacts ({who})", run(who, "select contact_name, phone from public.sawmill_contacts where sawmill_id=%s", (mill_a,)) == [("Appa Rao", "9876500001")])
+ok("3.12: staff's sawmill list on a load carries no phone", run("staff", "select sawmill_phone from public.v_allocations where id=%s", (A,)) == [(None,)])
+ok("3.12: the owner's sawmill list on a load carries the phone", run("owner", "select sawmill_phone from public.v_allocations where id=%s", (A,)) == [("9876500001",)])
+e = err("staff", "insert into public.sawmill_contacts (sawmill_id, phone) values (%s, '9000000000')", (mill_c,))
+ok("3.12: staff cannot write mill contacts", e and "row-level security" in e, e)
+ok("3.12: staff cannot edit a saved mill (0 rows)", one("staff", "with u as (update public.sawmills set name='Renamed' where id=%s returning 1) select count(*) from u", (mill_a,)) == 0
+   and one("owner", "select name from public.sawmills where id=%s", (mill_a,)) == "Sawmill A")
+ok("3.12: the office edits a saved mill", one("acc", "with u as (update public.sawmills set area='East Godavari' where id=%s returning 1) select count(*) from u", (mill_a,)) == 1)
+mill_d = one("staff", "insert into public.sawmills (name, place) values ('Sawmill D', 'Mandapeta') returning id")
+ok("3.12: staff can still add a new mill name while loading", mill_d is not None)
+ok("3.12: owner edits a mill's phone", one("owner", "with u as (update public.sawmill_contacts set phone='9876500009' where sawmill_id=%s returning updated_by) select count(*) from u", (mill_a,)) == 1
+   and one("owner", "select updated_by::text from public.sawmill_contacts where sawmill_id=%s", (mill_a,)) == U["owner"])
+ok("3.12: staff do not get buyers or transporters", one("staff", "select count(*) from public.parties") == 0)
+ok("3.12: staff's load carries no buyer or transporter details", run("staff", "select party_name, party_phone, transporter_phone from public.v_loads where id=%s", (L2,))[0] == (None, None, None)
+   and run("owner", "select party_name from public.v_loads where id=%s", (L2,))[0][0] is not None)
+e = err("staff", "insert into public.parties (name, kind) values ('New buyer', 'buyer')")
+ok("3.12: staff cannot add buyers", e and "row-level security" in e, e)
+ok("3.12: the office reads buyers and transporters", one("acc", "select count(*) from public.parties") == 2 and one("freight", "select count(*) from public.parties") == 2)
+L4 = one("staff", "insert into public.loads (load_date, vehicle_no, capacity_t, driver_name, truck_stage) values ('2026-12-03','AP05AB1111',30,'Mohan','under_loading') returning id")
+run("staff", "insert into public.load_files (load_id, kind, storage_path) values (%s,'Driver with truck','v2/l4/driver.jpg')", (L4,), fetch=False)
+A4 = one("staff", "insert into public.load_allocations (load_id, sawmill_id, owner_name) values (%s,%s,'Venkat') returning id", (L4, mill_d))
+ok("3.12: an owner name staff type stays on the load", one("staff", "select owner_name from public.load_allocations where id=%s", (A4,)) == "Venkat")
+ok("3.12: ...and becomes the new mill's saved contact name (office sees it)", one("owner", "select contact_name from public.sawmill_contacts where sawmill_id=%s", (mill_d,)) == "Venkat")
+A4b = one("staff", "insert into public.load_allocations (load_id, sawmill_id, owner_name) values (%s,%s,'Someone') returning id", (L4, mill_a))
+ok("3.12: a name staff type never overwrites a saved contact name", one("owner", "select contact_name from public.sawmill_contacts where sawmill_id=%s", (mill_a,)) == "Appa Rao")
+run("staff", "delete from public.load_allocations where id=%s", (A4b,), fetch=False)
+A4c = one("owner", "insert into public.load_allocations (load_id, sawmill_id) values (%s,%s) returning id", (L4, mill_a))
+ok("3.12: for the office, the owner name is filled from the saved contact", one("owner", "select owner_name from public.load_allocations where id=%s", (A4c,)) == "Appa Rao")
+ok("3.12: helper v2_office: staff no, freight yes", one("staff", "select public.v2_office()") is False and one("freight", "select public.v2_office()") is True)
+ok("3.12: anonymous has no access to mill contacts", one(None, "select has_table_privilege('anon', 'public.sawmill_contacts', 'select')") is False)
 
 # ---------------------------------------------------------------- Test 10 (database part): one shared record
 ok("T10 a change by staff is immediately what the owner reads", one("owner", "select notes from public.loads where id=%s", (L2,)) == "Tarpaulin tied")
