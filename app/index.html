@@ -263,7 +263,7 @@ footer{text-align:center;color:var(--mut);font-size:12.5px;margin-top:18px}
 const CFG = window.ADITYA_CONFIG || {};
 const SUPABASE_URL = CFG.url || "https://yqcsmuycditxkhvdfwyz.supabase.co";
 const SUPABASE_KEY = CFG.key || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlxY3NtdXljZGl0eGtodmRmd3l6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzI3MzcsImV4cCI6MjExMTEwODczN30.qNVM2PJWVsK35nxS8da07YMh4xxrHpu4r2YNFpxSOJU";
-const APP_VERSION = "3.13 (3 Dec 2026)";
+const APP_VERSION = "3.14 (3 Dec 2026)";
 const JSPDF_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
 const AUTOTABLE_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js";
 const XLSX_URL = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
@@ -544,6 +544,8 @@ async function afterLogin(){
 }
 
 /* Mill phone numbers and owner names live in sawmill_contacts, which only the office can read (owner, 3 Dec 2026). */
+/* A sawmill's owner name, for the office only: the one kept on that truck, else the mill's saved contact. Staff get none. */
+const millOwnerOf = a => isOffice() ? (a.owner_name || (S.sawmills.find(m => m.id === a.sawmill_id) || {}).contact_name || null) : null;
 async function fetchMills(){
   const [mills, cs] = await Promise.all([q(sb.from("sawmills").select("*").order("name")), isOffice() ? q(sb.from("sawmill_contacts").select("*")) : Promise.resolve([])]);
   const by = Object.fromEntries(cs.map(c => [c.sawmill_id, c]));
@@ -761,6 +763,7 @@ async function renderLoad(id){
       q(sb.from("load_tallies").select("*").eq("load_id", id).order("id"))
     ]);
     S.settings = Object.fromEntries(sets.map(x => [x.key, Number(x.value)]));
+    if (isOffice() && allocs.some(a => !S.sawmills.some(m => m.id === a.sawmill_id))) S.sawmills = await fetchMills();   // a mill saved on another phone: get its owner name
     if (canSeeExp()) costs = await q(sb.from("load_costs").select("*").eq("load_id", id).order("id"));
     if (can("finance")) [bill, pays] = await Promise.all([
       q(sb.from("load_billing").select("*").eq("load_id", id).maybeSingle()),
@@ -856,7 +859,7 @@ async function renderLoad(id){
     const its = lines.filter(x => x.allocation_id === a.id);
     const chgA = freshIds.has("load_allocations:" + a.id);
     return `<div class="alloc" ${chgA ? 'style="background:#fff7f6"' : ""}><div class="hd"><b class="grow">${esc(a.sawmill_name)}${a.sawmill_place ? `<span class="mut small">, ${esc(a.sawmill_place)}</span>` : ""}</b>${chgA ? `<span class="flag edited">Changed</span>` : ""}</div>
-      <div class="sub">Owner: ${esc(a.owner_name || "—")}</div>
+      ${millOwnerOf(a) ? `<div class="sub">Owner: ${esc(millOwnerOf(a))}</div>` : ""}
       ${a.loading_done_at ? `<div class="small" style="margin-bottom:6px"><span class="ok-pill">Loading done · ${esc(dShort(a.loading_done_at))}</span></div>` : ""}
       ${(canTally() ? tallies : []).filter(t => t.allocation_id === a.id).map(t => { const tt = tallyTotals(t.counts), chgT = freshIds.has("load_tallies:" + t.id);
         return `<div class="tally" ${chgT ? 'style="background:#fff7f6"' : ""}><div class="row"><b class="grow">Piece tally · ${esc(t.wood_type)}</b>${chgT ? `<span class="flag edited">Changed</span>` : ""}<a class="btn sm" href="#/tally/${a.id}/${t.id}" data-opentally="${t.id}">Open tally</a></div>
@@ -1180,16 +1183,16 @@ const feedLinks = () => document.querySelectorAll("[data-ratemill]").forEach(x =
 
 /* ---------- sawmill allocation (one per sawmill on a truck trip) ---------- */
 async function allocForm(L, a, done){
-  /* Owner, 30 Nov 2026: only the name everyone uses for the sawmill (the "party name") and the owner's name. */
+  /* Owner, 3 Dec 2026: only the name everyone uses for the sawmill (the "party name"). No owner name here:
+     the office keeps a mill's owner name and phone on the Mills page. */
   const norm = x => String(x || "").trim().replace(/\s+/g, " ").toLowerCase();
   const freshMills = async () => { try { S.sawmills = await fetchMills(); } catch(e) {} };   // names saved on other phones
   if (!a) await freshMills();
   const v = await sheet({title: a ? "Edit sawmill" : "Add sawmill to " + L.load_no, intro: a ? "" : "Then add its wood items (one sawmill can have several).", fields: [
-    {id:"mill_name", label:"Party name", type:"text", list:[...new Set(S.sawmills.map(m => m.name))], value:a?.sawmill_name ?? "", required:true, placeholder:"The name you call this sawmill", hint:"Pick a saved name or type a new one."},
-    {id:"owner_name", label:"Owner name", type:"text", value:a?.owner_name ?? ""}
+    {id:"mill_name", label:"Party name", type:"text", list:[...new Set(S.sawmills.map(m => m.name))], value:a?.sawmill_name ?? "", required:true, placeholder:"The name you call this sawmill", hint:"Pick a saved name or type a new one."}
   ], ok: a ? "Save" : "Add sawmill", danger: a ? "Remove sawmill" : null});
   if (!v) return;
-  const name = String(v.mill_name || "").trim().replace(/\s+/g, " "), owner = String(v.owner_name || "").trim() || null;
+  const name = String(v.mill_name || "").trim().replace(/\s+/g, " ");
   try {
     if (v.__danger) { if (!confirm("Remove " + a.sawmill_name + " and its wood items from this truck?")) return; await q(sb.from("load_allocations").delete().eq("id", a.id)); toast("Removed."); return done(); }
     if (!name) return toast("Enter the party name.", true);
@@ -1197,10 +1200,10 @@ async function allocForm(L, a, done){
     let millId = a && norm(name) === norm(a.sawmill_name) ? a.sawmill_id : find();
     if (!millId) { await freshMills(); millId = find(); }
     if (!millId) {   // a name nobody has used yet becomes a saved sawmill for everyone
-      const m = await q(sb.from("sawmills").insert({name}).select().single());   // the owner name typed here becomes its saved contact (database)
-      S.sawmills = S.sawmills.concat({...m, contact_name: isOffice() ? owner : null, phone: null, notes: null}).sort((x, y) => x.name.localeCompare(y.name)); millId = m.id;
+      const m = await q(sb.from("sawmills").insert({name}).select().single());
+      S.sawmills = S.sawmills.concat({...m, contact_name: null, phone: null, notes: null}).sort((x, y) => x.name.localeCompare(y.name)); millId = m.id;
     }
-    const rec = {sawmill_id: millId, owner_name: owner, change_reason: a ? null : "Sawmill added to the truck"};
+    const rec = {sawmill_id: millId, change_reason: a ? null : "Sawmill added to the truck"};   // the office's saved owner name is filled in by the database
     if (a) await q(sb.from("load_allocations").update(rec).eq("id", a.id));
     else await q(sb.from("load_allocations").insert({...rec, load_id:L.id}));
     toast(a ? "Saved." : "Sawmill added."); done();
@@ -1517,7 +1520,7 @@ function loadDoc(L, allocs, lines, owner){
   const rows = []; let sl = 0;
   allocs.forEach(a => {
     const its = lines.filter(x => x.allocation_id === a.id).sort((x, y) => (SIZE_ORDER[x.size_grade] ?? 3) - (SIZE_ORDER[y.size_grade] ?? 3) || x.id - y.id);
-    its.forEach((x, i) => rows.push({sl: ++sl, mill: a.sawmill_name, millOwner: a.owner_name, first: i === 0, span: its.length,
+    its.forEach((x, i) => rows.push({sl: ++sl, mill: a.sawmill_name, millOwner: millOwnerOf(a), first: i === 0, span: its.length,
       product: (ds => x.wood_type + (ds.length === 1 ? " – " + detailText(ds) : ds.length ? "\n" + ds.map(y => "- " + detailText([y])).join("\n") : ""))(detailsOf(x)), size: GRADES[x.size_grade] || (detailsOf(x).length ? "Others" : "-"),
       qty: x.tally_id ? cft2(x.quantity) : (x.quantity == null ? "-" : Number(x.quantity).toLocaleString("en-IN", {maximumFractionDigits:3})), unit: x.unit,
       rate: owner && x.rate != null ? Number(x.rate) : null, amount: owner && x.amount != null ? Number(x.amount) : null}));
@@ -2214,7 +2217,7 @@ async function excelFor(loads, fileName, {balances = true} = {}){
     ...(X ? {"Freight (₹)":n(l.freight_total), "All expenses (₹)":n(l.costs_total)} : {}),
     ...(F ? {"Purchase total (₹)":n(l.purchase_total), "Invoice no":l.invoice_no, "Invoice date":l.invoice_date, "Invoice total (₹)":n(l.invoice_total), "Due date":l.due_date, "Received (₹)":n(l.received), "Bill stage":BILL[l.bill_stage]} : {}),
     ...(seesHistory() ? {"Last major change":dExact(l.last_at), "Last change by":person(l.last_by)} : {})}));
-  const s2 = lines.map(x => ({"Load":byId[x.load_id]?.load_no, "Saw Mill Name":x.sawmill_name, "Place":x.sawmill_place, "Sawmill owner":x.owner_name, "Party name":x.party_name, "Wood":x.wood_type, "Item description":detailText(detailsOf(x)) || null, "Size":GRADES[x.size_grade] || (detailsOf(x).length ? "Others" : ""), "Quantity":n(x.quantity), "Unit":x.unit, "Pieces":n(x.pieces), "Length (ft)":n(x.length_ft), "Status":LINE_ST[x.line_status], "Loaded on":x.loaded_on, ...(F ? {"Rate (₹)":n(x.rate), "Adjustment (₹)":n(x.adjustment), "Amount (₹)":n(x.amount)} : {})}));
+  const s2 = lines.map(x => ({"Load":byId[x.load_id]?.load_no, "Saw Mill Name":x.sawmill_name, "Place":x.sawmill_place, ...(isOffice() ? {"Sawmill owner":x.owner_name} : {}), "Party name":x.party_name, "Wood":x.wood_type, "Item description":detailText(detailsOf(x)) || null, "Size":GRADES[x.size_grade] || (detailsOf(x).length ? "Others" : ""), "Quantity":n(x.quantity), "Unit":x.unit, "Pieces":n(x.pieces), "Length (ft)":n(x.length_ft), "Status":LINE_ST[x.line_status], "Loaded on":x.loaded_on, ...(F ? {"Rate (₹)":n(x.rate), "Adjustment (₹)":n(x.adjustment), "Amount (₹)":n(x.amount)} : {})}));
   const s3 = files.map(f => ({"Load":byId[f.load_id]?.load_no, "Document":f.kind, "Saw Mill Name":f.allocation_id ? (lines.find(x => x.allocation_id === f.allocation_id) || {}).sawmill_name : "", "Uploaded":dExact(f.created_at), "By":person(f.created_by)}));
   const s4 = acts.map(a => ({"When (exact)":dExact(a.at), "Load":byId[a.load_id]?.load_no, "Who":person(a.actor), "Stage then":STAGE[a.truck_stage] || "", "What":(ENTITY[a.entity] || a.entity) + " " + a.action, "Details":a.action === "note" ? a.reason : JSON.stringify(a.changes || {}), "Reason":a.action === "note" ? "" : (a.reason || "")}));
   const wb = XLSX.utils.book_new();

@@ -1,4 +1,4 @@
-# TimberTrack: design notes (version 3.12)
+# TimberTrack: design notes (version 3.14)
 
 ## People and permissions
 
@@ -24,7 +24,7 @@ On every truck, staff see **one big next-step button** that says what to do next
    - The **photo of the driver beside the truck is compulsory**: **Take photo** opens the camera, **Upload** picks a photo already on the phone (3.11; also on the truck's page as Retake photo / Upload). Without it, a red box reads "Driver photo with truck is mandatory.", the photo tile is outlined in red, and nothing is saved.
    - The driving licence and C-Book are optional. When missing they show "Not Provided" in grey.
    - The truck is saved straight at **Under loading**. There is no "Going to load" stage any more.
-2. **Add sawmill** when the truck is at it, with two fields only: the **party name** (the name the business, staff and transporters use for that sawmill) and the **owner name** (optional). Pick a saved name or type a new one; a new name is saved as a sawmill for everyone, and a saved name typed in any capitals or spacing is matched to it. The saved owner name fills in by itself. The time is recorded as the truck's arrival at that sawmill. Staff never get a mill's saved owner name or phone (3.12): the owner name they type stays on the load, and fills the mill's saved contact if it has none.
+2. **Add sawmill** when the truck is at it, with one field only (3.14): the **party name** (the name the business, staff and transporters use for that sawmill). Pick a saved name or type a new one; a new name is saved for everyone. There is no owner name box: the office keeps a mill's owner name and phone on the Mills page, and the owner and accountant see that saved owner name on each sawmill of the truck. Staff never see it.
 3. **Add wood item** (3.13, owner's design): wood type (from the saved list), then **Item description**, then **Load for: Rajasthan or Others** (two big buttons).
    - **Rajasthan:** Small, Medium and Large quantity boxes appear together (the mill works out the three quantities in its own Excel). One Add item saves one wood item for each size filled in, so rates and the PDF stay per size. A description is optional and is one note for all sizes, without piece counts.
    - **Others:** no sizes. The description is required (for example "Firewood – round cutting"), with any number of lines, each with its own number of pieces (+ Add description, × removes a line), then the quantity.

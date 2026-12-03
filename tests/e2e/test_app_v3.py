@@ -176,20 +176,20 @@ try:
     a.goto(BASE + f"#/load/{LID}"); wait_load_page(a); a.click("#chk"); a.wait_for_selector("text=Marked as checked")
 
     # ============================================================ Test 3 (3 sawmills, several items)
-    def add_alloc(name, owner_name, shows=None):
+    def add_alloc(name, shows=None):
         s.click("#addAlloc"); s.wait_for_selector("#sf_mill_name")
         if name == "Sawmill A":
-            check("Add sawmill asks only Party name and Owner name (no notes, no reason)", lambda: truthy(s.locator(".sheet .f > span").all_inner_texts() == ["Party name", "Owner name"], s.locator(".sheet .f > span").all_inner_texts()))
+            check("3.14: Add sawmill asks only the Party name (no owner name, no notes, no reason)", lambda: (truthy(s.locator(".sheet .f > span").all_inner_texts() == ["Party name"], s.locator(".sheet .f > span").all_inner_texts()), expect(s.locator("#sf_owner_name")).to_have_count(0)))
             shot(s, "12a_add_sawmill")
-        sheet(s, {"mill_name": name, "owner_name": owner_name})
+        sheet(s, {"mill_name": name})
         s.wait_for_selector(f".alloc:has-text('{shows or name}')", timeout=8000); s.wait_for_timeout(300)
 
     def add_item(mill, vals):
         s.locator(f".alloc:has-text('{mill}') [data-additem]").click(); sheet(s, vals); s.wait_for_timeout(500); wait_load_page(s)
     db("with m as (insert into public.sawmills (name, place, area) values ('Sawmill B','Peddapuram','East Godavari') returning id) insert into public.sawmill_contacts (sawmill_id, contact_name, phone) select id, 'Ramana', '9440012345' from m")   # a mill the office already saved
-    add_alloc("Sawmill A", "Appa Rao")
-    add_alloc("  sawmill b ", "", "Sawmill B")   # saved name typed loosely: that sawmill is used (staff do not get its saved owner name)
-    add_alloc("Sawmill C", "Krishna")
+    add_alloc("Sawmill A")
+    add_alloc("  sawmill b ", "Sawmill B")   # saved name typed loosely: that sawmill is used (staff do not get its saved owner name)
+    add_alloc("Sawmill C")
     # 3.13 (owner, 3 Dec 2026): wood type, item description, then Load for: Rajasthan (Small, Medium, Large at once) or Others
     s.locator(".alloc:has-text('Sawmill A') [data-additem]").click(); s.wait_for_selector("#sf_wood_type")
     vis = lambda: s.locator(".sheet .f:visible > span").all_inner_texts()
@@ -241,9 +241,9 @@ try:
     s.click("#sheetCancel") if s.locator("#sheetCancel").count() else None
     counts = db("select (select count(*) from public.loads where vehicle_no='AP39TB5678'), (select count(*) from public.load_allocations where load_id=%s), (select count(*) from public.load_lines where load_id=%s)", (LID, LID))[0]
     check("T3 one truck trip, 3 sawmills, 4 wood items (no duplicate trucks)", lambda: truthy(counts == (1, 3, 4), counts))
-    check("T3 a new party name becomes a saved sawmill; the owner name typed becomes its saved contact (office only)", lambda: truthy(db("select c.contact_name, a.owner_name from public.load_allocations a join public.sawmills s on s.id=a.sawmill_id left join public.sawmill_contacts c on c.sawmill_id=s.id where s.name='Sawmill A'") == [("Appa Rao", "Appa Rao")]))
+    check("T3 a new party name becomes a saved sawmill (no owner name or contact from the truck form)", lambda: truthy(db("select c.contact_name, a.owner_name from public.load_allocations a join public.sawmills s on s.id=a.sawmill_id left join public.sawmill_contacts c on c.sawmill_id=s.id where s.name='Sawmill A'") == [(None, None)]))
     check("T3 a saved name typed loosely reuses that sawmill (no duplicate); staff do not get its saved owner name", lambda: truthy(db("select count(distinct s.id), max(a.owner_name) from public.sawmills s left join public.load_allocations a on a.sawmill_id=s.id where lower(s.name)='sawmill b'")[0] == (1, None)))
-    check("3.12: staff's sawmill card shows no saved owner name or phone", lambda: (expect(s.locator(".alloc:has-text('Sawmill B') .sub")).to_have_text("Owner: —"), expect(s.locator("main")).not_to_contain_text("9440012345")))
+    check("3.14: staff's sawmill cards show no owner line, saved owner name or phone", lambda: (expect(s.locator(".alloc .sub")).to_have_count(0), expect(s.locator("main")).not_to_contain_text("Ramana"), expect(s.locator("main")).not_to_contain_text("9440012345")))
     check("T3 load summary keeps CFT and Pieces apart", lambda: truthy(db("select qty_summary from public.v_loads where id=%s", (LID,))[0][0] == "1,100 CFT + 100 Pieces"))
     shot(s, "12_staff_sawmills")
     # 3.8: Save load sits left of Share on WhatsApp; it checks the office has everything and goes back to the list
@@ -295,6 +295,7 @@ try:
 
     # ============================================================ owner enters freight and other charges (Test 7)
     o.goto(BASE + f"#/load/{LID}"); wait_load_page(o)
+    check("3.14: the owner sees Sawmill B's saved owner name on the truck (from Mills), staff do not", lambda: (expect(o.locator(".alloc:has-text('Sawmill B') .sub")).to_have_text("Owner: Ramana"), expect(o.locator(".alloc:has-text('Sawmill A') .sub")).to_have_count(0)))
     o.click("#addExp"); sheet(o, {"cost_type": "Truck Freight", "amount": "95000", "paid_to": "Sri Sai Transport"}); wait_load_page(o)
     o.click("#addExp"); sheet(o, {"cost_type": "Hamali / Loading", "amount": "6000", "allocation_id": "Sawmill A", "receipt": IMG})
     o.wait_for_selector(".tot:has-text('Hamali / Loading')", timeout=10000); wait_load_page(o)
