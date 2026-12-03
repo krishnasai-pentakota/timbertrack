@@ -1,4 +1,4 @@
-"""Browser test of the DEMO page (app 3.13) + screenshots for the walkthrough guide.
+"""Browser test of the DEMO page (app 3.14) + screenshots for the walkthrough guide.
 Serves demo2/out on localhost; supabase-js, SheetJS and jsPDF are served from local copies.
 Phone-sized screens (390 x 844)."""
 import json, os, re, subprocess, sys, time
@@ -210,7 +210,7 @@ try:
     def add_item(mill, vals):
         pg.locator(f".alloc:has-text('{mill}') [data-additem]").click(); sheet(vals); pg.wait_for_timeout(400); wait_load()
     add_alloc("Durga Saw Mill", "Durga"); add_alloc("Sai Ram Saw Mill")
-    ok("3.12: saved party names reused; staff do not get the saved owner name", lambda: (expect(pg.locator(".alloc:has-text('Durga Saw Mill') .sub")).to_have_text("Owner: —"), expect(pg.locator(".alloc:has-text('Sai Ram Saw Mill') .sub")).to_have_text("Owner: —"), expect(pg.locator("main")).not_to_contain_text("Chinna Rao")))
+    ok("3.12: saved party names reused; staff do not get the saved owner name", lambda: (expect(pg.locator(".alloc .sub")).to_have_count(0), expect(pg.locator("main")).not_to_contain_text("Chinna Rao")))
     add_item("Durga Saw Mill", {"wood_type": "Country Wood", "market": "rajasthan", "sizes_large": "700", "unit": "CFT"})
     add_item("Durga Saw Mill", {"wood_type": "Acacia", "market": "rajasthan", "sizes_medium": "200", "unit": "CFT"})
     pg.locator(".alloc:has-text('Sai Ram Saw Mill') [data-additem]").click(); pg.wait_for_selector("#sf_wood_type")
