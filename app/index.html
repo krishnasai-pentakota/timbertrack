@@ -177,7 +177,10 @@ nav.bottom a .dot{position:absolute;top:6px;right:calc(50% - 20px);min-width:18p
 .tl.adm .what::before{content:"Money only · ";font-weight:700;color:var(--amber)}
 /* forms */
 label.f{display:block;margin-bottom:12px}
-label.f>span{display:block;font-weight:600;margin-bottom:4px;font-size:14.5px}
+label.f>span,div.f>span{display:block;font-weight:600;margin-bottom:4px;font-size:14.5px}
+div.f{margin-bottom:12px}
+.nopcs .dp{display:none}.nopcs .drow{grid-template-columns:1fr auto}
+.three.sizes3{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.sizes3 .in{padding-left:10px;padding-right:6px}.sizes3 label{display:block}.sizes3 label>span{display:block;font-size:13.5px;font-weight:600;margin-bottom:3px}
 .in{width:100%;min-height:46px;padding:9px 12px;border:1.5px solid var(--line);border-radius:11px;background:var(--card);font-size:16px}
 textarea.in{min-height:76px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -260,7 +263,7 @@ footer{text-align:center;color:var(--mut);font-size:12.5px;margin-top:18px}
 const CFG = window.ADITYA_CONFIG || {};
 const SUPABASE_URL = CFG.url || "https://yqcsmuycditxkhvdfwyz.supabase.co";
 const SUPABASE_KEY = CFG.key || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlxY3NtdXljZGl0eGtodmRmd3l6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzI3MzcsImV4cCI6MjExMTEwODczN30.qNVM2PJWVsK35nxS8da07YMh4xxrHpu4r2YNFpxSOJU";
-const APP_VERSION = "3.12 (3 Dec 2026)";
+const APP_VERSION = "3.13 (3 Dec 2026)";
 const JSPDF_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
 const AUTOTABLE_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js";
 const XLSX_URL = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
@@ -404,6 +407,8 @@ function sheet({title, intro = "", fields = [], ok = "Save", danger = null}){
       if (f.type === "details") return `<div class="f"><span>${esc(f.label)}</span><div id="sf_${f.id}_rows">${(f.value && f.value.length ? f.value : [{}]).map(detRow).join("")}</div><button type="button" class="btn sm" id="sf_${f.id}_add">+ Add description</button>${f.hint ? `<div class="hint">${esc(f.hint)}</div>` : ""}</div>`;
       if (f.type === "textarea") return `<label class="f"><span class="${req}">${esc(f.label)}</span><textarea class="in" id="sf_${f.id}" placeholder="${esc(f.placeholder || "")}">${esc(f.value ?? "")}</textarea>${f.hint ? `<div class="hint">${esc(f.hint)}</div>` : ""}</label>`;
       if (f.type === "file") return `<label class="f"><span>${esc(f.label)}</span><input class="in" id="sf_${f.id}" type="file" accept="image/*,application/pdf"></label>`;
+      if (f.type === "choice") return `<div class="f"><span class="${req}">${esc(f.label)}</span><input type="hidden" id="sf_${f.id}" value="${esc(f.value ?? "")}"><div class="seg" role="group" aria-label="${esc(f.label)}">${f.options.map(([v, l]) => `<button type="button" class="segb" data-seg="${esc(f.id)}" data-v="${esc(v)}" aria-pressed="${String(v) === String(f.value ?? "")}">${esc(l)}</button>`).join("")}</div>${f.hint ? `<div class="hint">${esc(f.hint)}</div>` : ""}</div>`;
+      if (f.type === "sizes") return `<div class="f"><span class="${req}">${esc(f.label)}</span><div class="three sizes3">${Object.entries(GRADES).map(([g, l], i) => `<label><span>${esc(l)}</span><input class="in" id="sf_${f.id}${i ? "_" + g : ""}" data-g="${g}" type="number" inputmode="decimal" step="any" min="0" value="${esc((f.value || {})[g] ?? "")}" aria-label="${esc(l)}"></label>`).join("")}</div>${f.hint ? `<div class="hint">${esc(f.hint)}</div>` : ""}</div>`;
       if (f.type === "check") return `<label class="row" style="margin-bottom:12px"><input type="checkbox" id="sf_${f.id}" ${f.value ? "checked" : ""} style="width:22px;height:22px"> <span>${esc(f.label)}</span></label>`;
       return `<label class="f"><span class="${req}">${esc(f.label)}</span><input class="in" id="sf_${f.id}" type="${f.type || "text"}" ${f.type === "number" ? `inputmode="${f.step === "1" ? "numeric" : "decimal"}" step="${f.step || "any"}"` : ""} ${f.list ? `list="sl_${f.id}"` : ""} value="${esc(f.value ?? "")}" placeholder="${esc(f.placeholder || "")}" autocomplete="off">${f.list ? `<datalist id="sl_${f.id}">${f.list.map(x => `<option value="${esc(x)}">`).join("")}</datalist>` : ""}${f.hint ? `<div class="hint">${esc(f.hint)}</div>` : ""}</label>`;
     };
@@ -412,7 +417,12 @@ function sheet({title, intro = "", fields = [], ok = "Save", danger = null}){
       <div class="row"><button type="button" class="btn" id="sheetCancel">Cancel</button>${danger ? `<button type="button" class="btn red" id="sheetDanger">${esc(danger)}</button>` : ""}<button class="btn pri grow" id="sheetOk">${esc(ok)}</button></div></form></div>`;
     document.body.appendChild(bg);
     const shown = f => !f.showIf || $("sf_" + f.showIf[0]).value === f.showIf[1];
-    const showHide = () => fields.filter(f => f.showIf).forEach(f => $("sf_" + f.id).closest("label").classList.toggle("hidden", !shown(f)));
+    const showHide = () => fields.filter(f => f.showIf).forEach(f => { const el = $("sf_" + f.id); (el.closest(".f") || el.closest("label")).classList.toggle("hidden", !shown(f)); });
+    bg.querySelectorAll("[data-seg]").forEach(b => b.onclick = () => {   // choice: one button pressed; its value goes to the hidden box
+      const h = $("sf_" + b.dataset.seg); h.value = b.dataset.v;
+      bg.querySelectorAll(`[data-seg="${b.dataset.seg}"]`).forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      h.dispatchEvent(new Event("change"));
+    });
     fields.filter(f => f.showIf).forEach(f => $("sf_" + f.showIf[0]).addEventListener("change", () => { showHide(); if (shown(f)) $("sf_" + f.id).focus(); }));
     showHide();
     fields.filter(f => f.type === "details").forEach(f => {
@@ -426,7 +436,7 @@ function sheet({title, intro = "", fields = [], ok = "Save", danger = null}){
     });
     fields.filter(f => f.requiredIf).forEach(f => $("sf_" + f.requiredIf[0]).addEventListener("change", e => { if (e.target.value === f.requiredIf[1]) $("sf_" + f.id).focus(); }));
     const close = v => { bg.remove(); resolve(v); };
-    const first = bg.querySelector("input,select,textarea"); if (first) first.focus({preventScroll:true});   // immediately: a delayed focus could steal typing from another box
+    const first = bg.querySelector("input:not([type=hidden]),select,textarea"); if (first) first.focus({preventScroll:true});   // immediately: a delayed focus could steal typing from another box
     bg.addEventListener("click", e => { if (e.target === bg) close(null); });
     $("sheetCancel").onclick = () => close(null);
     if (danger) $("sheetDanger").onclick = () => close({__danger: true});
@@ -445,7 +455,20 @@ function sheet({title, intro = "", fields = [], ok = "Save", danger = null}){
           continue;
         }
         const el = $("sf_" + f.id);
-        if (!shown(f)) { out[f.id] = ""; continue; }
+        if (!shown(f)) { out[f.id] = f.type === "sizes" ? {} : ""; continue; }
+        if (f.type === "sizes") {
+          const boxes = [...el.closest(".sizes3").querySelectorAll("input")], vals = {};
+          const bad = boxes.find(b => (b.validity && b.validity.badInput) || (b.value.trim() !== "" && (isNaN(Number(b.value)) || Number(b.value) < 0)));
+          if (bad) { $("sheetErr").textContent = "Check the number in: " + bad.getAttribute("aria-label"); bad.focus(); return; }
+          boxes.forEach(b => { if (b.value.trim() !== "" && Number(b.value) > 0) vals[b.dataset.g] = Number(b.value); });
+          if (f.required && !Object.keys(vals).length) { $("sheetErr").textContent = f.requiredMsg || "Fill in: " + f.label; boxes[0].focus(); return; }
+          out[f.id] = vals; continue;
+        }
+        if (f.type === "choice") {
+          out[f.id] = el.value;
+          if (f.required && !out[f.id]) { $("sheetErr").textContent = f.requiredMsg || "Choose: " + f.label; bg.querySelector(`[data-seg="${f.id}"]`).focus(); return; }
+          continue;
+        }
         out[f.id] = f.type === "check" ? el.checked : f.type === "file" ? (el.files[0] || null) : el.value.trim();
         if (f.required && !out[f.id]) { $("sheetErr").textContent = (f.type === "file" ? "Add: " : "Fill in: ") + f.label; el.focus(); return; }
         if (f.requiredIf && !out[f.id] && $("sf_" + f.requiredIf[0]).value === f.requiredIf[1]) { $("sheetErr").textContent = f.requiredMsg || "Fill in: " + f.label; el.focus(); return; }
@@ -841,7 +864,7 @@ async function renderLoad(id){
       ${its.length ? its.map(ln => {
         const chg = freshIds.has("load_lines:" + ln.id) || freshIds.has("line_prices:" + ln.id);
         return `<div class="item" ${chg ? 'style="background:#fff7f6"' : ""}><div class="row"><b class="grow">${esc(ln.wood_type)}</b>${chg ? `<span class="flag edited">Changed</span>` : ""}${ln.tally_id && canTally() ? `<span class="na-pill">From tally</span>` : ""}</div>
-          <div class="small"><b class="num">${esc(ln.tally_id ? cft2(ln.quantity) + " CFT" : qty(ln.quantity, ln.unit))}</b> · ${esc(GRADES[ln.size_grade] || (detailsOf(ln).length ? "Other size" : "Size not set"))}</div>${detHtml(ln)}
+          <div class="small"><b class="num">${esc(ln.tally_id ? cft2(ln.quantity) + " CFT" : qty(ln.quantity, ln.unit))}</b> · ${esc(GRADES[ln.size_grade] || (detailsOf(ln).length ? "Others" : "Size not set"))}</div>${detHtml(ln)}
           ${canSeeRates() ? `<div class="price">Purchase: ${ln.rate != null ? `<b class="num">${inr(ln.rate)}</b> per ${esc(ln.unit)}${Number(ln.adjustment) ? ` ${Number(ln.adjustment) < 0 ? "−" : "+"} ${inr(Math.abs(Number(ln.adjustment)))} adj.` : ""} = <b class="num">${inr(ln.amount)}</b>` : `<span class="mut">no rate yet</span>`} ${can("rates") ? `<button class="btn sm" data-rate="${ln.id}" style="margin-left:6px">${ln.rate != null ? "Change rate" : "Set rate"}</button>` : ""}</div>` : ""}
           <div class="row" style="margin-top:6px">${ln.tally_id ? (canTally() ? `<a class="btn sm" href="#/tally/${a.id}/${ln.tally_id}">Open tally</a>` : "") : `<button class="btn sm" data-item="${ln.id}">Edit</button>`}</div></div>`;
       }).join("") : `<p class="small mut">No wood items yet.</p>`}
@@ -1185,16 +1208,24 @@ async function allocForm(L, a, done){
 }
 /* ---------- wood item inside a sawmill allocation ---------- */
 async function itemForm(a, ln, done){
-  /* Owner, 30 Nov 2026: wood type, size (Small / Medium / Large / Other), item descriptions (any number, each with its pieces), quantity and unit. Pieces are a unit. */
+  /* Owner, 3 Dec 2026: wood type, then the item description, then "Load for": Rajasthan or Others.
+     Rajasthan: Small, Medium and Large boxes at once (one wood item is saved for each size filled in; the mill works out the three quantities).
+     Others: no sizes; the staff write what it is in the description (e.g. firewood, round or square cutting) and the quantity. */
   const units = UNITS.includes(ln?.unit) || !ln ? UNITS : [...UNITS, ln.unit];
-  const other = !!ln && !ln.size_grade && detailsOf(ln).length > 0;   // saved earlier with "Other"
-  const v = await sheet({title: (ln ? "Edit wood item · " : "Add wood item · ") + a.sawmill_name, fields: [
+  const market = !ln ? "" : ln.size_grade ? "rajasthan" : (detailsOf(ln).length ? "others" : "");
+  const p = sheet({title: (ln ? "Edit wood item · " : "Add wood item · ") + a.sawmill_name, fields: [
     {id:"wood_type", label:"Wood type", type:"text", list:S.woods, value:ln?.wood_type ?? "", required:true, placeholder:"Search: Country Wood, Acacia, Teak…", hint: can("plan") ? "A new name is added to the list for everyone." : "Pick from the list. The owner can add new wood types."},
-    {id:"size_grade", label:"Size", type:"select", options:[["", "— choose —"], ...Object.entries(GRADES), ["other", "Other (write the size or shape)"]], value: other ? "other" : (ln?.size_grade ?? ""), required:true},
-    {id:"details", label:"Item description", type:"details", value: detailsOf(ln), hint:"Size, shape or other details, with the number of pieces (optional). Add a line for each size. Needed when Size is Other.", requiredIf:["size_grade", "other"], requiredMsg:"Size is Other: write the size or shape in Item description."},
-    {id:"quantity", label:"Quantity", type:"number", value:ln?.quantity ?? "", min:0, required:true},
+    {id:"details", label:"Item description", type:"details", value: detailsOf(ln), hint:"Needed for Others: what it is, the size or shape, and the number of pieces (e.g. Firewood – round cutting). Optional for Rajasthan.", requiredIf:["market", "others"], requiredMsg:"Others: write what it is in Item description (e.g. Firewood – round cutting)."},
+    {id:"market", label:"Load for", type:"choice", options:[["rajasthan", "Rajasthan"], ["others", "Others"]], value: market, required:true, requiredMsg:"Choose Rajasthan or Others."},
+    {id:"sizes", label:"Quantity for each size", type:"sizes", showIf:["market", "rajasthan"], value: ln && ln.size_grade ? {[ln.size_grade]: ln.quantity} : {}, required:true, requiredMsg:"Rajasthan: enter the quantity for at least one size.", hint:"Fill in only the sizes in this load."},
+    {id:"quantity", label:"Quantity", type:"number", showIf:["market", "others"], value: ln && !ln.size_grade ? (ln.quantity ?? "") : "", min:0, required:true},
     {id:"unit", label:"Unit", type:"select", options:units.map(u => [u, u]), value:ln?.unit ?? "CFT"}
   ], ok: ln ? "Save" : "Add item", danger: ln ? "Remove item" : null});
+  // Rajasthan: the description is one note for every size, so it has no piece counts
+  const sync = () => { const box = $("sf_details_rows"); if (!box) return; const raj = $("sf_market").value === "rajasthan";
+    box.classList.toggle("nopcs", raj); if (raj) box.querySelectorAll(".dp").forEach(x => x.value = ""); };
+  $("sf_market").addEventListener("change", sync); sync();
+  const v = await p;
   if (!v) return;
   try {
     if (v.__danger) { if (!confirm("Remove this wood item?")) return; await q(sb.from("load_lines").delete().eq("id", ln.id)); toast("Removed."); return done(); }
@@ -1203,13 +1234,19 @@ async function itemForm(a, ln, done){
       if (!can("plan")) return toast("Choose a wood type from the list. The owner can add new ones.", true);
       await q(sb.from("wood_types").insert({name: wood})); S.woods.push(wood);
     }
-    const rec = {wood_type: known || wood, size_grade: v.size_grade === "other" ? null : v.size_grade, details: v.details.length ? v.details : null, dimensions: v.details.length ? detailText(v.details) : null, quantity: num(v.quantity), unit: v.unit, change_reason: null};
-    if (ln) await q(sb.from("load_lines").update(rec).eq("id", ln.id));
-    else {
-      const st = (S.loads.find(l => l.id === a.load_id) || {}).truck_stage;
-      await q(sb.from("load_lines").insert({...rec, allocation_id: a.id, line_status: OWNER_STAGES.includes(st) ? "planned" : "loading"}));
-    }
-    toast(ln ? "Saved." : "Item added."); done();
+    const raj = v.market === "rajasthan";
+    const det = raj ? v.details.map(x => ({d: x.d, pcs: null})) : v.details;
+    const base = {wood_type: known || wood, details: det.length ? det : null, dimensions: det.length ? detailText(det) : null, unit: v.unit, change_reason: null};
+    // one record per wood item: Rajasthan gives one for each size filled in (Small, Medium, Large order)
+    const recs = raj ? Object.keys(GRADES).filter(g => v.sizes[g] != null).map(g => ({...base, size_grade: g, quantity: v.sizes[g]}))
+                     : [{...base, size_grade: null, quantity: num(v.quantity)}];
+    const st = (S.loads.find(l => l.id === a.load_id) || {}).truck_stage;
+    const fresh = r => ({...r, allocation_id: a.id, line_status: OWNER_STAGES.includes(st) ? "planned" : "loading"});
+    if (ln) {   // editing: this item takes the first size filled in; any other size filled in becomes a new item
+      await q(sb.from("load_lines").update(recs[0]).eq("id", ln.id));
+      if (recs.length > 1) await q(sb.from("load_lines").insert(recs.slice(1).map(fresh)));
+    } else await q(sb.from("load_lines").insert(recs.map(fresh)));
+    toast(ln ? (recs.length > 1 ? "Saved, and " + (recs.length - 1) + " size" + (recs.length > 2 ? "s" : "") + " added." : "Saved.") : (recs.length > 1 ? recs.length + " items added (one per size)." : "Item added.")); done();
   } catch(e) { toast(errText(e), true); }
 }
 /* Purchase rate for one item (finance). Suggests the sawmill's rate card effective on the load date, else its last rate. */
@@ -1481,7 +1518,7 @@ function loadDoc(L, allocs, lines, owner){
   allocs.forEach(a => {
     const its = lines.filter(x => x.allocation_id === a.id).sort((x, y) => (SIZE_ORDER[x.size_grade] ?? 3) - (SIZE_ORDER[y.size_grade] ?? 3) || x.id - y.id);
     its.forEach((x, i) => rows.push({sl: ++sl, mill: a.sawmill_name, millOwner: a.owner_name, first: i === 0, span: its.length,
-      product: (ds => x.wood_type + (ds.length === 1 ? " – " + detailText(ds) : ds.length ? "\n" + ds.map(y => "- " + detailText([y])).join("\n") : ""))(detailsOf(x)), size: GRADES[x.size_grade] || (detailsOf(x).length ? "Other" : "-"),
+      product: (ds => x.wood_type + (ds.length === 1 ? " – " + detailText(ds) : ds.length ? "\n" + ds.map(y => "- " + detailText([y])).join("\n") : ""))(detailsOf(x)), size: GRADES[x.size_grade] || (detailsOf(x).length ? "Others" : "-"),
       qty: x.tally_id ? cft2(x.quantity) : (x.quantity == null ? "-" : Number(x.quantity).toLocaleString("en-IN", {maximumFractionDigits:3})), unit: x.unit,
       rate: owner && x.rate != null ? Number(x.rate) : null, amount: owner && x.amount != null ? Number(x.amount) : null}));
   });
@@ -1908,7 +1945,7 @@ async function renderMillHistory(mid){
     const as = allocs.filter(a => a.load_id === l.id), its = lines.filter(x => x.load_id === l.id), slips = as.reduce((n, a) => n + Number(a.weigh_slips || 0), 0);
     return `<a class="loadc" href="#/load/${l.id}" data-mh="${l.id}"><div class="t1"><span class="no">${esc(dDay(l.load_date))}</span>${l.vehicle_no ? `<span class="veh">${esc(l.vehicle_no)}</span>` : ""}<span class="grow"></span>${stagePill(l.truck_stage)}</div>
       <div class="t2">${esc(l.load_no)}${l.driver_name ? " · " + esc(l.driver_name) : ""}${as[0] && as[0].owner_name ? " · owner " + esc(as[0].owner_name) : ""}</div>
-      ${its.length ? `<table class="t" style="margin-top:6px">${its.map(x => `<tr><td>${esc(x.wood_type)}${x.size_grade ? " · " + esc(GRADES[x.size_grade] || x.size_grade) : ""}${detailsOf(x).length ? `<div class="tiny mut">${esc(detailText(detailsOf(x)))}</div>` : x.dimensions ? `<div class="tiny mut">${esc(x.dimensions)}</div>` : ""}</td><td class="r num">${esc(qty(x.quantity, x.unit))}</td></tr>`).join("")}</table>` : `<div class="small mut">No wood items.</div>`}
+      ${its.length ? `<table class="t" style="margin-top:6px">${its.map(x => `<tr><td>${esc(x.wood_type)}${x.size_grade ? " · " + esc(GRADES[x.size_grade] || x.size_grade) : detailsOf(x).length ? " · Others" : ""}${detailsOf(x).length ? `<div class="tiny mut">${esc(detailText(detailsOf(x)))}</div>` : x.dimensions ? `<div class="tiny mut">${esc(x.dimensions)}</div>` : ""}</td><td class="r num">${esc(qty(x.quantity, x.unit))}</td></tr>`).join("")}</table>` : `<div class="small mut">No wood items.</div>`}
       <div class="small" style="margin-top:6px">Weigh slip: ${slips ? `<span class="ok-pill">${slips} uploaded</span>` : `<span class="na-pill">Not Uploaded</span>`}</div></a>`;
   }).join("") : `<div class="empty">${loads.length ? "No loads from this mill in these dates." : "No loads from this mill yet."}</div>`;
   $("app").innerHTML = h;
@@ -2177,7 +2214,7 @@ async function excelFor(loads, fileName, {balances = true} = {}){
     ...(X ? {"Freight (₹)":n(l.freight_total), "All expenses (₹)":n(l.costs_total)} : {}),
     ...(F ? {"Purchase total (₹)":n(l.purchase_total), "Invoice no":l.invoice_no, "Invoice date":l.invoice_date, "Invoice total (₹)":n(l.invoice_total), "Due date":l.due_date, "Received (₹)":n(l.received), "Bill stage":BILL[l.bill_stage]} : {}),
     ...(seesHistory() ? {"Last major change":dExact(l.last_at), "Last change by":person(l.last_by)} : {})}));
-  const s2 = lines.map(x => ({"Load":byId[x.load_id]?.load_no, "Saw Mill Name":x.sawmill_name, "Place":x.sawmill_place, "Sawmill owner":x.owner_name, "Party name":x.party_name, "Wood":x.wood_type, "Item description":detailText(detailsOf(x)) || null, "Size":GRADES[x.size_grade] || "", "Quantity":n(x.quantity), "Unit":x.unit, "Pieces":n(x.pieces), "Length (ft)":n(x.length_ft), "Status":LINE_ST[x.line_status], "Loaded on":x.loaded_on, ...(F ? {"Rate (₹)":n(x.rate), "Adjustment (₹)":n(x.adjustment), "Amount (₹)":n(x.amount)} : {})}));
+  const s2 = lines.map(x => ({"Load":byId[x.load_id]?.load_no, "Saw Mill Name":x.sawmill_name, "Place":x.sawmill_place, "Sawmill owner":x.owner_name, "Party name":x.party_name, "Wood":x.wood_type, "Item description":detailText(detailsOf(x)) || null, "Size":GRADES[x.size_grade] || (detailsOf(x).length ? "Others" : ""), "Quantity":n(x.quantity), "Unit":x.unit, "Pieces":n(x.pieces), "Length (ft)":n(x.length_ft), "Status":LINE_ST[x.line_status], "Loaded on":x.loaded_on, ...(F ? {"Rate (₹)":n(x.rate), "Adjustment (₹)":n(x.adjustment), "Amount (₹)":n(x.amount)} : {})}));
   const s3 = files.map(f => ({"Load":byId[f.load_id]?.load_no, "Document":f.kind, "Saw Mill Name":f.allocation_id ? (lines.find(x => x.allocation_id === f.allocation_id) || {}).sawmill_name : "", "Uploaded":dExact(f.created_at), "By":person(f.created_by)}));
   const s4 = acts.map(a => ({"When (exact)":dExact(a.at), "Load":byId[a.load_id]?.load_no, "Who":person(a.actor), "Stage then":STAGE[a.truck_stage] || "", "What":(ENTITY[a.entity] || a.entity) + " " + a.action, "Details":a.action === "note" ? a.reason : JSON.stringify(a.changes || {}), "Reason":a.action === "note" ? "" : (a.reason || "")}));
   const wb = XLSX.utils.book_new();

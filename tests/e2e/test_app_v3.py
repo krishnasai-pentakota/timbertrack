@@ -77,6 +77,7 @@ def sheet(pg, values, ok_btn=True):
         if t.startswith("SELECT"):
             el.select_option(value=str(v)[1:]) if str(v).startswith("=") else el.select_option(label=v)
         elif t.endswith("checkbox"): el.set_checked(bool(v))
+        elif t.endswith("hidden"): pg.click(f".sheet [data-seg='{k}'][data-v='{v}']")   # Rajasthan / Others buttons
         elif t.endswith("file"): el.set_input_files(v)
         else: el.fill(str(v))
     if ok_btn:
@@ -189,23 +190,34 @@ try:
     add_alloc("Sawmill A", "Appa Rao")
     add_alloc("  sawmill b ", "", "Sawmill B")   # saved name typed loosely: that sawmill is used (staff do not get its saved owner name)
     add_alloc("Sawmill C", "Krishna")
-    add_item("Sawmill A", {"wood_type": "Country Wood", "size_grade": "Large", "quantity": "700", "unit": "CFT"})
-    add_item("Sawmill A", {"wood_type": "Country Wood", "size_grade": "Medium", "quantity": "200", "unit": "CFT"})
-    add_item("Sawmill B", {"wood_type": "Acacia", "size_grade": "=other", "details": "Round pieces", "quantity": "200", "unit": "CFT"})
-    s.locator(".alloc:has-text('Sawmill C') [data-additem]").click(); s.wait_for_selector("#sf_wood_type")
+    # 3.13 (owner, 3 Dec 2026): wood type, item description, then Load for: Rajasthan (Small, Medium, Large at once) or Others
+    s.locator(".alloc:has-text('Sawmill A') [data-additem]").click(); s.wait_for_selector("#sf_wood_type")
     vis = lambda: s.locator(".sheet .f:visible > span").all_inner_texts()
-    check("3.7: Add wood item shows wood type, size, item description, quantity, unit (no pieces, length, status or notes)", lambda: truthy(vis() == ["Wood type", "Size", "Item description", "Quantity", "Unit"], vis()))
-    check("3.7: the size list has Small, Medium, Large and Other", lambda: truthy(s.locator("#sf_size_grade option").all_inner_texts()[1:] == ["Small", "Medium", "Large", "Other (write the size or shape)"], s.locator("#sf_size_grade option").all_inner_texts()))
-    s.select_option("#sf_size_grade", value="other"); s.wait_for_timeout(150)
-    check("3.7: choosing Other moves the cursor to Item description", lambda: truthy(s.evaluate("document.activeElement.id") == "sf_details", s.evaluate("document.activeElement.id")))
-    shot(s, "22b_size_other")
-    s.fill("#sf_wood_type", "Teak"); s.fill("#sf_quantity", "1"); s.click("#sheetOk"); s.wait_for_timeout(300)
-    check("3.7: with Other, the description must be written (the form stays open)", lambda: (expect(s.locator("#sheetErr")).to_contain_text("Size is Other: write the size or shape in Item description."), expect(s.locator(".sheet")).to_be_visible()))
+    check("3.13: Add wood item opens with wood type, item description, then Load for (Rajasthan / Others), then unit", lambda: (truthy(vis() == ["Wood type", "Item description", "Load for", "Unit"], vis()),
+        truthy(s.locator(".sheet [data-seg=market]").all_inner_texts() == ["Rajasthan", "Others"], s.locator(".sheet [data-seg=market]").all_inner_texts()), expect(s.locator("#sf_size_grade")).to_have_count(0)))
+    s.fill("#sf_wood_type", "Country Wood"); s.click("#sheetOk"); s.wait_for_timeout(250)
+    check("3.13: Rajasthan or Others must be chosen", lambda: (expect(s.locator("#sheetErr")).to_have_text("Choose Rajasthan or Others."), expect(s.locator(".sheet")).to_be_visible()))
+    s.click(".sheet [data-seg=market][data-v=rajasthan]"); s.wait_for_timeout(150)
+    check("3.13: Rajasthan shows Small, Medium and Large together (no single quantity box, no pieces boxes)", lambda: (truthy(vis() == ["Wood type", "Item description", "Load for", "Quantity for each size", "Unit"], vis()),
+        truthy(s.locator(".sheet .sizes3 label > span").all_inner_texts() == ["Small", "Medium", "Large"]), truthy(all(s.locator(x).is_visible() for x in ["#sf_sizes", "#sf_sizes_medium", "#sf_sizes_large"])),
+        expect(s.locator(".sheet .drow .dp")).to_be_hidden(), expect(s.locator(".sheet [data-v=rajasthan]")).to_have_attribute("aria-pressed", "true"),
+        truthy(s.evaluate("document.activeElement.id") == "sf_sizes", s.evaluate("document.activeElement.id"))))
+    s.click("#sheetOk"); s.wait_for_timeout(250)
+    check("3.13: Rajasthan needs at least one size quantity", lambda: expect(s.locator("#sheetErr")).to_have_text("Rajasthan: enter the quantity for at least one size."))
+    shot(s, "22b_rajasthan_sizes", False)
+    s.fill("#sf_sizes_large", "700"); s.fill("#sf_sizes_medium", "200"); s.click("#sheetOk"); s.wait_for_selector(".sheet", state="detached", timeout=8000); wait_load_page(s)
+    check("3.13: one Add item with Medium 200 and Large 700 saves two wood items, one per size", lambda: truthy(db("select size_grade, quantity::float, unit, details from public.load_lines a join public.load_allocations b on b.id=a.allocation_id join public.sawmills m on m.id=b.sawmill_id where m.name='Sawmill A' order by a.id") == [("medium", 200.0, "CFT", None), ("large", 700.0, "CFT", None)]))
+    check("3.13: the toast says two items were added", lambda: expect(s.locator(".toast")).to_contain_text("2 items added (one per size)"))
+    s.locator(".alloc:has-text('Sawmill B') [data-additem]").click(); s.wait_for_selector("#sf_wood_type")
+    s.fill("#sf_wood_type", "Acacia"); s.click(".sheet [data-seg=market][data-v=others]"); s.wait_for_timeout(150)
+    check("3.13: Others shows no sizes, only Quantity, and the description boxes keep their pieces", lambda: (truthy(vis() == ["Wood type", "Item description", "Load for", "Quantity", "Unit"], vis()), expect(s.locator(".sheet .drow .dp")).to_be_visible()))
+    s.fill("#sf_quantity", "200"); s.click("#sheetOk"); s.wait_for_timeout(250)
+    check("3.13: Others needs the item description", lambda: (expect(s.locator("#sheetErr")).to_have_text("Others: write what it is in Item description (e.g. Firewood – round cutting)."), expect(s.locator(".sheet")).to_be_visible()))
     check("units without Quintal and Kg", lambda: truthy(s.locator("#sf_unit option").all_inner_texts() == ["CFT", "CBM", "RFT", "SFT", "Tons", "Pieces"], s.locator("#sf_unit option").all_inner_texts()))
-    s.click("#sheetCancel")
-    # 3.8: one item, several descriptions, each with its number of pieces
+    s.fill("#sf_details", "Round pieces"); s.click("#sheetOk"); s.wait_for_selector(".sheet", state="detached", timeout=8000); wait_load_page(s)
+    # 3.8: one item, several descriptions, each with its number of pieces (an Others item)
     s.locator(".alloc:has-text('Sawmill C') [data-additem]").click(); s.wait_for_selector("#sf_wood_type")
-    s.fill("#sf_wood_type", "Teak"); s.select_option("#sf_size_grade", label="Small"); s.fill("#sf_quantity", "100"); s.select_option("#sf_unit", label="Pieces")
+    s.fill("#sf_wood_type", "Teak"); s.click(".sheet [data-seg=market][data-v=others]"); s.fill("#sf_quantity", "100"); s.select_option("#sf_unit", label="Pieces")
     s.fill("#sf_details", "6 ft × 5 in"); s.locator(".drow .dp").nth(0).fill("20")
     s.click("#sf_details_add"); s.locator(".drow .dd").nth(1).fill("4 ft round"); s.locator(".drow .dp").nth(1).fill("12")
     s.click("#sf_details_add"); s.locator(".drow .dp").nth(2).fill("5"); s.click("#sheetOk"); s.wait_for_timeout(250)
@@ -214,11 +226,16 @@ try:
     check("3.8: '+ Add description' adds a line and × removes it", lambda: truthy(s.locator(".drow").count() == 2, s.locator(".drow").count()))
     shot(s, "22c_item_descriptions", False)
     s.click("#sheetOk"); s.wait_for_selector(".sheet", state="detached", timeout=8000); wait_load_page(s)
-    check("3.6: an 'Other' item keeps its description and no size", lambda: truthy(db("select size_grade, dimensions from public.load_lines where wood_type='Acacia'") == [(None, "Round pieces")]))
-    check("3.8: the item keeps each description with its pieces (and one text for older phones)", lambda: truthy(db("select size_grade, details, dimensions from public.load_lines where wood_type='Teak'") == [("small", [{"d": "6 ft × 5 in", "pcs": 20}, {"d": "4 ft round", "pcs": 12}], "6 ft × 5 in – 20 pcs; 4 ft round – 12 pcs")], db("select size_grade, details, dimensions from public.load_lines where wood_type='Teak'")))
-    check("3.8: the items show 'Other size', each description with its pieces, and the pieces total", lambda: (expect(s.locator(".alloc:has-text('Sawmill B') .item")).to_contain_text("Other size"), expect(s.locator(".alloc:has-text('Sawmill B') .item .dets")).to_contain_text("Round pieces"),
-        expect(s.locator(".alloc:has-text('Sawmill C') .item .dets li").nth(0)).to_have_text("6 ft × 5 in · 20 pcs"), expect(s.locator(".alloc:has-text('Sawmill C') .item .dets li").nth(1)).to_have_text("4 ft round · 12 pcs"), expect(s.locator(".alloc:has-text('Sawmill C') .item .dets")).to_contain_text("Total in descriptions: 32 pcs")))
-    s.locator(".alloc:has-text('Sawmill C') [data-additem]").click(); sheet(s, {"wood_type": "Sandalwood", "size_grade": "Small", "quantity": "1", "unit": "CFT"}, ok_btn=False)
+    check("3.13: an Others item keeps its description and no size", lambda: truthy(db("select size_grade, dimensions from public.load_lines where wood_type='Acacia'") == [(None, "Round pieces")]))
+    check("3.8: the item keeps each description with its pieces (and one text for older phones)", lambda: truthy(db("select size_grade, details, dimensions from public.load_lines where wood_type='Teak'") == [(None, [{"d": "6 ft × 5 in", "pcs": 20}, {"d": "4 ft round", "pcs": 12}], "6 ft × 5 in – 20 pcs; 4 ft round – 12 pcs")]))
+    check("3.13: the items show 'Others', each description with its pieces, and the pieces total", lambda: (expect(s.locator(".alloc:has-text('Sawmill B') .item")).to_contain_text("Others"), expect(s.locator(".alloc:has-text('Sawmill B') .item .dets")).to_contain_text("Round pieces"),
+        expect(s.locator(".alloc:has-text('Sawmill C') .item .dets li").nth(0)).to_have_text("6 ft × 5 in · 20 pcs"), expect(s.locator(".alloc:has-text('Sawmill C') .item .dets li").nth(1)).to_have_text("4 ft round · 12 pcs"), expect(s.locator(".alloc:has-text('Sawmill C') .item .dets")).to_contain_text("Total in descriptions")))
+    # editing a Rajasthan item opens with Rajasthan pressed and its own size filled in
+    s.locator(".alloc:has-text('Sawmill A') .item:has-text('Large') [data-item]").first.click(); s.wait_for_selector("#sf_sizes_large")
+    check("3.13: editing a Rajasthan item shows Rajasthan pressed and its size filled in", lambda: (expect(s.locator(".sheet [data-v=rajasthan]")).to_have_attribute("aria-pressed", "true"),
+        truthy(s.input_value("#sf_sizes_large") == "700" and s.input_value("#sf_sizes") == "" and s.input_value("#sf_sizes_medium") == "")))
+    s.click("#sheetCancel"); s.wait_for_timeout(150)
+    s.locator(".alloc:has-text('Sawmill C') [data-additem]").click(); sheet(s, {"wood_type": "Sandalwood", "market": "rajasthan", "sizes": "1", "unit": "CFT"}, ok_btn=False)
     s.click("#sheetOk"); s.wait_for_timeout(500)
     check("staff must pick a saved wood type (cannot invent one)", lambda: expect(s.locator(".toast")).to_contain_text("Choose a wood type from the list"))
     s.click("#sheetCancel") if s.locator("#sheetCancel").count() else None
@@ -310,7 +327,7 @@ try:
     pos = [text.find(h) for h in heads]
     check("T4 PDF title is an operational document, not a tax invoice", lambda: truthy("TRUCK LOADING / DISPATCH DETAILS" in text and "not a tax invoice" in text))
     check("T4 PDF columns: Sl. No. first, Saw Mill Name second, then Product, Size, Quantity, Unit", lambda: truthy(all(p >= 0 for p in pos) and pos == sorted(pos), pos))
-    check("T4 PDF rows carry sawmill, wood details, size, quantity and unit", lambda: truthy(all(t in text for t in ["Sawmill A", "Sawmill B", "Sawmill C", "Country Wood", "Acacia - Round pieces", "Acacia", "Teak", "Large", "Medium", "Small", "700", "Pieces", "AP39TB5678", "Sankar"]), text[:400]))
+    check("T4 PDF rows carry sawmill, wood details, size, quantity and unit", lambda: truthy(all(t in text for t in ["Sawmill A", "Sawmill B", "Sawmill C", "Country Wood", "Acacia - Round pieces", "Acacia", "Teak", "Large", "Medium", "Others", "700", "Pieces", "AP39TB5678", "Sankar"]), text[:400]))
     gone = [w for w in ["Kata", "Destination", "Consignor", "Consignee", "Dispatch From", "Driver acknowledgement", "Loading confirmation", "net "] if w in text]
     check("3.12: the PDF has no consignor/consignee blocks, no kata, no destination, no acknowledgement boxes", lambda: truthy(not gone, gone))
     order = [text.find(t) for t in ["Saw Mill Name", "Prepared by", "Driver with truck - Sankar", "Weigh slip - Sawmill A (1 of 2)", "Weigh slip - Sawmill A (2 of 2)", "Weigh slip - Sawmill B", "Weigh slip - Sawmill C"]]
@@ -365,7 +382,7 @@ try:
     check("T8 accountant sees the owner's freight, charges and rate in red with who and when", lambda: (expect(a.locator(".tl.new", has_text="Truck Freight").first).to_contain_text("Owner"), expect(a.locator(".tl.new", has_text="purchase rate").first).to_be_visible()))
     check("3.6: the history lists only money entries and updates (no trucks, sawmills, wood items, weigh slips or stage moves)", lambda: [expect(a.locator(".tl", has_text=t)).to_have_count(0) for t in ["Truck at sawmill", "wood item", "Uploaded document", "Added load", "Loading done", "Stage:"]])
     check("T7 accountant sees billing and expenses", lambda: (expect(a.locator("#editBill")).to_be_visible(), expect(a.locator(".tot", has_text="Truck Freight").first).to_be_visible()))
-    check("accountant views rates and charges but cannot enter them (owner login only)", lambda: (expect(a.locator(".price").first).to_contain_text("₹350"), expect(a.locator("[data-rate]")).to_have_count(0), expect(a.locator("#addExp")).to_have_count(0), expect(a.locator("[data-cost]")).to_have_count(0)))
+    check("accountant views rates and charges but cannot enter them (owner login only)", lambda: (expect(a.locator(".alloc:has-text('Sawmill A') .item:has-text('Large') .price").first).to_contain_text("₹350"), expect(a.locator("[data-rate]")).to_have_count(0), expect(a.locator("#addExp")).to_have_count(0), expect(a.locator("[data-cost]")).to_have_count(0)))
     check("accountant's truck card has no Transporter row", lambda: expect(a.locator(".kv dt", has_text="Transporter")).to_have_count(0))
     a.goto(BASE + "#/team"); a.wait_for_timeout(500)
     check("T7 accountant without the people permission cannot open Team", lambda: truthy(a.url.endswith("#/"), a.url))
