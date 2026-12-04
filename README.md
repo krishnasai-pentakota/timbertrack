@@ -10,9 +10,10 @@ Personal project, designed and built end to end by Krishna Sai Pentakota for **A
 
 | | |
 |---|---|
-| **Live app**: owner, accountant and staff sign in here | https://krishnasai-pentakota.github.io/aditya/ |
-| **Demo**: the same app with sample data, no sign-in; switch between owner, accountant and staff at the top | https://krishnasai-pentakota.github.io/aditya/demo/ |
-| **Walkthrough**: every stage, screen by screen | https://krishnasai-pentakota.github.io/aditya/demo/guide.html |
+| **Live app**: owner, accountant and staff sign in here (Vercel, from 4 Dec 2026) | https://aditya-timbertrack.vercel.app/ |
+| **Demo**: the same app with sample data, no sign-in; switch between owner, accountant and staff at the top | https://aditya-timbertrack.vercel.app/demo/ |
+| **Walkthrough**: every stage, screen by screen | https://aditya-timbertrack.vercel.app/demo/guide.html |
+| Same app on GitHub Pages (both are published together from `apps/aditya` of the site repo) | https://krishnasai-pentakota.github.io/aditya/ |
 
 ## The problem
 
