@@ -4,3 +4,4 @@ tests/e2e/shots_*/
 demo/out/
 demo/shots/
 demo/sample_data.json
+tests/e2e/qa_report.json

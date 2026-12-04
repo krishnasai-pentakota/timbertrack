@@ -214,7 +214,7 @@ textarea.in{min-height:76px}
 .sheetbg{position:fixed;inset:0;z-index:60;background:rgba(20,12,4,.45);display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--card);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
 @media(min-width:700px){.sheetbg{align-items:center}.sheet{border-radius:18px}}
-.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:80;background:#1f1a15;color:#fff;padding:12px 16px;border-radius:12px;max-width:92vw;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:80;pointer-events:none;background:#1f1a15;color:#fff;padding:12px 16px;border-radius:12px;max-width:92vw;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.3)}
 .toast.err{background:var(--red)}
 /* files */
 .files{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-bottom:10px}
@@ -290,7 +290,7 @@ table.attg .wname b{color:var(--brand2);text-decoration:underline}
 const CFG = window.ADITYA_CONFIG || {};
 const SUPABASE_URL = CFG.url || "https://yqcsmuycditxkhvdfwyz.supabase.co";
 const SUPABASE_KEY = CFG.key || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlxY3NtdXljZGl0eGtodmRmd3l6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzI3MzcsImV4cCI6MjExMTEwODczN30.qNVM2PJWVsK35nxS8da07YMh4xxrHpu4r2YNFpxSOJU";
-const APP_VERSION = "3.16 (4 Dec 2026)";
+const APP_VERSION = "3.16.1 (4 Dec 2026)";
 const JSPDF_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
 const AUTOTABLE_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js";
 const XLSX_URL = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
@@ -416,6 +416,7 @@ function errText(e){
   const m = (e && (e.message || e.error_description || e.msg)) || String(e || "");
   if (/Failed to fetch|NetworkError|network|timeout/i.test(m)) return "No signal or the server is not reachable. Nothing was lost: try again when you have signal.";
   if (/Invalid login/i.test(m)) return "Wrong phone/email or password.";
+  if (/JWT expired|invalid JWT|refresh token|session (not found|missing)|Auth session missing/i.test(m)) return "Your login has ended on this phone. Sign out (More) and sign in again.";
   if (/row-level security|permission denied|not allowed/i.test(m)) return "You are not allowed to do this. Ask the owner or accountant.";
   if (/duplicate key/i.test(m)) return "This already exists.";
   return m || "Something went wrong.";
@@ -533,6 +534,16 @@ $("backBtn").onclick = () => { if (history.length > 1) history.back(); else loca
 /* =====================================================================
    Login and loading
    ===================================================================== */
+/* Sign out (4 Dec 2026). Only this phone: the owner login is shared by two phones, so signing out here must not sign
+   the other phone out. And always: if the server cannot be reached, or an old session can no longer be refreshed,
+   supabase-js keeps the session; so the saved session is removed here too and the page starts again at the login. */
+async function signOutNow(btn){
+  if (btn) { btn.disabled = true; btn.textContent = "Signing out…"; }
+  try { lsSet(cacheKey(), null); } catch(e) {}
+  try { await Promise.race([sb.auth.signOut({scope:"local"}), new Promise(r => setTimeout(r, 4000))]); } catch(e) { /* not reachable: forget it on this phone anyway */ }
+  try { Object.keys(localStorage).filter(k => k.startsWith("sb-")).forEach(k => localStorage.removeItem(k)); } catch(e) {}
+  history.replaceState(null, "", location.pathname + "#/"); location.reload();
+}
 function showLogin(msg){
   chrome("Aditya Traders");
   $("app").innerHTML = `<div class="login">
@@ -563,7 +574,7 @@ async function afterLogin(){
     chrome("Aditya Traders");
     $("app").innerHTML = `<div class="card" style="margin-top:20px"><h2>Waiting for approval</h2><p>You are signed in as <b>${esc(phoneOf(S.user.email) || S.user.email)}</b>. The owner must approve your login first.</p>
       <div class="row"><button class="btn" onclick="location.reload()">Check again</button><button class="btn" id="soBtn">Sign out</button></div></div>`;
-    $("soBtn").onclick = () => sb.auth.signOut(); return;
+    $("soBtn").onclick = () => signOutNow($("soBtn")); return;
   }
   await loadMasters();
   pickApp(); setNav();
@@ -837,7 +848,11 @@ async function renderLoad(id){
   const fresh = since ? acts.filter(a => a.at > since && a.actor !== S.user.id) : [];
   const freshIds = new Set(fresh.map(a => a.entity + ":" + a.entity_id));
   const stages = visibleStages(), ci = stages.findIndex(([k]) => k === shownStage(L.truck_stage));
-  const staffLocked = !isOffice() && LEFT_STAGES.includes(L.truck_stage);   // the truck has left: staff only look
+  /* Staff only look at a truck that has left; only the owner changes a cancelled load (both enforced in the database, 3.16.1).
+     From Loaded on, nobody adds sawmills or wood items without moving the load back to Under loading first. */
+  const cancelLocked = L.truck_stage === "cancelled" && !can("plan");
+  const staffLocked = (!isOffice() && LEFT_STAGES.includes(L.truck_stage)) || cancelLocked;
+  const addLocked = staffLocked || ["loaded","in_transit","delivered","completed","cancelled"].includes(L.truck_stage);
   const hasPhoto = files.some(f => f.kind === "Driver with truck");
   const photoGate = photoRequired() && !OWNER_STAGES.includes(L.truck_stage) && !hasPhoto;   // only when the owner made the photo compulsory
   const r = (label, val) => `<dt>${label}</dt><dd>${val}</dd>`;
@@ -877,7 +892,7 @@ async function renderLoad(id){
     ${L.truck_stage === "cancelled" ? `<p class="mut small">This load was cancelled.</p>` : `<div class="stepper">${stages.map(([k, n], i) => `<div class="step ${i < ci ? "done" : i === ci ? "cur" : ""}"><i></i>${esc(n)}</div>`).join("")}</div>`}
     ${staffUi ? (step ? `<div class="small mut" style="margin-bottom:6px">Next step</div><button class="btn pri block big" id="nextStep">${esc(step.label)}</button>${step.hint ? `<p class="small mut" style="margin:6px 0 0">${esc(step.hint)}</p>` : ""}`
         : `<p class="small mut">${shownStage(L.truck_stage) === "loaded" ? "Loading completed. Nothing more to do on this truck." : ""}</p>`) + (staffLocked ? "" : `<div style="text-align:right"><button class="linkbtn" id="setStage">Change stage</button></div>`)
-      : `<div class="row">${next && L.truck_stage !== "cancelled" ? `<button class="btn pri grow" id="nextStage">${next[0] === "completed" ? "Complete (approve)" : "Move to: " + esc(next[1])}</button>` : ""}<button class="btn" id="setStage">Change stage</button></div>${doneNote()}`}</div>`;
+      : `<div class="row">${next && L.truck_stage !== "cancelled" ? `<button class="btn pri grow" id="nextStage">${next[0] === "completed" ? "Complete (approve)" : "Move to: " + esc(next[1])}</button>` : ""}${cancelLocked ? "" : `<button class="btn" id="setStage">Change stage</button>`}</div>${doneNote()}`}</div>`;
 
   // ---- step 1: truck and driver
   const fileTile = f => `<a id="fl-${f.id}" target="_blank" rel="noopener">${/^image\//.test(f.mime_type || "") ? `<img alt="${esc(f.kind)}" id="fi-${f.id}">` : "PDF"}</a>`;
@@ -906,7 +921,9 @@ async function renderLoad(id){
 
   // ---- step 2: sawmills and wood items
   const guide = capGuide(L);
-  h += `<div class="card"><div class="sect"><h3><span class="stepno">2</span>Sawmills (${allocs.length})</h3><button class="btn sm pri" id="addAlloc" ${photoGate ? "disabled" : ""}>+ Add sawmill</button></div>`;
+  if (cancelLocked) h += `<div class="banner amber"><span class="grow">The owner cancelled this load. Only the owner can change it.</span></div>`;
+  h += `<div class="card"><div class="sect"><h3><span class="stepno">2</span>Sawmills (${allocs.length})</h3>${addLocked ? "" : `<button class="btn sm pri" id="addAlloc" ${photoGate ? "disabled" : ""}>+ Add sawmill</button>`}</div>`;
+  if (addLocked && !staffLocked) h += `<p class="small mut" style="margin-top:0">${L.truck_stage === "cancelled" ? "Cancelled." : "This load is " + esc(STAGE[L.truck_stage]) + "."} To add a sawmill or a wood item, move it back to Under loading first.</p>`;
   if (photoGate) h += `<p class="small" style="color:var(--red);font-weight:700;margin-top:0">Upload the driver photo with the truck first.</p>`;
   if (guide && L.cft_total) { const pct = Math.min(100, Math.round(Number(L.cft_total) / guide * 100)); h += `<div class="small mut">${esc(qty(L.cft_total, "CFT"))} of ${L.capacity_cft ? "" : "about "}${esc(qty(guide, "CFT"))}${L.capacity_cft ? " capacity" : ` for a ${Number(L.capacity_t)} T lorry (owner's guide)`}</div><div class="bar ${pct >= 100 ? "full" : ""}" style="margin-bottom:12px"><i style="width:${pct}%"></i></div>`; }
   h += allocs.length ? allocs.map(a => {
@@ -923,9 +940,9 @@ async function renderLoad(id){
         return `<div class="item" ${chg ? 'style="background:#fff7f6"' : ""}><div class="row"><b class="grow">${esc(ln.wood_type)}</b>${chg ? `<span class="flag edited">Changed</span>` : ""}${ln.tally_id && canTally() ? `<span class="na-pill">From tally</span>` : ""}</div>
           <div class="small"><b class="num">${esc(ln.tally_id ? cft2(ln.quantity) + " CFT" : qty(ln.quantity, ln.unit))}</b> · ${esc(GRADES[ln.size_grade] || (detailsOf(ln).length ? "Others" : "Size not set"))}</div>${detHtml(ln)}
           ${canSeeRates() ? `<div class="price">Purchase: ${ln.rate != null ? `<b class="num">${inr(ln.rate)}</b> per ${esc(ln.unit)}${Number(ln.adjustment) ? ` ${Number(ln.adjustment) < 0 ? "−" : "+"} ${inr(Math.abs(Number(ln.adjustment)))} adj.` : ""} = <b class="num">${inr(ln.amount)}</b>` : `<span class="mut">no rate yet</span>`} ${can("rates") ? `<button class="btn sm" data-rate="${ln.id}" style="margin-left:6px">${ln.rate != null ? "Change rate" : "Set rate"}</button>` : ""}</div>` : ""}
-          <div class="row" style="margin-top:6px">${ln.tally_id ? (canTally() ? `<a class="btn sm" href="#/tally/${a.id}/${ln.tally_id}">Open tally</a>` : "") : `<button class="btn sm" data-item="${ln.id}">Edit</button>`}</div></div>`;
+          <div class="row" style="margin-top:6px">${ln.tally_id ? (canTally() ? `<a class="btn sm" href="#/tally/${a.id}/${ln.tally_id}">Open tally</a>` : "") : (staffLocked ? "" : `<button class="btn sm" data-item="${ln.id}">Edit</button>`)}</div></div>`;
       }).join("") : `<p class="small mut">No wood items yet.</p>`}
-      <div class="row" style="margin-top:8px"><button class="btn sm ${its.length ? "" : "pri"}" data-additem="${a.id}">+ Add wood item</button>${!canTally() || ["loaded","in_transit","delivered","completed","cancelled"].includes(L.truck_stage) ? "" : `<a class="btn sm" href="#/tally/${a.id}/new" data-newtally="${a.id}">+ Piece tally</a>`}${L.truck_stage === "under_loading" && !a.loading_done_at && its.length ? `<button class="btn sm pri" data-ldone="${a.id}">Loading done here + weigh slip</button>` : ""}<button class="btn sm" data-alloc="${a.id}">Edit sawmill</button></div></div>`;
+      <div class="row" style="margin-top:8px">${addLocked ? "" : `<button class="btn sm ${its.length ? "" : "pri"}" data-additem="${a.id}">+ Add wood item</button>`}${!canTally() || ["loaded","in_transit","delivered","completed","cancelled"].includes(L.truck_stage) ? "" : `<a class="btn sm" href="#/tally/${a.id}/new" data-newtally="${a.id}">+ Piece tally</a>`}${L.truck_stage === "under_loading" && !a.loading_done_at && its.length ? `<button class="btn sm pri" data-ldone="${a.id}">Loading done here + weigh slip</button>` : ""}${staffLocked ? "" : `<button class="btn sm" data-alloc="${a.id}">Edit sawmill</button>`}</div></div>`;
   }).join("") : `<p class="mut small">No sawmills yet. Add each sawmill the truck loads from, then its wood items.</p>`;
   if (can("finance") && L.purchase_total != null) h += `<div class="tot big"><span>Purchase total</span><span class="num">${inr(L.purchase_total)}</span></div>`;
   h += `</div>`;
@@ -1048,7 +1065,7 @@ async function renderLoad(id){
   };
   document.querySelectorAll("[data-ldone]").forEach(b => b.onclick = () => loadingDone(allocs.find(x => x.id === Number(b.dataset.ldone))));
   // sawmills and items
-  $("addAlloc").onclick = () => photoGate ? blockPhoto() : allocForm(L, null, reload);
+  if ($("addAlloc")) $("addAlloc").onclick = () => photoGate ? blockPhoto() : allocForm(L, null, reload);
   document.querySelectorAll("[data-alloc]").forEach(b => { if (b.tagName === "BUTTON") b.onclick = () => allocForm(L, allocs.find(a => a.id === Number(b.dataset.alloc)), reload); });
   document.querySelectorAll("[data-additem]").forEach(b => b.onclick = () => itemForm(allocs.find(a => a.id === Number(b.dataset.additem)), null, reload));
   document.querySelectorAll("[data-item]").forEach(b => b.onclick = () => { const ln = lines.find(x => x.id === Number(b.dataset.item)); itemForm(allocs.find(a => a.id === ln.allocation_id), ln, reload); });
@@ -2205,7 +2222,10 @@ async function renderMyDay(){
     <div class="wk">${days.map(d => { const r = W.att.find(a => a.day === d); return `<button type="button" class="wkd${d === t ? " today" : ""}" data-day="${d}"><span class="small mut">${esc(wdName(d))}</span>${cellHtml(dayState(d, r, W.hols[d], S.me), r)}<span class="tiny mut">${esc(dNum(d))}</span></button>`; }).join("")}</div>
     ${attLegend()}</div>`;
   $("app").innerHTML = h;
-  document.querySelectorAll("[data-mark]").forEach(b => b.onclick = () => markMine(b.dataset.mark, rec));
+  document.querySelectorAll("[data-mark]").forEach(b => b.onclick = async () => {
+    const all = document.querySelectorAll("[data-mark]"); if ([...all].some(x => x.disabled)) return;   // one save at a time
+    all.forEach(x => x.disabled = true); try { await markMine(b.dataset.mark, rec); } finally { all.forEach(x => { if (x.isConnected) x.disabled = false; }); }
+  });
   $("addVisit").onclick = () => visitForm(null);
   document.querySelectorAll("[data-visit]").forEach(b => b.onclick = () => visitForm(visits.find(v => v.id === Number(b.dataset.visit))));
   $("saveNote").onclick = async () => {
@@ -2627,7 +2647,8 @@ async function renderMillHome(){
   const again = () => { if (here() === h0) renderMillHome(); };
   document.querySelectorAll("[data-wm]").forEach(b => b.onclick = async () => { const [wid, mark] = b.dataset.wm.split("|"), w = workers.find(x => x.id === Number(wid)), r = att.find(a => a.worker_id === w.id);
     if (r && r.mark === mark) return;
-    document.querySelectorAll(`[data-wm^="${wid}|"]`).forEach(x => x.setAttribute("aria-pressed", x === b)); await markWorker(w, t, r, mark); again(); });
+    const row = document.querySelectorAll(`[data-wm^="${wid}|"]`); if ([...row].some(x => x.disabled)) return;   // one save at a time (a quick double tap)
+    row.forEach(x => { x.setAttribute("aria-pressed", x === b); x.disabled = true; }); await markWorker(w, t, r, mark); again(); });
   document.querySelectorAll("[data-wmore]").forEach(b => b.onclick = async () => { const w = workers.find(x => x.id === Number(b.dataset.wmore)); if (await workerDayForm(w, t, att.find(a => a.worker_id === w.id))) again(); });
   if ($("addWorker")) $("addWorker").onclick = async () => { if (await workerForm(null)) again(); };
   document.querySelectorAll("[data-trip]").forEach(b => b.onclick = async () => { if (await tripForm(S.vehicles.find(v => v.id === Number(b.dataset.trip)), null)) again(); });
@@ -2896,7 +2917,7 @@ function renderMore(){
     ${can("people") ? item("#/team", "Team and permissions", "Add logins, Mill permissions, reset passwords") : ""}
     <button class="btn block red" id="signOut" style="margin-top:6px">Sign out</button><footer>Version ${APP_VERSION}</footer>`;
     wireSwitch();
-    $("signOut").onclick = async () => { lsSet(cacheKey(), null); history.replaceState(null, "", "#/"); await sb.auth.signOut(); };
+    $("signOut").onclick = () => signOutNow($("signOut"));
     return;
   }
   $("app").innerHTML = appSwitch() + who + `
@@ -2910,7 +2931,7 @@ function renderMore(){
     ${can("people") ? item("#/settings", "Settings", "Loading rules, size grades, wood types, expense categories") : ""}
     <button class="btn block red" id="signOut" style="margin-top:6px">Sign out</button><footer>Version ${APP_VERSION}</footer>`;
   wireSwitch();
-  $("signOut").onclick = async () => { lsSet(cacheKey(), null); history.replaceState(null, "", "#/"); await sb.auth.signOut(); };
+  $("signOut").onclick = () => signOutNow($("signOut"));
 }
 const PERMS = [["perm_finance", "Bills, payments, balances (and view rates and expenses)"], ["perm_rates", "Enter sawmill rates"], ["perm_expenses", "Enter freight and other charges"], ["perm_plan", "Planning and Truck fixed"], ["perm_people", "Logins, permissions and settings"], ["perm_mill", "Mill entries: today's mill expenses (sees only their own)"], ["perm_mill_att", "Mill attendance sheet: marks the mill workers (the supervisor)"]];
 /* Owner's rule (26 Nov): rates and charges are entered from the owner login only; the accountant views them. */

@@ -268,6 +268,7 @@
     if (r.truck_stage === "going_to_load") r.truck_stage = "under_loading";   // stage removed in 3.5
     const moved = !old || r.truck_stage !== old.truck_stage;
     if (old && ["in_transit", "delivered", "completed"].includes(old.truck_stage) && !c.office) throw ruleErr("This truck has left. Only the owner or accountant can change it now.");
+    if (old && old.truck_stage === "cancelled" && !c.has("plan")) throw ruleErr("This load was cancelled by the owner. Only the owner can change it.");   // 020
     if (moved && ["in_transit", "delivered", "completed"].includes(r.truck_stage) && !c.office) throw ruleErr("Staff stop at Loaded. The owner or accountant moves the truck after that.");
     if (AFTER_PLAN.includes(r.truck_stage) && !String(r.vehicle_no || "").trim()) throw ruleErr("Enter the truck number before moving past Planning.");
     if (moved && [...OWNER_STAGES, "cancelled"].includes(r.truck_stage) && !c.has("plan")) throw ruleErr("Only the owner can use Planning, Truck fixed or Cancel.");
@@ -299,6 +300,13 @@
       else if (k.contact_name == null) k.contact_name = String(newR.owner_name).trim();
     }
     if (op === "insert" && st === "under_loading" && !newR.reached_at) newR.reached_at = nowIso();   // the truck is at the sawmill when it is added
+  }
+  /* 020 (3.16.1): staff cannot change sawmills or wood items of a truck that has left; only the owner changes a cancelled load */
+  function leftLock(c, t, row) {
+    if (!["load_allocations", "load_lines"].includes(t) || !row) return;
+    const lid = row.load_id || (D.t.load_allocations.find(a => a.id === row.allocation_id) || {}).load_id, L = D.t.loads.find(l => l.id === lid), st = L && L.truck_stage;
+    if (["in_transit", "delivered", "completed"].includes(st) && !c.office) throw ruleErr("This truck has left. Only the owner or accountant can change it now.");
+    if (st === "cancelled" && !c.has("plan")) throw ruleErr("This load was cancelled by the owner. Only the owner can change it.");
   }
   function lineRules(op, oldR, newR) {
     if (newR && newR.allocation_id) {   // item takes its load and sawmill from the allocation
@@ -527,6 +535,7 @@
     const used = (tt, k) => D.t[tt].some(x => x[k] === r.id);
     if ((t === "mill_workers" && used("mill_attendance", "worker_id")) || (t === "vehicles" && (used("vehicle_runs", "vehicle_id") || used("mill_expenses", "vehicle_id"))) || (t === "mill_units" && used("mill_workers", "unit_id")))
       throw new ApiErr(409, "23503", "update or delete violates foreign key constraint");
+    leftLock(c, t, r);
     if (t === "load_lines") lineRules("delete", r, null);
     if (t === "load_allocations") allocRules("delete", r, null);
     if (t === "load_tallies") tallyRules("delete", r, null);
@@ -593,6 +602,7 @@
     const old = clone(row), next = {...row, ...patch};
     if (t === "sawmill_contacts") { next.updated_at = nowIso(); next.updated_by = c.uid; }
     if (["loads", "load_allocations", "load_lines", "load_costs", "payments", "line_prices", "load_billing", "load_tallies"].includes(t)) { next.updated_at = nowIso(); next.updated_by = c.uid; }
+    leftLock(c, t, old);
     if (t === "load_lines") lineRules("update", old, next);
     if (t === "load_allocations") allocRules("update", old, next, c);
     if (t === "load_tallies") tallyRules("update", old, next);
@@ -616,6 +626,7 @@
     if (t === "load_files" && D.t.load_files.some(r => r.storage_path === row.storage_path)) throw new ApiErr(409, "23505", "duplicate key value violates unique constraint");
     if (["load_allocations", "load_lines", "load_files", "load_costs"].includes(t) && !visLoad(c, t === "load_lines" && row.allocation_id ? (D.t.load_allocations.find(a => a.id === row.allocation_id) || {}).load_id : row.load_id)) throw deny();
     if (t === "load_tallies" && !visLoad(c, (D.t.load_allocations.find(a => a.id === row.allocation_id) || {}).load_id)) throw deny();
+    leftLock(c, t, row);
     if (t === "load_lines") lineRules("insert", null, row);
     if (t === "load_allocations") allocRules("insert", null, row, c);
     if (t === "load_tallies") tallyRules("insert", null, row);

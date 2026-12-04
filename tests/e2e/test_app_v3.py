@@ -672,6 +672,35 @@ try:
     s.goto(BASE + "#/"); s.wait_for_selector("main a.btn"); s.goto(BASE + "#/m"); s.wait_for_timeout(600)
     check("3.16: loads staff without Mill permissions have no switch and no Mill side", lambda: (expect(s.locator(".appsw")).to_have_count(0), truthy(s.url.endswith("#/"), s.url)))
 
+    # ============================================================ 3.16.1: staff only look at a truck that has left or a cancelled load
+    left = db("select id from public.loads where truck_stage in ('in_transit','delivered','completed') order by id limit 1")
+    if left:
+        s.goto(BASE + f"#/load/{left[0][0]}"); s.wait_for_selector("#pdfBtn", timeout=10000)
+        check("3.16.1: staff on a truck that has left see no Add sawmill, Add wood item, Edit or Change stage", lambda: (expect(s.locator("#addAlloc")).to_have_count(0), expect(s.locator("[data-additem]")).to_have_count(0),
+            expect(s.locator("[data-item]")).to_have_count(0), expect(s.locator("button[data-alloc]")).to_have_count(0), expect(s.locator("#setStage")).to_have_count(0)))
+    cx = db("select id from public.loads where truck_stage = 'under_loading' order by id desc limit 1") or db("insert into public.loads (vehicle_no, truck_stage, capacity_t, driver_name) values ('AP39TV7777', 'under_loading', 30, 'Driver') returning id")
+    if cx:
+        db("set session_replication_role = replica; update public.loads set truck_stage='cancelled' where id=%s; set session_replication_role = origin" % int(cx[0][0]))
+        s.goto(BASE + f"#/load/{cx[0][0]}"); s.wait_for_selector("#pdfBtn", timeout=10000)
+        check("3.16.1: staff on a cancelled load: a note that the owner cancelled it, and nothing to change", lambda: (expect(s.locator(".banner", has_text="The owner cancelled this load")).to_be_visible(),
+            expect(s.locator("#addAlloc")).to_have_count(0), expect(s.locator("#setStage")).to_have_count(0), expect(s.locator("#nextStep")).to_have_count(0)))
+        o.goto(BASE + f"#/load/{cx[0][0]}"); o.wait_for_selector("#pdfBtn", timeout=10000)
+        check("3.16.1: the owner can still change a cancelled load (Change stage)", lambda: expect(o.locator("#setStage")).to_be_visible())
+
+    # ============================================================ 3.16.1: sign out always works, and only on this phone
+    so = phone("signout"); scopes = []
+    so.on("request", lambda r: scopes.append(r.url.split("scope=")[-1]) if "/auth/v1/logout" in r.url else None)
+    login(so, *OWNER); so.goto(BASE + "#/more"); so.wait_for_selector("#signOut"); so.click("#signOut"); so.wait_for_selector("#loginForm", timeout=10000)
+    check("3.16.1: Sign out goes back to the login screen, signing out only this phone (the owner login is shared by two phones)", lambda: (expect(so.locator("#nav")).to_be_hidden(), truthy(scopes == ["local"], scopes)))
+    so.route("**/auth/v1/logout**", lambda r: r.fulfill(status=500, body='{"message":"server error"}', content_type="application/json"))
+    login(so, *OWNER); so.goto(BASE + "#/m"); so.wait_for_timeout(600); so.goto(BASE + "#/more"); so.wait_for_selector("#signOut"); so.click("#signOut"); so.wait_for_selector("#loginForm", timeout=10000)
+    so.reload(); so.wait_for_selector("#loginForm", timeout=10000)
+    check("3.16.1: Sign out still works when the server cannot sign out (Mill side), and stays signed out after reopening", lambda: expect(so.locator("#loginForm")).to_be_visible())
+    so.unroute("**/auth/v1/logout**"); so.route("**/auth/v1/logout**", lambda r: None)   # the server never answers
+    login(so, *OWNER); so.goto(BASE + "#/more"); so.wait_for_selector("#signOut"); so.click("#signOut")
+    check("3.16.1: the button shows it is working, and sign out finishes even if the server never answers", lambda: (expect(so.locator("#signOut")).to_have_text("Signing out…"), so.wait_for_selector("#loginForm", timeout=10000)))
+    so.context.close()
+
     bad = [e for e in console_errors if "ERR_INTERNET_DISCONNECTED" not in e and "Failed to fetch" not in e]
     check("no JavaScript errors in any session", lambda: truthy(not bad, bad[:3]))
 except Exception:
