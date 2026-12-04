@@ -43,6 +43,12 @@ Personal project, designed and built end to end by Krishna Sai Pentakota for **A
   - Staff see no updates or history at all, but can send a short update ("crossed Nagpur") to the office.
   - Nobody can edit or delete the history.
 - **Attendance and daily updates (3.15):** staff and the accountant open **My day** once a day: Present, Half day or Absent, the places they went (a saved mill or any place) with what they did there, and a day-end note. Today's entry can be changed until midnight; an earlier day only by the owner. The owner sees everyone's week (Sunday to Saturday) on one screen: green P, yellow ½, red A, blue H for the owner's holidays, grey for not marked, OT for overtime (owner only). Tap a day for its places and notes, tap a name for that person's week, weekly target and every change. The week downloads as Excel (Attendance, Places, Notes).
+- **Mill side (3.16):** one app, two sides. A **Loads | Mill** switch for people who use both; Mill staff logins open straight on the Mill side. The Mill side covers the business's own saw mills and local transport:
+  - **Attendance sheet:** the supervisor marks every mill worker once a day with one tap (P, ½, A; OT and a note on the name), and sees the week. The owner corrects earlier days.
+  - **Vehicles:** the owner adds each van or lorry and names the one person who updates it. That person enters the day's trips (from, to, what for, km readings) and the money given to the driver. Vehicle fuel and repairs are the owner's.
+  - **Expenses:** mill staff enter what they spend today and see only their own entries. The owner and the accountant see everything and add monthly expenses for any date.
+  - **Mill summary:** by week or month, money by kind and by vehicle, trips and km, the workers' days, Excel download. The owner's **Updates** start with the week's attendance exceptions only (leaves, half days, OT), for staff and mill workers.
+  - The app now loads a newer version by itself when one is published.
 - **Also:** an "Ask location" WhatsApp message to the driver, an Excel export (one sheet per kind of record, money sheets only for money users), and the team, permissions and settings screens.
 
 ## Who sees what
@@ -63,6 +69,8 @@ Aditya and Bharat share **one owner login**. The rules are enforced **inside the
 | Money entries in the history | ✓ | ✓ | never |
 | Mark own attendance, places visited, day-end note (today only) | | ✓ | ✓ |
 | Everyone's attendance, holidays, overtime, weekly targets, corrections | ✓ | | never (own days only) |
+| Mill side: vehicles, expenses, Mill summary | ✓ | ✓ (fuel and repairs: owner) | Mill staff: today's entries, own expenses only |
+| Mill workers' attendance sheet | ✓ | | the supervisor (today only) |
 | Team, permissions, settings | ✓ | | |
 
 ## Piece tally: how CFT is worked out
@@ -171,6 +179,7 @@ Each suite rebuilds a local database from `supabase/schema.sql`, using a small s
 | 30 Nov | 3.4 | Simpler after the owner's review: Add Truck, nothing at the top right, no reason boxes (one completion note at the end), no CFT capacity, transporter on the owner login only, Add sawmill with just the party name and owner name, piece tally in the office with a size picker. |
 | 30 Nov | 3.5 | The owner's second review: no "Going to load" (a truck starts at Under loading), a Completed step for the owner with one note, a big next-step button for staff, a shorter wood item form, the loading PDF with the driver photo, sawmill-by-size rows, an on-screen preview and an owner copy with rates, and updates for the owner and accountant only, major changes only. |
 | 30 Nov | 3.6 | Updates list only money entries and messages: rates, freight and charges, bills, payments, staff updates and the Completed note. The size list gets "Other", which opens the box for the size or shape. |
+| 4 Dec | 3.16 | The Mill side: our own mills, the supervisor's attendance sheet for mill workers, vans and lorries (trips, money to the driver, fuel), mill expenses, a weekly or monthly summary; the Loads / Mill switch; attendance exceptions in the owner's Updates; the app updates itself. Rules in the database (019). |
 | 4 Dec | 3.15.1 | The owner has **Attendance** in the menu bar, where staff have My day. |
 | 4 Dec | 3.15 | Attendance and daily updates: My day for staff and the accountant (mark, places visited, day-end note, today only); the owner's week grid with holidays, overtime, corrections, weekly targets, change history and an Excel download. Rules in the database. |
 | 3 Dec | 3.14 | Add sawmill asks only the party name (the owner name box is gone). The owner and accountant see the mill's saved owner name on the truck; staff see no owner names anywhere, including the loading PDF. |

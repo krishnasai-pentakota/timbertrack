@@ -14,6 +14,8 @@ PEOPLE = [  # (label, login) — sample accounts, all with the demo password
     ("Ravi · Staff", "9848000001"),
     ("Suresh · Staff", "9848000002"),
     ("Prasad · Staff", "9848000003"),
+    ("Kittu · Mill supervisor", "9848000011"),
+    ("Babu · Van", "9848000012"),
 ]
 opts = "".join(f'<option value="{l}">{n}</option>' for n, l in PEOPLE)
 

@@ -250,6 +250,13 @@ footer{text-align:center;color:var(--mut);font-size:12.5px;margin-top:18px}
 .tqa button{min-width:46px;padding-left:6px;padding-right:6px}
 .tsum td,.tsum th{padding:6px 4px}
 .tally{border:1px dashed var(--brand);border-radius:12px;padding:8px 10px;margin:6px 0;background:var(--soft)}
+/* Mill side (3.16) */
+.appsw{margin:0 0 12px}.appsw button{min-height:42px;font-size:15px}
+.wrow{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line)}
+.wname{background:none;border:0;padding:2px 0;text-align:left;font:inherit;color:var(--ink);cursor:pointer;min-width:0;overflow-wrap:anywhere}
+table.attg .wname b{color:var(--brand2);text-decoration:underline}
+.wseg{flex:none;gap:4px;flex-wrap:nowrap}.wseg button{flex:none;min-width:42px;min-height:40px;padding:0 6px;font-size:15px}
+.pill.ot{background:#7c3aed;color:#fff;font-size:11px;padding:1px 6px}.pill.grey{background:#eaecf0;color:#475467}
 </style>
 </head>
 <body>
@@ -260,11 +267,15 @@ footer{text-align:center;color:var(--mut);font-size:12.5px;margin-top:18px}
 <div class="net hidden" id="net"></div>
 <main id="app"><div class="empty">Loading…</div></main>
 <nav class="bottom hidden" id="nav" aria-label="Main">
-  <a href="#/" data-nav="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
-  <a href="#/loads" data-nav="loads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 7h11v9H2zM13 10h4l3 3v3h-7z"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>Loads<span class="dot hidden" id="navDot"></span></a>
+  <a href="#/" data-nav="home" id="navHome"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
+  <a href="#/loads" data-nav="loads" id="navLoads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 7h11v9H2zM13 10h4l3 3v3h-7z"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>Loads<span class="dot hidden" id="navDot"></span></a>
   <a href="#/updates" data-nav="updates" id="navUpdates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H8l-4 4z"/></svg>Updates</a>
   <a href="#/parties" data-nav="parties" id="navParties"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6"/></svg><span id="navPartiesLabel">Mills</span></a>
   <a href="#/day" data-nav="day" id="navDay" class="hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M9 15l2 2 4-4"/></svg><span id="navDayLabel">My day</span></a>
+  <a href="#/m" data-nav="mhome" id="navMHome" class="hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
+  <a href="#/m/att" data-nav="matt" id="navMAtt" class="hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M8 14h2M12 14h2M16 14h0M8 17h2M12 17h2"/></svg>Attendance</a>
+  <a href="#/m/veh" data-nav="mveh" id="navMVeh" class="hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h11v9H2zM13 10h4l3 3v3h-7z"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>Vehicles</a>
+  <a href="#/m/exp" data-nav="mexp" id="navMExp" class="hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5h10M7 9h10M9 5c4 0 6 1.5 6 4s-2 4-6 4H7l7 6"/></svg>Expenses</a>
   <a href="#/more" data-nav="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>More</a>
 </nav>
 <div id="toastHost"></div>
@@ -279,7 +290,7 @@ footer{text-align:center;color:var(--mut);font-size:12.5px;margin-top:18px}
 const CFG = window.ADITYA_CONFIG || {};
 const SUPABASE_URL = CFG.url || "https://yqcsmuycditxkhvdfwyz.supabase.co";
 const SUPABASE_KEY = CFG.key || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlxY3NtdXljZGl0eGtodmRmd3l6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzI3MzcsImV4cCI6MjExMTEwODczN30.qNVM2PJWVsK35nxS8da07YMh4xxrHpu4r2YNFpxSOJU";
-const APP_VERSION = "3.15.1 (4 Dec 2026)";
+const APP_VERSION = "3.16 (4 Dec 2026)";
 const JSPDF_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
 const AUTOTABLE_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js";
 const XLSX_URL = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
@@ -328,7 +339,7 @@ const ENTITY = {load_tallies:"Piece tally", loads:"Load", load_allocations:"Sawm
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth:{persistSession:true, autoRefreshToken:true}, ...(CFG.fetch ? {global:{fetch: CFG.fetch}} : {})});
 
 /* ---------- state ---------- */
-const S = {user:null, me:null, loads:[], sawmills:[], parties:[], people:{}, settings:{}, woods:[], expCats:[], filter:"all", q:"", loadedAt:null, offline:false};
+const S = {user:null, me:null, app:"loads", units:[], vehicles:[], loads:[], sawmills:[], parties:[], people:{}, settings:{}, woods:[], expCats:[], filter:"all", q:"", loadedAt:null, offline:false};
 /* Permissions (the database enforces the same rules; these only shape the screens).
    plan: Planning + Truck fixed · finance: bills, payments, balances, and VIEW rates and expenses ·
    rates: enter sawmill rates · expenses: enter freight and other charges · people: logins and settings.
@@ -341,7 +352,7 @@ const canSeeRates = () => can("finance") || can("rates");
 const canTally = () => can("finance");   // owner, 30 Nov 2026: staff do not use the piece tally
 const seesHistory = () => canSeeExp();    // owner, 30 Nov 2026: updates and history are for the owner and accountant only (enforced in the database)
 const DONE_STAGES = ["delivered","completed"];
-const ROLE_NAME = {owner:"Owner", accountant:"Accountant", freight:"Freight & expenses", staff:"Staff"};
+const ROLE_NAME = {owner:"Owner", accountant:"Accountant", freight:"Freight & expenses", staff:"Staff", mill:"Mill staff"};
 /* Owner, 3 Dec 2026: staff stop at Loaded. They see only Under loading and Loaded; a truck that has left
    still shows as Loaded to them for 30 days (the database stops staff moving it further). */
 const isOffice = () => can("plan") || can("finance") || can("expenses");
@@ -433,7 +444,7 @@ function sheet({title, intro = "", fields = [], ok = "Save", danger = null}){
       <form id="sheetForm" novalidate>${fields.map(field).join("")}<p class="small" id="sheetErr" style="color:var(--red);min-height:1em;margin:0 0 8px"></p>
       <div class="row"><button type="button" class="btn" id="sheetCancel">Cancel</button>${danger ? `<button type="button" class="btn red" id="sheetDanger">${esc(danger)}</button>` : ""}<button class="btn pri grow" id="sheetOk">${esc(ok)}</button></div></form></div>`;
     document.body.appendChild(bg);
-    const shown = f => !f.showIf || $("sf_" + f.showIf[0]).value === f.showIf[1];
+    const shown = f => !f.showIf || [].concat(f.showIf[1]).includes($("sf_" + f.showIf[0]).value);
     const showHide = () => fields.filter(f => f.showIf).forEach(f => { const el = $("sf_" + f.id); (el.closest(".f") || el.closest("label")).classList.toggle("hidden", !shown(f)); });
     bg.querySelectorAll("[data-seg]").forEach(b => b.onclick = () => {   // choice: one button pressed; its value goes to the hidden box
       const h = $("sf_" + b.dataset.seg); h.value = b.dataset.v;
@@ -516,7 +527,7 @@ function setNet(){
 }
 window.addEventListener("online", () => { setNet(); if (S.me && S.me.active) refresh(); });
 window.addEventListener("offline", setNet);
-document.addEventListener("visibilitychange", () => { if (!document.hidden && S.me && S.me.active) refresh(true); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && S.me && S.me.active) { refresh(true); checkVersion(); } });
 $("backBtn").onclick = () => { if (history.length > 1) history.back(); else location.hash = "#/"; };
 
 /* =====================================================================
@@ -545,7 +556,7 @@ async function afterLogin(){
   try { S.me = await q(sb.from("profiles").select("*").eq("id", S.user.id).maybeSingle()); }
   catch(e) {
     const c = lsGet(cacheKey());
-    if (c && c.me) { Object.assign(S, {me:c.me, loads:c.loads || [], sawmills:c.sawmills || [], parties:c.parties || [], people:c.people || {}, settings:c.settings || {}, woods:c.woods || [], loadedAt:c.at, offline:true}); setNet(); route(); return; }
+    if (c && c.me) { Object.assign(S, {me:c.me, loads:c.loads || [], sawmills:c.sawmills || [], parties:c.parties || [], people:c.people || {}, settings:c.settings || {}, woods:c.woods || [], loadedAt:c.at, offline:true}); setNet(); pickApp(); setNav(); route(); return; }
     $("app").innerHTML = `<div class="empty">${esc(errText(e))}<br><br><button class="btn" onclick="location.reload()">Try again</button></div>`; return;
   }
   if (!S.me || !S.me.active) {
@@ -554,13 +565,19 @@ async function afterLogin(){
       <div class="row"><button class="btn" onclick="location.reload()">Check again</button><button class="btn" id="soBtn">Sign out</button></div></div>`;
     $("soBtn").onclick = () => sb.auth.signOut(); return;
   }
-  $("navPartiesLabel").textContent = can("finance") ? "Parties" : "Mills";
-  $("navUpdates").classList.toggle("hidden", !seesHistory());
-  /* Staff and the accountant: My day (their own attendance). Owner (4 Dec 2026): Attendance (everyone's week) in the same place. */
-  $("navDay").classList.remove("hidden"); $("navDay").href = isOwner() ? "#/attendance" : "#/day"; $("navDayLabel").textContent = isOwner() ? "Attendance" : "My day";
-  $("navParties").href = can("finance") ? "#/parties" : "#/mills";
   await loadMasters();
+  pickApp(); setNav();
   route();
+  checkVersion();
+}
+/* The menu bar for the side in use: Loads (Home, Loads, Updates, Parties or Mills, My day or Attendance) or Mill (Home, Attendance sheet, Vehicles, Expenses). */
+function setNav(){
+  const mill = S.app === "mill", show = (id, on) => $(id).classList.toggle("hidden", !on);
+  show("navHome", !mill); show("navLoads", !mill); show("navUpdates", !mill && seesHistory()); show("navParties", !mill);
+  $("navPartiesLabel").textContent = can("finance") ? "Parties" : "Mills"; $("navParties").href = can("finance") ? "#/parties" : "#/mills";
+  /* Staff and the accountant: My day (their own attendance). Owner (4 Dec 2026): Attendance (everyone's week) in the same place. */
+  show("navDay", !mill); $("navDay").href = isOwner() ? "#/attendance" : "#/day"; $("navDayLabel").textContent = isOwner() ? "Attendance" : "My day";
+  show("navMHome", mill); show("navMAtt", mill && can("mill_att")); show("navMVeh", mill && seesVehicles()); show("navMExp", mill && doesMillExp());
 }
 
 /* Mill phone numbers and owner names live in sawmill_contacts, which only the office can read (owner, 3 Dec 2026). */
@@ -576,7 +593,7 @@ async function loadMasters(){
     const [mills, parties, ppl, sets, woods, cats] = await Promise.all([
       fetchMills(),
       isOffice() ? q(sb.from("parties").select("*").order("name")) : Promise.resolve([]),
-      q(sb.from("profiles").select("id,full_name,email,phone,role,active,created_at,perm_plan,perm_finance,perm_expenses,perm_people,perm_rates").order("created_at")),
+      q(sb.from("profiles").select("id,full_name,email,phone,role,active,created_at,perm_plan,perm_finance,perm_expenses,perm_people,perm_rates,perm_mill,perm_mill_att").order("created_at")),
       q(sb.from("app_settings").select("*")),
       q(sb.from("wood_types").select("*").order("sort").order("name")),
       canSeeExp() ? q(sb.from("expense_categories").select("*").order("sort").order("name")) : Promise.resolve([])
@@ -586,6 +603,7 @@ async function loadMasters(){
     S.woods = woods.filter(w => w.active).map(w => w.name); S.expCats = cats.filter(c => c.active).map(c => c.name);
     if (S.people[S.me.id]) S.me = {...S.me, ...S.people[S.me.id]};
   } catch(e) { /* keep cached */ }
+  await loadMill();
 }
 async function loadLoads(silent){
   try {
@@ -613,6 +631,17 @@ async function route(soft){
   const h = location.hash || "#/"; let m;
   if (soft && /^#\/(new|register|edit\/|tally\/)/.test(h)) return;          // never wipe a form being typed
   lastHash = h;
+  /* Two sides (3.16): a Mill screen puts the app on the Mill side, a Loads screen on the Loads side. More and Team belong to both. */
+  if (MILL_ROUTE.test(h)) { if (!hasMill()) { location.hash = "#/"; return; } useApp("mill"); }
+  else if (h !== "#/" && !/^#\/(more|team)$/.test(h)) { if (!hasLoads()) { location.hash = "#/m"; return; } useApp("loads"); }
+  if (h === "#/" && S.app === "mill") { location.hash = "#/m"; return; }
+  if (h === "#/m") return renderMillHome();
+  if (h === "#/m/att") return can("mill_att") ? renderMillSheet() : (location.hash = "#/m");
+  if (h === "#/m/veh") return seesVehicles() ? renderVehicles() : (location.hash = "#/m");
+  if ((m = h.match(/^#\/m\/veh\/(\d+)$/))) return seesVehicles() ? renderVehicle(Number(m[1])) : (location.hash = "#/m");
+  if (h === "#/m/exp") return doesMillExp() ? renderMillExpenses() : (location.hash = "#/m");
+  if (h === "#/m/sum") return isOffice() ? renderMillSummary() : (location.hash = "#/m");
+  if (h === "#/m/setup") return isOwner() ? renderMillSetup() : (location.hash = "#/m");
   if (h === "#/") { if (!S.loadedAt || !soft) await loadLoads(true); return here() === h ? renderHome() : undefined; }
   if (h === "#/loads") { if (!S.loadedAt || !soft) await loadLoads(true); return here() === h ? renderLoads() : undefined; }
   if ((m = h.match(/^#\/load\/(\d+)$/))) return renderLoad(Number(m[1]));
@@ -663,11 +692,11 @@ async function renderHome(){
   let h = "";
   if (!isOffice()) {
     const ul = L.filter(l => l.truck_stage === "under_loading"), ld = L.filter(l => shownStage(l.truck_stage) === "loaded");
-    h += `<div id="attCard"></div><a class="btn acc block big" href="#/register" style="margin-bottom:14px">+ Add Truck</a>
+    h += appSwitch() + `<div id="attCard"></div><a class="btn acc block big" href="#/register" style="margin-bottom:14px">+ Add Truck</a>
       <div class="sect"><h3>Under loading</h3><span class="small mut">${ul.length}</span></div>${ul.length ? ul.map(loadCard).join("") : `<div class="empty">No truck is loading now.</div>`}
       <div class="sect" style="margin-top:14px"><h3>Loaded</h3><span class="small mut">last ${STAFF_DAYS} days · ${ld.length}</span></div>${ld.length ? ld.map(loadCard).join("") : `<div class="empty">No loaded trucks in the last ${STAFF_DAYS} days.</div>`}
       <footer>Version ${APP_VERSION}${S.loadedAt ? " · updated " + esc(dShort(S.loadedAt)) : ""}</footer>`;
-    $("app").innerHTML = h;
+    $("app").innerHTML = h; wireSwitch();
     document.querySelectorAll("[data-load]").forEach(b => b.onclick = () => { location.hash = "#/load/" + b.dataset.load; });
     homeAttCard();
     return;
@@ -684,7 +713,7 @@ async function renderHome(){
   qa.push(qaItem("#/mills", "mill", "Mills", "#6d4220"));
   qa.push(qaItem("#/export", "sheet", "Excel", "#15803d"));
   if (can("people")) qa.push(qaItem("#/team", "people", "Team", "#475467"));
-  h += `<div class="qa" aria-label="Quick actions">${qa.join("")}</div><div id="attCard"></div>`;
+  h += appSwitch() + `<div class="qa" aria-label="Quick actions">${qa.join("")}</div><div id="attCard"></div>`;
   const pending = can("people") ? Object.values(S.people).filter(p => !p.active).length : 0;
   if (pending) h += `<div class="banner amber"><span class="grow">${pending} ${pending === 1 ? "person is" : "people are"} waiting for approval.</span><a class="btn sm" href="#/team">Open team</a></div>`;
   if (toCheck.length) h += `<div class="banner red"><span class="grow"><b>${toCheck.length} load${toCheck.length > 1 ? "s" : ""} to check</b>${edited ? ` · ${edited} changed since you last looked` : ""}</span><button class="btn sm" data-goto="check">Show</button></div>`;
@@ -715,7 +744,7 @@ async function renderHome(){
   }
   if (seesHistory()) h += `<div class="sect"><h3>Latest updates</h3><a class="small" href="#/updates">All →</a></div>${upSearchBox("homeSearch")}<div id="homeFeed" class="card"><p class="mut small">Loading…</p></div>`;
   h += `<a class="btn acc block" href="${can("plan") ? "#/new" : "#/register"}">${can("plan") ? "+ New load" : "+ Add Truck"}</a><footer>Version ${APP_VERSION}${S.loadedAt ? " · updated " + esc(dShort(S.loadedAt)) : ""}</footer>`;
-  $("app").innerHTML = h;
+  $("app").innerHTML = h; wireSwitch();
   document.querySelectorAll("[data-goto]").forEach(b => b.onclick = () => { S.filter = b.dataset.goto; location.hash = "#/loads"; });
   wireUpSearch("homeSearch");
   homeAttCard();
@@ -1826,10 +1855,11 @@ async function feedLines(acts){
 async function renderUpdates(){
   chrome("Updates", {nav:"updates"});
   const h0 = here();
-  $("app").innerHTML = `<p class="small mut" style="margin-top:0">Major changes across all loads: rates (sawmill rates by size and the rate on each wood item), freight and charges, bills and payments, staff updates and the owner's Completed note. Everything else is still recorded and comes out in the Excel export.</p>
+  $("app").innerHTML = (isOwner() ? `<div id="attSum"></div>` : "") + `<p class="small mut" style="margin-top:0">Major changes across all loads: rates (sawmill rates by size and the rate on each wood item), freight and charges, bills and payments, staff updates and the owner's Completed note. Everything else is still recorded and comes out in the Excel export.</p>
     <input class="search" id="upSearch" type="search" placeholder="Search truck number or mill name" value="${esc(S.upQ || "")}" aria-label="Search updates by truck number or mill name" autocomplete="off">
     <div id="upInfo" class="small mut" style="margin:-4px 0 8px"></div>
     <div class="card" id="upList"><p class="mut">Loading…</p></div>`;
+  attExceptionsCard();
   const key = x => String(x ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
   let allocs = null, seq = 0, timer = null;
   const draw = async () => {
@@ -2121,7 +2151,9 @@ const dNum = s => new Date(s + "T00:00:00Z").toLocaleDateString("en-IN", {day:"n
 const dLong = s => new Date(s + "T00:00:00Z").toLocaleDateString("en-IN", {weekday:"long", day:"numeric", month:"short", timeZone:"UTC"});
 const weekLabel = ws => dNum(ws) + " – " + dNum(addDays(ws, 6));
 const hhmm = t => t ? new Date(t).toLocaleTimeString("en-IN", {hour:"numeric", minute:"2-digit", timeZone:"Asia/Kolkata"}) : "";
-const attPeople = () => Object.values(S.people).filter(p => p.active && p.role !== "owner").sort((a, b) => (a.full_name || "").localeCompare(b.full_name || ""));
+/* Days worked: a half day counts ½ ("½", "2½") */
+const daysTxt = n => n === 0.5 ? "½" : String(n).replace(".5", "½");
+const attPeople = () => Object.values(S.people).filter(p => p.active && p.role !== "owner" && p.role !== "mill").sort((a, b) => (a.full_name || "").localeCompare(b.full_name || ""));
 /* One day's cell: what it is and how it looks (present green, half day yellow, absent red, holiday blue, not marked grey) */
 function dayState(day, rec, hol, person){
   const t = today();
@@ -2245,7 +2277,7 @@ async function renderAttendance(){
       <div class="tile"><div class="n num" style="color:#991b1b">${c.absent}</div><div class="l">Absent</div></div><div class="tile"><div class="n num" style="color:#667085">${c.none}</div><div class="l">Not marked</div></div></div>`;
   }
   h += `<div class="card flush" style="overflow-x:auto"><table class="t attg"><thead><tr><th>Name</th>${days.map(d => `<th class="c${d === t ? " today" : ""}">${esc(wdName(d).slice(0, 2))}<div class="tiny mut">${esc(dNum(d).split(" ")[0])}</div></th>`).join("")}</tr></thead><tbody>
-    ${ppl.length ? ppl.map(p => { const s = sum(p); return `<tr><td><a href="#/attendance/${p.id}"><b>${esc(p.full_name || p.email || "")}</b></a><div class="tiny mut"><b class="num" style="color:var(--ink)">${esc(String(s.worked).replace(".5", "½"))}</b> day${s.worked === 1 ? "" : "s"}${s.ab ? " · A " + s.ab : ""}${s.nm ? " · – " + s.nm : ""}${s.ot ? " · OT " + s.ot : ""}${p.role !== "staff" ? " · " + esc(ROLE_NAME[p.role] || p.role) : ""}${W.tg.some(x => x.person_id === p.id) ? " · target" : ""}</div></td>
+    ${ppl.length ? ppl.map(p => { const s = sum(p); return `<tr><td><a href="#/attendance/${p.id}"><b>${esc(p.full_name || p.email || "")}</b></a><div class="tiny mut"><b class="num" style="color:var(--ink)">${esc(daysTxt(s.worked))}</b> day${s.worked === 1 ? "" : "s"}${s.ab ? " · A " + s.ab : ""}${s.nm ? " · – " + s.nm : ""}${s.ot ? " · OT " + s.ot : ""}${p.role !== "staff" ? " · " + esc(ROLE_NAME[p.role] || p.role) : ""}${W.tg.some(x => x.person_id === p.id) ? " · target" : ""}</div></td>
       ${days.map(d => { const r = recOf(p, d), n = W.vis.filter(v => v.person_id === p.id && v.day === d).length; return `<td class="c">${cellHtml(dayState(d, r, W.hols[d], p), r, ` data-cell="${p.id}|${d}" role="button" tabindex="0"`)}${n ? `<div class="tiny mut">${n} pl.</div>` : ""}</td>`; }).join("")}
 </tr>`; }).join("")
       : `<tr><td colspan="8" class="mut">No staff or accountant logins yet. Add them in More → Team.</td></tr>`}</tbody></table></div>
@@ -2358,10 +2390,516 @@ async function homeAttCard(){
     }
   } catch(e) { box.innerHTML = ""; }
 }
+/* =====================================================================
+   Mill side (3.16; Krishna and the owner, 3–4 Dec 2026)
+   One app, two sides: Loads, and Mill (our own saw mills and local transport).
+   - Attendance sheet: the supervisor marks every mill worker's day, for today only; the owner corrects any day.
+   - Vehicles: each van or lorry has one person who updates it: the day's trips and the money given to the driver.
+     Vehicle fuel is entered by the owner.
+   - Expenses: mill staff enter what they spend today and see only their own entries. The owner and the
+     accountant see everything and enter monthly expenses.
+   The database enforces every one of these rules (019_mill.sql); these screens only follow them.
+   ===================================================================== */
+const isMillRole = () => !!S.me && S.me.role === "mill";
+const myVehicles = () => (S.vehicles || []).filter(v => v.active && v.keeper_id === S.me.id);
+const seesVehicles = () => isOffice() || myVehicles().length > 0;
+const doesMillExp = () => isOffice() || can("mill") || myVehicles().length > 0;
+const hasMill = () => isOwner() || isOffice() || can("mill") || can("mill_att") || myVehicles().length > 0;
+const hasLoads = () => !isMillRole();
+const MILL_ROUTE = /^#\/m(\/|$)/;
+function pickApp(){
+  const saved = lsGet("tt_app_" + S.me.id);
+  S.app = !hasLoads() ? "mill" : !hasMill() ? "loads" : saved === "mill" ? "mill" : "loads";
+}
+function useApp(a){ if (S.app === a) return; S.app = a; lsSet("tt_app_" + S.me.id, a); setNav(); }
+const appSwitch = () => hasLoads() && hasMill() ? `<div class="seg appsw" role="group" aria-label="Loads or Mill"><button type="button" data-app="loads" aria-pressed="${S.app === "loads"}">Loads</button><button type="button" data-app="mill" aria-pressed="${S.app === "mill"}">Mill</button></div>` : "";
+const wireSwitch = () => document.querySelectorAll("[data-app]").forEach(b => b.onclick = () => { if (b.dataset.app === S.app) return; useApp(b.dataset.app); location.hash = b.dataset.app === "mill" ? "#/m" : "#/"; });
+async function loadMill(){
+  try {
+    const [u, v] = await Promise.all([q(sb.from("mill_units").select("*").order("name")), q(sb.from("vehicles").select("*").order("vehicle_no"))]);
+    S.units = u; S.vehicles = v;
+  } catch(e) { S.units = S.units || []; S.vehicles = S.vehicles || []; }
+}
+const XKIND = {mill:"Mill expense", monthly:"Monthly expense", driver:"Money to driver", fuel:"Vehicle fuel", repair:"Vehicle repair", vehicle:"Other vehicle expense"};
+const VKINDS = ["driver", "fuel", "repair", "vehicle"];
+const VKIND_NAME = {van:"Van", lorry:"Lorry", other:"Vehicle"};
+const VSTATUS = {running:"Running", repair:"Under repair", idle:"Not running"};
+const vehNo = id => ((S.vehicles || []).find(v => v.id === id) || {}).vehicle_no || "";
+const unitName = id => ((S.units || []).find(u => u.id === id) || {}).name || "";
+const personName = id => (S.people[id] || {}).full_name || "";
+const sumAmt = xs => xs.reduce((a, x) => a + Number(x.amount || 0), 0);
+const kmOf = r => r.km_start != null && r.km_end != null ? Number(r.km_end) - Number(r.km_start) : 0;
+const fmtKm = n => Number(n).toLocaleString("en-IN", {maximumFractionDigits:1});
+const statusPill = v => `<span class="pill${v.status === "repair" ? " b-payment_pending" : v.status === "idle" ? " grey" : ""}">${esc(VSTATUS[v.status] || v.status)}</span>`;
+/* Which expenses this person may enter (same rules as the database) */
+function xKinds(){
+  const k = [];
+  if (isOffice() || can("mill")) k.push("mill");
+  if (isOffice()) k.push("monthly");
+  if (isOffice() || myVehicles().length) k.push("driver", "repair", "vehicle");
+  if (isOwner()) k.push("fuel");
+  return k;
+}
+async function millExpForm(x, preset = {}){
+  const kinds = xKinds(); if (!kinds.length) return false;
+  if (x && !kinds.includes(x.kind)) kinds.push(x.kind);
+  const t = today(), anyDay = isOwner() || isOffice();
+  const vs = (isOffice() ? S.vehicles.filter(v => v.active) : myVehicles()).concat(x && x.vehicle_id && !S.vehicles.some(v => v.id === x.vehicle_id && v.active) ? [{id:x.vehicle_id, vehicle_no:vehNo(x.vehicle_id)}] : []);
+  const units = S.units.filter(u => u.active);
+  const vkinds = kinds.filter(k => VKINDS.includes(k));
+  const fields = [
+    {id:"kind", label:"What for", type:"select", value: x?.kind ?? preset.kind ?? kinds[0], options: kinds.map(k => [k, XKIND[k]])},
+    ...(vkinds.length && vs.length ? [{id:"vehicle_id", label:"Vehicle", type:"select", value: x?.vehicle_id ?? preset.vehicle_id ?? vs[0].id, options: vs.map(v => [v.id, v.vehicle_no]), showIf:["kind", vkinds]}] : []),
+    ...(units.length > 1 ? [{id:"unit_id", label:"Mill", type:"select", value: x?.unit_id ?? units[0].id, options: units.map(u => [u.id, u.name]), showIf:["kind", ["mill", "monthly"]]}] : []),
+    ...(anyDay ? [{id:"day", label:"Date", type:"date", value: x?.day ?? preset.day ?? t, required:true}] : []),
+    {id:"item", label:"Item", type:"text", value: x?.item ?? preset.item ?? "", required:true, list:["Rope", "Diesel", "Petrol", "Engine oil", "Saw blade", "Tea and snacks", "Given to driver", "Tyre", "Puncture", "Power bill", "Rent", "Salaries"], placeholder:"e.g. Rope, Diesel, Engine oil"},
+    {id:"qty", label:"Quantity (optional)", type:"number", step:"any", min:0, value: x?.qty ?? ""},
+    {id:"qty_unit", label:"Unit (optional)", type:"text", value: x?.qty_unit ?? "", list:["L", "kg", "pcs", "bags", "m"], placeholder:"L, kg, pcs"},
+    {id:"amount", label:"Amount (₹)", type:"number", step:"any", min:0, value: x?.amount ?? "", required:true},
+    {id:"note", label:"Note (optional)", type:"text", value: x?.note ?? ""}
+  ];
+  const v = await sheet({title: x ? "Edit expense" : "Add expense", intro: anyDay ? "" : "For today, " + dLong(t) + ". You can change it until midnight.", fields, ok: x ? "Save" : "Add expense", danger: x ? "Remove" : null});
+  if (!v) return false;
+  try {
+    if (v.__danger) { if (!confirm("Remove this expense?")) return false; await q(sb.from("mill_expenses").delete().eq("id", x.id)); toast("Removed."); return true; }
+    if (!(Number(v.amount) > 0)) { toast("Enter the amount.", true); return false; }
+    const isV = VKINDS.includes(v.kind);
+    if (isV && !v.vehicle_id) { toast("No vehicle to choose. The owner adds vehicles first.", true); return false; }
+    const veh = isV ? S.vehicles.find(z => z.id === Number(v.vehicle_id)) : null;
+    const rec = {kind: v.kind, vehicle_id: isV ? Number(v.vehicle_id) : null, unit_id: isV ? (veh?.unit_id ?? null) : (units.length > 1 ? Number(v.unit_id) : units[0]?.id ?? null),
+      item: v.item.replace(/\s+/g, " "), qty: v.qty === "" ? null : Number(v.qty), qty_unit: v.qty_unit || null, amount: Number(v.amount), note: v.note || null};
+    if (anyDay) rec.day = v.day;
+    if (x) await q(sb.from("mill_expenses").update(rec).eq("id", x.id));
+    else await q(sb.from("mill_expenses").insert({...rec, day: rec.day || t}));
+    toast(x ? "Saved." : "Expense added."); return true;
+  } catch(e) { toast(errText(e), true); return false; }
+}
+async function tripForm(veh, r){
+  const t = today(), anyDay = isOwner();
+  const places = [...new Set([...S.units.map(u => u.name), ...S.sawmills.map(m => m.name)])];
+  const v = await sheet({title: (r ? "Edit trip · " : "Add trip · ") + veh.vehicle_no, intro: anyDay ? "" : "For today, " + dLong(t) + ". You can change it until midnight.", fields:[
+    ...(anyDay ? [{id:"day", label:"Date", type:"date", value: r?.day ?? t, required:true}] : []),
+    {id:"from_place", label:"From (optional)", type:"text", value: r?.from_place ?? unitName(veh.unit_id), list: places},
+    {id:"to_place", label:"Where it went", type:"text", value: r?.to_place ?? "", required:true, list: places, placeholder:"A mill, a buyer, a town"},
+    {id:"purpose", label:"What for (optional)", type:"textarea", value: r?.purpose ?? "", placeholder:"e.g. Planks to a buyer; brought logs from Durga Saw Mill"},
+    {id:"km_start", label:"Km reading at start (optional)", type:"number", step:"any", min:0, value: r?.km_start ?? ""},
+    {id:"km_end", label:"Km reading at end (optional)", type:"number", step:"any", min:0, value: r?.km_end ?? ""},
+    {id:"note", label:"Note (optional)", type:"text", value: r?.note ?? ""}
+  ], ok: r ? "Save" : "Add trip", danger: r ? "Remove" : null});
+  if (!v) return false;
+  try {
+    if (v.__danger) { if (!confirm("Remove this trip?")) return false; await q(sb.from("vehicle_runs").delete().eq("id", r.id)); toast("Removed."); return true; }
+    const ks = v.km_start === "" ? null : Number(v.km_start), ke = v.km_end === "" ? null : Number(v.km_end);
+    if (ks != null && ke != null && ke < ks) { toast("The end km reading is less than the start.", true); return false; }
+    const rec = {from_place: v.from_place.replace(/\s+/g, " ") || null, to_place: v.to_place.replace(/\s+/g, " "), purpose: v.purpose || null, km_start: ks, km_end: ke, note: v.note || null};
+    if (anyDay) rec.day = v.day;
+    if (r) await q(sb.from("vehicle_runs").update(rec).eq("id", r.id));
+    else await q(sb.from("vehicle_runs").insert({...rec, vehicle_id: veh.id, day: rec.day || t}));
+    toast(r ? "Saved." : "Trip added."); return true;
+  } catch(e) { toast(errText(e), true); return false; }
+}
+/* One worker's day on the sheet */
+function workerState(day, rec, hol, w){
+  if (rec) return {cls: "am-" + rec.mark, txt: MARK[rec.mark].s, label: MARK[rec.mark].l + (rec.overtime ? " + overtime" : "")};
+  if (hol) return {cls: "am-holiday", txt: "H", label: "Holiday: " + hol.name};
+  if (day > today() || day < String(w.created_at).slice(0, 10)) return {cls: "am-future", txt: "", label: day > today() ? "Not yet" : "Not on the sheet yet"};
+  return {cls: "am-none", txt: "–", label: "Not marked"};
+}
+async function markWorker(w, day, rec, mark){
+  try {
+    if (rec) await q(sb.from("mill_attendance").update({mark, note: mark === "absent" || mark === rec.mark ? rec.note : null}).eq("id", rec.id));
+    else await q(sb.from("mill_attendance").insert({worker_id: w.id, day, mark}));
+    return true;
+  } catch(e) { toast(errText(e), true); return false; }
+}
+async function workerDayForm(w, day, rec){
+  if (!isOwner() && day !== today()) { toast("Only today can be marked. Ask the owner to correct an earlier day.", true); return false; }
+  const v = await sheet({title: w.name + " · " + dLong(day), intro: w.work || "", fields:[
+    {id:"mark", label:"Attendance", type:"choice", options:[["present", "Present"], ["half", "Half day"], ["absent", "Absent"]], value: rec?.mark ?? "", required:true, requiredMsg:"Choose Present, Half day or Absent."},
+    {id:"overtime", label:"Overtime (OT)", type:"check", value: !!rec?.overtime},
+    {id:"note", label:"Note (optional)", type:"text", value: rec?.note ?? "", placeholder:"e.g. leave for a function, came after lunch"}
+  ], ok:"Save", danger: rec ? "Clear this day" : null});
+  if (!v) return false;
+  try {
+    if (v.__danger) { if (!confirm("Clear " + w.name + "'s mark for " + dLong(day) + "?")) return false; await q(sb.from("mill_attendance").delete().eq("id", rec.id)); }
+    else if (rec) await q(sb.from("mill_attendance").update({mark: v.mark, overtime: !!v.overtime, note: v.note || null}).eq("id", rec.id));
+    else await q(sb.from("mill_attendance").insert({worker_id: w.id, day, mark: v.mark, overtime: !!v.overtime, note: v.note || null}));
+    toast("Saved."); return true;
+  } catch(e) { toast(errText(e), true); return false; }
+}
+async function workerForm(w){
+  const units = S.units.filter(u => u.active || (w && u.id === w.unit_id));
+  if (!units.length) { toast(isOwner() ? "Add your mill first (More → Our mills)." : "The owner has not added the mill yet.", true); return false; }
+  const v = await sheet({title: w ? "Edit worker" : "Add worker", fields:[
+    {id:"name", label:"Name", type:"text", value: w?.name ?? "", required:true},
+    {id:"work", label:"Work (optional)", type:"text", value: w?.work ?? "", placeholder:"e.g. Sawyer, helper, loader"},
+    ...(units.length > 1 ? [{id:"unit_id", label:"Mill", type:"select", value: w?.unit_id ?? units[0].id, options: units.map(u => [u.id, u.name])}] : []),
+    ...(w ? [{id:"active", label:"Still working here", type:"check", value: w.active}] : [])
+  ], ok: w ? "Save" : "Add worker"});
+  if (!v) return false;
+  const rec = {name: v.name.replace(/\s+/g, " "), work: v.work || null, unit_id: units.length > 1 ? Number(v.unit_id) : units[0].id};
+  if (w) rec.active = !!v.active;
+  try { if (w) await q(sb.from("mill_workers").update(rec).eq("id", w.id)); else await q(sb.from("mill_workers").insert(rec)); toast(w ? "Saved." : "Worker added."); return true; }
+  catch(e) { toast(/duplicate/.test(errText(e)) ? "A worker with this name is already on the sheet." : errText(e), true); return false; }
+}
+async function vehicleForm(v){
+  const units = S.units.filter(u => u.active || (v && u.id === v.unit_id));
+  const ppl = Object.values(S.people).filter(p => p.active && p.role !== "owner").sort((a, b) => (a.full_name || "").localeCompare(b.full_name || ""));
+  const r = await sheet({title: v ? "Edit " + v.vehicle_no : "Add vehicle", intro:"One person updates each vehicle: the day's trips and the money given to the driver. You enter the fuel.", fields:[
+    {id:"vehicle_no", label:"Vehicle number", type:"text", value: v?.vehicle_no ?? "", required:true, placeholder:"e.g. AP39TV1234"},
+    {id:"kind", label:"Type", type:"choice", options:[["van", "Van"], ["lorry", "Lorry"], ["other", "Other"]], value: v?.kind ?? "van", required:true},
+    {id:"keeper_id", label:"Who updates it", type:"select", value: v?.keeper_id ?? "", options:[["", "Nobody yet (only you)"], ...ppl.map(p => [p.id, p.full_name + " · " + (ROLE_NAME[p.role] || p.role)])]},
+    ...(units.length ? [{id:"unit_id", label:"Mill", type:"select", value: v?.unit_id ?? units[0].id, options:[["", "None"], ...units.map(u => [u.id, u.name])]}] : []),
+    {id:"status", label:"Now", type:"choice", options: Object.entries(VSTATUS), value: v?.status ?? "running", required:true},
+    {id:"notes", label:"Notes (optional)", type:"text", value: v?.notes ?? ""},
+    ...(v ? [{id:"active", label:"Still ours (untick to hide it)", type:"check", value: v.active}] : [])
+  ], ok: v ? "Save" : "Add vehicle"});
+  if (!r) return false;
+  const rec = {vehicle_no: r.vehicle_no, kind: r.kind, keeper_id: r.keeper_id || null, unit_id: units.length && r.unit_id ? Number(r.unit_id) : null, status: r.status, notes: r.notes || null};
+  if (v) rec.active = !!r.active;
+  try { if (v) await q(sb.from("vehicles").update(rec).eq("id", v.id)); else await q(sb.from("vehicles").insert(rec)); toast(v ? "Saved." : "Vehicle added."); await loadMill(); return true; }
+  catch(e) { toast(/duplicate/.test(errText(e)) ? "This vehicle number is already added." : errText(e), true); return false; }
+}
+const xLine = (x, canEdit) => `<div class="line" style="padding:9px 0;border-top:1px solid var(--line)"><div class="h"><span class="grow"><b>${esc(x.item)}</b>${x.qty != null ? ` <span class="small mut">${esc(fmtKm(x.qty))}${x.qty_unit ? " " + esc(x.qty_unit) : ""}</span>` : ""}</span><b class="num">${inr(x.amount)}</b>${canEdit ? `<button class="btn sm" data-x="${x.id}">Edit</button>` : ""}</div>
+  <div class="small mut">${esc(XKIND[x.kind] || x.kind)}${x.vehicle_id ? " · " + esc(vehNo(x.vehicle_id)) : ""}${isOffice() && x.created_by !== S.me.id ? " · " + esc(personName(x.created_by)) : ""}${x.note ? " · " + esc(x.note) : ""}</div></div>`;
+const canEditX = x => isOwner() || (x.created_by === S.me.id && (isOffice() || x.day === today()));
+const runLine = (r, canEdit) => `<div class="line" style="padding:9px 0;border-top:1px solid var(--line)"><div class="h"><span class="grow"><b>${r.from_place ? esc(r.from_place) + " → " : ""}${esc(r.to_place)}</b></span>${kmOf(r) ? `<span class="small num">${esc(fmtKm(kmOf(r)))} km</span>` : ""}${canEdit ? `<button class="btn sm" data-run="${r.id}">Edit</button>` : ""}</div>
+  ${r.purpose || r.note ? `<div class="small">${esc([r.purpose, r.note].filter(Boolean).join(" · "))}</div>` : ""}<div class="tiny mut">${esc(hhmm(r.created_at))}${isOffice() && r.created_by !== S.me.id ? " · " + esc(personName(r.created_by)) : ""}${r.km_start != null ? " · km " + esc(fmtKm(r.km_start)) + (r.km_end != null ? "–" + esc(fmtKm(r.km_end)) : "") : ""}</div></div>`;
+const canEditRun = (r, veh) => isOwner() || (veh.keeper_id === S.me.id && r.day === today());
+
+/* ---------- Mill home ---------- */
+async function renderMillHome(){
+  const h0 = here(), t = today();
+  chrome("Mill", {nav:"mhome", sub: [S.me.full_name, (S.me.full_name || "").toLowerCase().startsWith((ROLE_NAME[S.me.role] || S.me.role).toLowerCase()) ? "" : (ROLE_NAME[S.me.role] || S.me.role)].filter(Boolean).join(" · ")});
+  $("app").innerHTML = appSwitch() + `<div class="empty">Loading…</div>`; wireSwitch();
+  await loadMill();
+  if (here() !== h0) return;
+  const vs = isOffice() ? S.vehicles.filter(v => v.active) : myVehicles(), doAtt = can("mill_att"), doExp = doesMillExp();
+  let workers = [], att = [], hol = [], runs = [], exps = [], wk = [];
+  try {
+    [workers, att, hol, runs, exps, wk] = await Promise.all([
+      doAtt ? q(sb.from("mill_workers").select("*").eq("active", true).order("name")) : [],
+      doAtt ? q(sb.from("mill_attendance").select("*").eq("day", t)) : [],
+      q(sb.from("holidays").select("*").eq("day", t)),
+      vs.length ? q(sb.from("vehicle_runs").select("*").eq("day", t).in("vehicle_id", vs.map(v => v.id)).order("created_at")) : [],
+      doExp ? q(sb.from("mill_expenses").select("*").eq("day", t).order("created_at")) : [],
+      isOffice() ? q(sb.from("mill_expenses").select("amount,kind").gte("day", weekStartOf(t)).lte("day", addDays(weekStartOf(t), 6))) : []
+    ]);
+  } catch(e) { if (here() === h0) { $("app").innerHTML = appSwitch() + `<div class="empty">${esc(errText(e))}</div>`; wireSwitch(); } return; }
+  if (here() !== h0) return;
+  let h = appSwitch();
+  if (isOwner() && !S.units.length) h += `<div class="banner amber"><span class="grow"><b>Add your mill first.</b> Then add the workers, the vehicles and who updates each one.</span><a class="btn sm" href="#/m/setup">Our mills</a></div>`;
+  if (doAtt) {
+    const recOf = w => att.find(a => a.worker_id === w.id), c = {present:0, half:0, absent:0}; att.forEach(a => { if (workers.some(w => w.id === a.worker_id)) c[a.mark]++; });
+    const marked = c.present + c.half + c.absent, units = S.units.filter(u => workers.some(w => w.unit_id === u.id));
+    const row = w => { const r = recOf(w); return `<div class="wrow"><button type="button" class="wname grow" data-wmore="${w.id}"><b>${esc(w.name)}</b>${r && r.overtime ? ' <span class="pill ot">OT</span>' : ""}${w.work ? `<span class="tiny mut" style="display:block">${esc(w.work)}</span>` : ""}</button>
+      <div class="seg att3 wseg">${Object.entries(MARK).map(([k, m]) => `<button type="button" class="segb am-btn-${k}" data-wm="${w.id}|${k}" aria-pressed="${!!r && r.mark === k}" aria-label="${esc(w.name)}: ${m.l}">${m.s}</button>`).join("")}</div></div>`; };
+    h += `<div class="card" id="millAtt"><div class="sect" style="margin:0 0 6px"><h3>Attendance sheet · today</h3><a class="small" href="#/m/att">Week →</a></div>
+      ${hol.length ? `<div class="banner" style="margin-bottom:8px"><span class="grow">Holiday today: <b>${esc(hol[0].name)}</b>. Mark the workers who came.</span></div>` : ""}
+      <p class="small" style="margin:0 0 6px"><b>${marked}</b> of ${workers.length} marked${marked ? ` · <span style="color:#166534">P ${c.present}</span>${c.half ? ` · <span style="color:#854d0e">½ ${c.half}</span>` : ""}${c.absent ? ` · <span style="color:#991b1b">A ${c.absent}</span>` : ""}` : ""}</p>
+      ${workers.length ? (units.length > 1 ? units.map(u => `<div class="small mut" style="margin:10px 0 2px;font-weight:700">${esc(u.name)}</div>` + workers.filter(w => w.unit_id === u.id).map(row).join("")).join("") : workers.map(row).join("")) : `<p class="small mut" style="margin:0">No workers on the sheet yet.</p>`}
+      <div class="row" style="margin-top:10px"><button class="btn sm" id="addWorker">+ Add worker</button><span class="tiny mut grow">Tap P, ½ or A. Tap a name for overtime or a note.</span></div></div>`;
+  }
+  if (vs.length || (isOwner() && S.units.length)) {
+    h += `<div class="sect"><h3>${isOffice() ? "Vehicles" : "My vehicle"}</h3>${isOffice() ? `<a class="small" href="#/m/veh">All →</a>` : ""}</div>`;
+    h += vs.length ? vs.map(v => { const rs = runs.filter(r => r.vehicle_id === v.id), mx = exps.filter(x => x.vehicle_id === v.id), km = rs.reduce((a, r) => a + kmOf(r), 0), mine = v.keeper_id === S.me.id || isOwner();
+      return `<div class="card"><a href="#/m/veh/${v.id}" style="text-decoration:none;color:inherit"><div class="row" style="gap:8px;align-items:center"><b class="grow num" style="font-size:17px">${esc(v.vehicle_no)}</b><span class="pill">${esc(VKIND_NAME[v.kind] || v.kind)}</span>${statusPill(v)}</div>
+        <div class="small mut" style="margin-top:4px">Today: ${rs.length} trip${rs.length === 1 ? "" : "s"}${km ? " · " + esc(fmtKm(km)) + " km" : ""}${mx.length ? " · " + inr(sumAmt(mx)) : ""}${isOffice() && v.keeper_id ? " · " + esc(personName(v.keeper_id)) : ""}</div></a>
+        ${mine ? `<div class="row" style="margin-top:8px"><button class="btn sm pri" data-trip="${v.id}">+ Trip</button><button class="btn sm" data-money="${v.id}">+ Money to driver</button>${isOwner() ? `<button class="btn sm" data-fuel="${v.id}">+ Fuel</button>` : ""}</div>` : ""}</div>`; }).join("")
+      : `<div class="empty">No vehicles yet. <a href="#/m/veh">Add a vehicle</a></div>`;
+  }
+  if (doExp) {
+    const mine = isOffice() ? exps : exps.filter(x => x.created_by === S.me.id);
+    h += `<div class="card"><div class="sect" style="margin:0 0 4px"><h3>${isOffice() ? "Expenses today" : "My expenses today"}</h3><button class="btn sm pri" id="addExp">+ Add expense</button></div>
+      ${mine.length ? mine.map(x => xLine(x, canEditX(x))).join("") + `<div class="h" style="padding-top:8px;border-top:1px solid var(--line);display:flex"><b class="grow">Total today</b><b class="num">${inr(sumAmt(mine))}</b></div>` : `<p class="small mut" style="margin:0">Nothing entered today.</p>`}
+      <a class="small" href="#/m/exp" style="display:inline-block;margin-top:8px">${isOffice() ? "All expenses →" : "My earlier entries →"}</a></div>`;
+  }
+  if (isOffice()) {
+    const by = k => sumAmt(wk.filter(x => x.kind === k));
+    h += `<div class="sect"><h3>This week</h3><a class="small" href="#/m/sum">Weekly summary →</a></div>
+      <div class="tiles"><a class="tile money" href="#/m/sum"><div class="n num">${inr(sumAmt(wk))}</div><div class="l">Spent · ${esc(weekLabel(weekStartOf(t)))}</div></a>
+      <a class="tile money" href="#/m/sum"><div class="n num">${inr(by("mill") + by("monthly"))}</div><div class="l">Mill</div></a>
+      <a class="tile money" href="#/m/sum"><div class="n num">${inr(VKINDS.reduce((a, k) => a + by(k), 0))}</div><div class="l">Vehicles</div></a></div>`;
+  }
+  if (!doAtt && !vs.length && !doExp) h += `<div class="empty">Nothing to do here yet. The owner gives Mill permissions in Team.</div>`;
+  h += `<footer>Version ${APP_VERSION}</footer>`;
+  $("app").innerHTML = h; wireSwitch();
+  const again = () => { if (here() === h0) renderMillHome(); };
+  document.querySelectorAll("[data-wm]").forEach(b => b.onclick = async () => { const [wid, mark] = b.dataset.wm.split("|"), w = workers.find(x => x.id === Number(wid)), r = att.find(a => a.worker_id === w.id);
+    if (r && r.mark === mark) return;
+    document.querySelectorAll(`[data-wm^="${wid}|"]`).forEach(x => x.setAttribute("aria-pressed", x === b)); await markWorker(w, t, r, mark); again(); });
+  document.querySelectorAll("[data-wmore]").forEach(b => b.onclick = async () => { const w = workers.find(x => x.id === Number(b.dataset.wmore)); if (await workerDayForm(w, t, att.find(a => a.worker_id === w.id))) again(); });
+  if ($("addWorker")) $("addWorker").onclick = async () => { if (await workerForm(null)) again(); };
+  document.querySelectorAll("[data-trip]").forEach(b => b.onclick = async () => { if (await tripForm(S.vehicles.find(v => v.id === Number(b.dataset.trip)), null)) again(); });
+  document.querySelectorAll("[data-money]").forEach(b => b.onclick = async () => { if (await millExpForm(null, {kind:"driver", vehicle_id:Number(b.dataset.money), item:"Given to driver"})) again(); });
+  document.querySelectorAll("[data-fuel]").forEach(b => b.onclick = async () => { if (await millExpForm(null, {kind:"fuel", vehicle_id:Number(b.dataset.fuel), item:"Diesel"})) again(); });
+  if ($("addExp")) $("addExp").onclick = async () => { if (await millExpForm(null)) again(); };
+  document.querySelectorAll("[data-x]").forEach(b => b.onclick = async () => { if (await millExpForm(exps.find(x => x.id === Number(b.dataset.x)))) again(); });
+}
+
+/* ---------- Attendance sheet: the week ---------- */
+async function renderMillSheet(){
+  const h0 = here(), t = today(), ws = S.msWeek || weekStartOf(t), we = addDays(ws, 6), days = weekDays(ws);
+  chrome("Attendance sheet", {nav:"matt", sub: weekLabel(ws)});
+  $("app").innerHTML = `<div class="empty">Loading…</div>`;
+  await loadMill();
+  let workers, att, hols, hist = [];
+  try {
+    [workers, att, hols, hist] = await Promise.all([q(sb.from("mill_workers").select("*").order("name")), q(sb.from("mill_attendance").select("*").gte("day", ws).lte("day", we)),
+      q(sb.from("holidays").select("*").gte("day", ws).lte("day", we)), isOwner() ? q(sb.from("mill_history").select("*").eq("entity", "mill_attendance").gte("day", ws).lte("day", we).order("at", {ascending:false})) : []]);
+  } catch(e) { if (here() === h0) $("app").innerHTML = `<div class="empty">${esc(errText(e))}</div>`; return; }
+  if (here() !== h0) return;
+  const H = Object.fromEntries(hols.map(x => [x.day, x])), recOf = (w, d) => att.find(a => a.worker_id === w.id && a.day === d);
+  const shown = workers.filter(w => w.active || att.some(a => a.worker_id === w.id));
+  const sum = w => { let pr = 0, hf = 0, ab = 0, ot = 0; days.forEach(d => { const r = recOf(w, d); if (r) { r.mark === "present" ? pr++ : r.mark === "half" ? hf++ : ab++; if (r.overtime) ot++; } }); return {pr, hf, ab, ot, worked: pr + hf / 2}; };
+  const units = S.units.filter(u => shown.some(w => w.unit_id === u.id)), inWeek = t >= ws && t <= we;
+  const rows = ws2 => ws2.map(w => { const s = sum(w); return `<tr><td><button type="button" class="wname" data-wedit="${w.id}"><b>${esc(w.name)}</b></button><div class="tiny mut"><b class="num" style="color:var(--ink)">${esc(daysTxt(s.worked))}</b> day${s.worked === 1 ? "" : "s"}${s.ab ? " · A " + s.ab : ""}${s.hf ? " · ½ " + s.hf : ""}${s.ot ? " · OT " + s.ot : ""}${w.active ? "" : " · not working"}</div></td>
+    ${days.map(d => { const r = recOf(w, d); return `<td class="c">${cellHtml(workerState(d, r, H[d], w), r, ` data-wcell="${w.id}|${d}" role="button" tabindex="0"`)}</td>`; }).join("")}</tr>`; }).join("");
+  let h = `<div class="card"><div class="sect" style="margin:0"><button class="btn sm" id="msPrev" aria-label="Previous week">‹</button><h3 class="grow" style="text-align:center">${esc(weekLabel(ws))}</h3><button class="btn sm" id="msNext" aria-label="Next week">›</button></div>
+    ${!inWeek ? `<div style="text-align:center;margin-top:6px"><button class="linkbtn" id="msNow">This week</button></div>` : ""}</div>
+    <div class="card flush" style="overflow-x:auto"><table class="t attg"><thead><tr><th>Worker</th>${days.map(d => `<th class="c${d === t ? " today" : ""}">${esc(wdName(d).slice(0, 2))}<div class="tiny mut">${esc(dNum(d).split(" ")[0])}</div></th>`).join("")}</tr></thead><tbody>
+    ${shown.length ? (units.length > 1 ? units.map(u => `<tr><td colspan="8" class="small" style="font-weight:700;background:#f7f3ee">${esc(u.name)}</td></tr>` + rows(shown.filter(w => w.unit_id === u.id))).join("") : rows(shown)) : `<tr><td colspan="8" class="mut">No workers yet. Tap + Add worker.</td></tr>`}</tbody></table></div>
+    ${attLegend()}
+    <p class="hint">${isOwner() ? "Tap any day to mark or correct it." : "Tap today's box to mark a worker (or use the Mill home screen). For an earlier day, ask the owner."} Tap a name to change it or set it as not working. Under each name: days worked (a half day counts ½), A absent, ½ half days, OT overtime.</p>
+    <div class="row" style="margin:10px 0"><button class="btn pri" id="addWorker">+ Add worker</button><button class="btn" id="msXlsx">Download week (Excel)</button></div>`;
+  if (hist.length) h += `<div class="card"><h3>Changes this week</h3>${hist.map(x => { const o = x.old_row || {}, n = x.new_row || {}, w = workers.find(z => z.id === Number((n.worker_id ?? o.worker_id))) || {};
+    return `<p class="small" style="margin:6px 0 0">${esc(dShort(x.at))} · <b>${esc(personName(x.actor) || "someone")}</b> ${x.action === "delete" ? "cleared" : "changed"} ${esc(w.name || "")} · ${esc(dNum(x.day))}: ${esc((MARK[o.mark]?.l || "") + (o.overtime ? " + OT" : ""))}${x.action === "delete" ? "" : " → " + esc((MARK[n.mark]?.l || "") + (n.overtime ? " + OT" : ""))}${(o.note || "") !== (n.note || "") && x.action !== "delete" ? " (note)" : ""}</p>`; }).join("")}</div>`;
+  $("app").innerHTML = h;
+  const again = () => { if (here() === h0) renderMillSheet(); };
+  $("msPrev").onclick = () => { S.msWeek = addDays(ws, -7); renderMillSheet(); };
+  $("msNext").onclick = () => { S.msWeek = addDays(ws, 7) >= weekStartOf(t) ? null : addDays(ws, 7); renderMillSheet(); };
+  if ($("msNow")) $("msNow").onclick = () => { S.msWeek = null; renderMillSheet(); };
+  document.querySelectorAll("[data-wcell]").forEach(b => { const go = async () => { const [wid, d] = b.dataset.wcell.split("|"), w = workers.find(x => x.id === Number(wid)); if (d > t) return; if (await workerDayForm(w, d, recOf(w, d))) again(); };
+    b.onclick = go; b.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }; });
+  document.querySelectorAll("[data-wedit]").forEach(b => b.onclick = async () => { if (await workerForm(workers.find(x => x.id === Number(b.dataset.wedit)))) again(); });
+  $("addWorker").onclick = async () => { if (await workerForm(null)) again(); };
+  $("msXlsx").onclick = async () => {
+    try { await loadScript(XLSX_URL); } catch(e) { return toast("Could not load the Excel tool. Check the internet and try again.", true); }
+    const out = shown.map(w => { const s = sum(w), o = {"Worker": w.name, "Work": w.work || "", "Mill": unitName(w.unit_id)};
+      days.forEach(d => { const r = recOf(w, d), st = workerState(d, r, H[d], w); o[wdName(d) + " " + dNum(d)] = st.cls === "am-future" ? "" : st.label + (r && r.note ? " (" + r.note + ")" : ""); });
+      return {...o, "Days worked": s.worked, "Half days": s.hf, "Absent": s.ab, "Overtime days": s.ot}; });
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(out.length ? out : [{"Worker": ""}]), "Mill attendance"); XLSX.writeFile(wb, "mill_attendance_" + ws + ".xlsx");
+  };
+}
+
+/* ---------- Vehicles ---------- */
+async function renderVehicles(){
+  const h0 = here(), t = today();
+  chrome("Vehicles", {nav:"mveh"});
+  $("app").innerHTML = `<div class="empty">Loading…</div>`;
+  await loadMill();
+  let runs = [], exps = [];
+  const ws = weekStartOf(t);
+  try { [runs, exps] = await Promise.all([q(sb.from("vehicle_runs").select("vehicle_id,day,km_start,km_end").gte("day", ws).lte("day", addDays(ws, 6))), q(sb.from("mill_expenses").select("vehicle_id,amount,kind,created_by,day").not("vehicle_id", "is", null).gte("day", ws).lte("day", addDays(ws, 6)))]); }
+  catch(e) { if (here() === h0) $("app").innerHTML = `<div class="empty">${esc(errText(e))}</div>`; return; }
+  if (here() !== h0) return;
+  const list = (isOffice() ? S.vehicles : myVehicles()).slice().sort((a, b) => (b.active - a.active) || a.vehicle_no.localeCompare(b.vehicle_no));
+  let h = isOwner() ? `<button class="btn pri block" id="addVeh" style="margin-bottom:12px">+ Add vehicle</button>` : "";
+  h += `<p class="small mut" style="margin-top:0">This week (${esc(weekLabel(ws))}). Tap a vehicle for its trips and money by day.</p>`;
+  h += list.length ? list.map(v => { const rs = runs.filter(r => r.vehicle_id === v.id), mx = exps.filter(x => x.vehicle_id === v.id), km = rs.reduce((a, r) => a + kmOf(r), 0);
+    return `<a class="loadc" href="#/m/veh/${v.id}"${v.active ? "" : ' style="opacity:.6"'}><div class="t1"><span class="no">${esc(v.vehicle_no)}</span><span class="pill">${esc(VKIND_NAME[v.kind] || v.kind)}</span>${statusPill(v)}${v.active ? "" : '<span class="pill">Not ours now</span>'}</div>
+      <div class="t2">${v.keeper_id ? "Updated by " + esc(personName(v.keeper_id)) : "Nobody updates it yet"}${v.unit_id ? " · " + esc(unitName(v.unit_id)) : ""}</div>
+      <div class="t2">${rs.length} trip${rs.length === 1 ? "" : "s"} this week${km ? " · " + esc(fmtKm(km)) + " km" : ""}${mx.length ? " · " + inr(sumAmt(mx)) : ""}</div></a>`; }).join("")
+    : `<div class="empty">${isOwner() ? "No vehicles yet. Add the vans and lorries, and who updates each one." : "No vehicle is given to you."}</div>`;
+  $("app").innerHTML = h;
+  if ($("addVeh")) $("addVeh").onclick = async () => { if (await vehicleForm(null)) renderVehicles(); };
+}
+async function renderVehicle(id){
+  const h0 = here(), t = today(), ws = S.vwWeek || weekStartOf(t), we = addDays(ws, 6);
+  await loadMill();
+  const v = S.vehicles.find(x => x.id === id);
+  if (!v) { location.hash = "#/m/veh"; return; }
+  chrome(v.vehicle_no, {back:true, nav:"mveh", sub: (VKIND_NAME[v.kind] || "") + " · week of " + weekLabel(ws)});
+  $("app").innerHTML = `<div class="empty">Loading…</div>`;
+  let runs, exps;
+  try { [runs, exps] = await Promise.all([q(sb.from("vehicle_runs").select("*").eq("vehicle_id", id).gte("day", ws).lte("day", we).order("created_at")), q(sb.from("mill_expenses").select("*").eq("vehicle_id", id).gte("day", ws).lte("day", we).order("created_at"))]); }
+  catch(e) { if (here() === h0) $("app").innerHTML = `<div class="empty">${esc(errText(e))}</div>`; return; }
+  if (here() !== h0) return;
+  const keeper = v.keeper_id === S.me.id, canAdd = isOwner() || (keeper && v.active), km = runs.reduce((a, r) => a + kmOf(r), 0), by = k => sumAmt(exps.filter(x => x.kind === k));
+  let h = `<div class="card"><div class="row" style="gap:8px;align-items:center"><b class="grow num" style="font-size:18px">${esc(v.vehicle_no)}</b><span class="pill">${esc(VKIND_NAME[v.kind] || v.kind)}</span>${statusPill(v)}</div>
+    <div class="small mut" style="margin-top:4px">${v.keeper_id ? "Updated by <b>" + esc(personName(v.keeper_id)) + "</b>" : "Nobody updates it yet"}${v.unit_id ? " · " + esc(unitName(v.unit_id)) : ""}${v.notes ? " · " + esc(v.notes) : ""}</div>
+    ${isOwner() ? `<button class="btn sm" id="editVeh" style="margin-top:8px">Edit vehicle</button>` : ""}</div>
+    <div class="card"><div class="sect" style="margin:0"><button class="btn sm" id="vwPrev" aria-label="Previous week">‹</button><h3 class="grow" style="text-align:center">${esc(weekLabel(ws))}</h3><button class="btn sm" id="vwNext" aria-label="Next week">›</button></div></div>
+    <div class="tiles"><div class="tile"><div class="n num">${runs.length}</div><div class="l">Trips</div></div><div class="tile"><div class="n num">${esc(fmtKm(km))}</div><div class="l">Km (from readings)</div></div>
+    ${exps.length || isOffice() ? `<div class="tile money"><div class="n num">${inr(sumAmt(exps))}</div><div class="l">${isOffice() ? "Money this week" : "My entries this week"}</div></div>` : ""}</div>
+    ${isOffice() && exps.length ? `<p class="small" style="margin:-4px 0 10px">Driver ${inr(by("driver"))} · Fuel ${inr(by("fuel"))} · Repair ${inr(by("repair"))} · Other ${inr(by("vehicle"))}</p>` : ""}
+    ${canAdd && t >= ws && t <= we ? `<div class="row" style="margin-bottom:12px"><button class="btn pri" id="vTrip">+ Trip</button><button class="btn" id="vMoney">+ Money to driver</button>${isOwner() ? `<button class="btn" id="vFuel">+ Fuel</button>` : ""}<button class="btn" id="vOther">+ Repair / other</button></div>` : ""}`;
+  h += weekDays(ws).filter(d => d <= t).reverse().map(d => { const rs = runs.filter(r => r.day === d), mx = exps.filter(x => x.day === d);
+    return `<div class="card"><div class="sect" style="margin:0 0 2px"><b class="grow">${esc(dLong(d))}</b>${mx.length ? `<b class="num">${inr(sumAmt(mx))}</b>` : ""}</div>
+      ${rs.length ? rs.map(r => runLine(r, canEditRun(r, v))).join("") : `<p class="small mut" style="margin:4px 0 0">No trips.</p>`}${mx.map(x => xLine(x, canEditX(x))).join("")}</div>`; }).join("");
+  $("app").innerHTML = h;
+  const again = () => { if (here() === h0) renderVehicle(id); };
+  $("vwPrev").onclick = () => { S.vwWeek = addDays(ws, -7); renderVehicle(id); };
+  $("vwNext").onclick = () => { S.vwWeek = addDays(ws, 7) >= weekStartOf(t) ? null : addDays(ws, 7); renderVehicle(id); };
+  if ($("editVeh")) $("editVeh").onclick = async () => { if (await vehicleForm(v)) again(); };
+  if ($("vTrip")) $("vTrip").onclick = async () => { if (await tripForm(v, null)) again(); };
+  if ($("vMoney")) $("vMoney").onclick = async () => { if (await millExpForm(null, {kind:"driver", vehicle_id:id, item:"Given to driver"})) again(); };
+  if ($("vFuel")) $("vFuel").onclick = async () => { if (await millExpForm(null, {kind:"fuel", vehicle_id:id, item:"Diesel"})) again(); };
+  if ($("vOther")) $("vOther").onclick = async () => { if (await millExpForm(null, {kind:"repair", vehicle_id:id})) again(); };
+  document.querySelectorAll("[data-run]").forEach(b => b.onclick = async () => { if (await tripForm(v, runs.find(r => r.id === Number(b.dataset.run)))) again(); });
+  document.querySelectorAll("[data-x]").forEach(b => b.onclick = async () => { if (await millExpForm(exps.find(x => x.id === Number(b.dataset.x)))) again(); });
+}
+
+/* ---------- Expenses (week or month) ---------- */
+const PER = {week:"Week", month:"Month"};
+function periodOf(kind, start){
+  const t = today();
+  if (kind === "month") { const s = (start || t).slice(0, 7) + "-01", d = new Date(s + "T00:00:00Z"); d.setUTCMonth(d.getUTCMonth() + 1); const e = addDays(d.toISOString().slice(0, 10), -1);
+    return {s, e, label: new Date(s + "T00:00:00Z").toLocaleDateString("en-IN", {month:"long", year:"numeric", timeZone:"UTC"}), prev: (() => { const p = new Date(s + "T00:00:00Z"); p.setUTCMonth(p.getUTCMonth() - 1); return p.toISOString().slice(0, 10); })(), next: addDays(e, 1)}; }
+  const s = weekStartOf(start || t); return {s, e: addDays(s, 6), label: weekLabel(s), prev: addDays(s, -7), next: addDays(s, 7)};
+}
+const perNav = (P, ids) => `<div class="chips" role="group" aria-label="Period">${Object.entries(PER).map(([k, l]) => `<button class="chip" data-per="${k}" aria-pressed="${ids.kind === k}">${l}</button>`).join("")}</div>
+  <div class="card"><div class="sect" style="margin:0"><button class="btn sm" id="pPrev" aria-label="Earlier">‹</button><h3 class="grow" style="text-align:center">${esc(P.label)}</h3><button class="btn sm" id="pNext" aria-label="Later" ${P.next > today() ? "disabled" : ""}>›</button></div></div>`;
+function wirePer(st, P, redraw){
+  document.querySelectorAll("[data-per]").forEach(b => b.onclick = () => { st.kind = b.dataset.per; st.start = null; redraw(); });
+  $("pPrev").onclick = () => { st.start = P.prev; redraw(); };
+  $("pNext").onclick = () => { if (P.next <= today()) { st.start = P.next; redraw(); } };
+}
+async function renderMillExpenses(){
+  const h0 = here(), st = S.mxPer || (S.mxPer = {kind:"week", start:null}), P = periodOf(st.kind, st.start);
+  chrome(isOffice() ? "Mill expenses" : "My expenses", {nav:"mexp", sub: P.label});
+  $("app").innerHTML = `<div class="empty">Loading…</div>`;
+  await loadMill();
+  let xs;
+  try { xs = await q(sb.from("mill_expenses").select("*").gte("day", P.s).lte("day", P.e).order("day", {ascending:false}).order("created_at", {ascending:false})); }
+  catch(e) { if (here() === h0) $("app").innerHTML = `<div class="empty">${esc(errText(e))}</div>`; return; }
+  if (here() !== h0) return;
+  const F = S.mxKind || "all", groups = {all:"All", mill:"Mill", monthly:"Monthly", vehicles:"Vehicles"};
+  const inF = x => F === "all" || (F === "vehicles" ? VKINDS.includes(x.kind) : x.kind === F), list = xs.filter(inF);
+  let h = (xKinds().length ? `<button class="btn pri block" id="addExp" style="margin-bottom:10px">+ Add expense</button>` : "") + perNav(P, st);
+  if (isOffice()) h += `<div class="chips" role="group" aria-label="Show">${Object.entries(groups).map(([k, l]) => `<button class="chip" data-xk="${k}" aria-pressed="${F === k}">${l}<span class="c">${xs.filter(x => k === "all" || (k === "vehicles" ? VKINDS.includes(x.kind) : x.kind === k)).length}</span></button>`).join("")}</div>`;
+  h += `<div class="tiles"><div class="tile money"><div class="n num">${inr(sumAmt(list))}</div><div class="l">${isOffice() ? "Total" : "My total"} · ${list.length} entr${list.length === 1 ? "y" : "ies"}</div></div></div>`;
+  const days = [...new Set(list.map(x => x.day))];
+  h += days.length ? days.map(d => { const ds = list.filter(x => x.day === d); return `<div class="card"><div class="sect" style="margin:0 0 2px"><b class="grow">${esc(dLong(d))}</b><b class="num">${inr(sumAmt(ds))}</b></div>${ds.map(x => xLine(x, canEditX(x))).join("")}</div>`; }).join("")
+    : `<div class="empty">No expenses in this ${st.kind}.</div>`;
+  if (isOffice()) h += `<div class="row" style="margin:10px 0"><button class="btn" id="mxXlsx">Download (Excel)</button></div>`;
+  $("app").innerHTML = h;
+  const again = () => { if (here() === h0) renderMillExpenses(); };
+  wirePer(st, P, again);
+  document.querySelectorAll("[data-xk]").forEach(b => b.onclick = () => { S.mxKind = b.dataset.xk; again(); });
+  if ($("addExp")) $("addExp").onclick = async () => { if (await millExpForm(null)) again(); };
+  document.querySelectorAll("[data-x]").forEach(b => b.onclick = async () => { if (await millExpForm(xs.find(x => x.id === Number(b.dataset.x)))) again(); });
+  if ($("mxXlsx")) $("mxXlsx").onclick = async () => {
+    try { await loadScript(XLSX_URL); } catch(e) { return toast("Could not load the Excel tool. Check the internet and try again.", true); }
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(list.length ? list.map(xRow) : [{"Date": ""}]), "Expenses"); XLSX.writeFile(wb, "mill_expenses_" + P.s + ".xlsx");
+  };
+}
+const xRow = x => ({"Date": x.day, "What for": XKIND[x.kind] || x.kind, "Mill": unitName(x.unit_id), "Vehicle": vehNo(x.vehicle_id), "Item": x.item, "Quantity": x.qty == null ? "" : Number(x.qty), "Unit": x.qty_unit || "", "Amount (₹)": Number(x.amount), "Note": x.note || "", "Entered by": personName(x.created_by), "Entered at": dShort(x.created_at)});
+
+/* ---------- Weekly summary (owner and accountant) ---------- */
+async function renderMillSummary(){
+  const h0 = here(), st = S.msPer || (S.msPer = {kind:"week", start:null}), P = periodOf(st.kind, st.start), seeAtt = can("mill_att");
+  chrome("Mill summary", {back:true, nav:"mhome", sub: P.label});
+  $("app").innerHTML = `<div class="empty">Loading…</div>`;
+  await loadMill();
+  let xs, runs, workers = [], att = [];
+  try { [xs, runs, workers, att] = await Promise.all([q(sb.from("mill_expenses").select("*").gte("day", P.s).lte("day", P.e).order("day")), q(sb.from("vehicle_runs").select("*").gte("day", P.s).lte("day", P.e).order("day")),
+      seeAtt ? q(sb.from("mill_workers").select("*").order("name")) : [], seeAtt ? q(sb.from("mill_attendance").select("*").gte("day", P.s).lte("day", P.e).order("day")) : []]); }
+  catch(e) { if (here() === h0) $("app").innerHTML = `<div class="empty">${esc(errText(e))}</div>`; return; }
+  if (here() !== h0) return;
+  const tr = (cells, b) => `<tr>${cells.map((c, i) => `<${b ? "th" : "td"}${i ? ' class="r"' : ""}>${c}</${b ? "th" : "td"}>`).join("")}</tr>`;
+  let h = perNav(P, st);
+  h += `<div class="tiles"><div class="tile money"><div class="n num">${inr(sumAmt(xs))}</div><div class="l">Spent</div></div><div class="tile"><div class="n num">${runs.length}</div><div class="l">Vehicle trips</div></div>
+    <div class="tile"><div class="n num">${esc(fmtKm(runs.reduce((a, r) => a + kmOf(r), 0)))}</div><div class="l">Km run</div></div></div>`;
+  const kinds = Object.keys(XKIND).filter(k => xs.some(x => x.kind === k));
+  h += `<div class="card flush" style="overflow-x:auto"><h3 style="margin:12px 12px 4px">Money spent</h3><table class="t">${tr(["What for", "Entries", "Amount"], true)}
+    ${kinds.length ? kinds.map(k => { const ks = xs.filter(x => x.kind === k); return tr([esc(XKIND[k]), ks.length, inr(sumAmt(ks))]); }).join("") + tr(["<b>Total</b>", xs.length, `<b>${inr(sumAmt(xs))}</b>`]) : `<tr><td colspan="3" class="mut">No expenses.</td></tr>`}</table></div>`;
+  const vids = [...new Set([...runs.map(r => r.vehicle_id), ...xs.filter(x => x.vehicle_id).map(x => x.vehicle_id)])];
+  if (vids.length) h += `<div class="card flush" style="overflow-x:auto"><h3 style="margin:12px 12px 4px">Vehicles</h3><table class="t">${tr(["Vehicle", "Trips", "Km", "Driver", "Fuel", "Repair / other", "Total"], true)}
+    ${vids.map(id => { const rs = runs.filter(r => r.vehicle_id === id), vx = xs.filter(x => x.vehicle_id === id), k = kd => sumAmt(vx.filter(x => kd.includes(x.kind)));
+      return tr([`<a href="#/m/veh/${id}">${esc(vehNo(id))}</a>`, rs.length, esc(fmtKm(rs.reduce((a, r) => a + kmOf(r), 0))), inr(k(["driver"])), inr(k(["fuel"])), inr(k(["repair", "vehicle"])), `<b>${inr(sumAmt(vx))}</b>`]); }).join("")}</table></div>`;
+  const uids = [...new Set(xs.map(x => x.unit_id).filter(Boolean))];
+  if (uids.length > 1) h += `<div class="card flush"><h3 style="margin:12px 12px 4px">By mill</h3><table class="t">${tr(["Mill", "Amount"], true)}${uids.map(u => tr([esc(unitName(u)), inr(sumAmt(xs.filter(x => x.unit_id === u)))])).join("")}</table></div>`;
+  if (seeAtt) {
+    const ex = att.filter(a => a.mark !== "present" || a.overtime), wName = id => (workers.find(w => w.id === id) || {}).name || "";
+    const per = workers.filter(w => att.some(a => a.worker_id === w.id)).map(w => { const as = att.filter(a => a.worker_id === w.id); return {w, pr: as.filter(a => a.mark === "present").length, hf: as.filter(a => a.mark === "half").length, ab: as.filter(a => a.mark === "absent").length, ot: as.filter(a => a.overtime).length}; });
+    h += `<div class="card flush" style="overflow-x:auto"><h3 style="margin:12px 12px 4px">Mill workers</h3><table class="t">${tr(["Worker", "Days worked", "Half days", "Absent", "OT"], true)}
+      ${per.length ? per.map(p => tr([esc(p.w.name), esc(daysTxt(p.pr + p.hf / 2)), p.hf || "", p.ab || "", p.ot || ""])).join("") : `<tr><td colspan="5" class="mut">No attendance marked.</td></tr>`}</table>
+      <div style="padding:4px 12px 12px"><p class="small" style="margin:6px 0 2px"><b>Leaves, half days and OT</b></p>${ex.length ? ex.map(a => `<p class="small" style="margin:2px 0">${esc(wdName(a.day))} ${esc(dNum(a.day))} · <b>${esc(wName(a.worker_id))}</b> · ${esc(a.mark === "present" ? "Overtime" : MARK[a.mark].l + (a.overtime ? " + OT" : ""))}${a.note ? " · " + esc(a.note) : ""}</p>`).join("") : `<p class="small mut" style="margin:2px 0">None.</p>`}</div></div>`;
+  }
+  h += `<div class="row" style="margin:10px 0"><button class="btn" id="sumXlsx">Download (Excel)</button></div>`;
+  $("app").innerHTML = h;
+  wirePer(st, P, () => { if (here() === h0) renderMillSummary(); });
+  $("sumXlsx").onclick = async () => {
+    try { await loadScript(XLSX_URL); } catch(e) { return toast("Could not load the Excel tool. Check the internet and try again.", true); }
+    const wb = XLSX.utils.book_new(), add = (rows, name) => XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.length ? rows : [{"": ""}]), name);
+    add(Object.keys(XKIND).map(k => ({"What for": XKIND[k], "Entries": xs.filter(x => x.kind === k).length, "Amount (₹)": sumAmt(xs.filter(x => x.kind === k))})).concat([{"What for": "Total", "Entries": xs.length, "Amount (₹)": sumAmt(xs)}]), "Summary");
+    add(xs.map(xRow), "Expenses");
+    add(runs.map(r => ({"Date": r.day, "Vehicle": vehNo(r.vehicle_id), "From": r.from_place || "", "To": r.to_place, "What for": r.purpose || "", "Km start": r.km_start == null ? "" : Number(r.km_start), "Km end": r.km_end == null ? "" : Number(r.km_end), "Km": kmOf(r) || "", "Note": r.note || "", "Entered by": personName(r.created_by)})), "Trips");
+    if (seeAtt) add(att.map(a => ({"Date": a.day, "Worker": (workers.find(w => w.id === a.worker_id) || {}).name || "", "Mark": MARK[a.mark].l, "Overtime": a.overtime ? "OT" : "", "Note": a.note || ""})), "Mill attendance");
+    XLSX.writeFile(wb, "mill_summary_" + P.s + ".xlsx");
+  };
+}
+
+/* ---------- Our mills (owner) ---------- */
+async function renderMillSetup(){
+  chrome("Our mills", {back:true, nav:"more"});
+  await loadMill();
+  $("app").innerHTML = `<button class="btn pri block" id="addUnit" style="margin-bottom:12px">+ Add mill</button>
+    <p class="small mut" style="margin-top:0">Our own saw mills. Workers, vehicles and expenses belong to a mill. Give people the Mill permissions in More → Team: <b>Mill entries</b> (expenses) and <b>Mill attendance sheet</b> (the supervisor). Each vehicle is given to one person in Vehicles.</p>
+    ${S.units.length ? S.units.map(u => `<div class="card"><div class="row"><b class="grow">${esc(u.name)}</b>${u.active ? "" : '<span class="pill">Closed</span>'}<button class="btn sm" data-unit="${u.id}">Edit</button></div>${u.place ? `<div class="small mut">${esc(u.place)}</div>` : ""}</div>`).join("") : `<div class="empty">No mills yet.</div>`}`;
+  const form = async u => {
+    const v = await sheet({title: u ? "Edit mill" : "Add mill", fields:[{id:"name", label:"Mill name", type:"text", value: u?.name ?? "", required:true, placeholder:"e.g. RBM Mill"}, {id:"place", label:"Place (optional)", type:"text", value: u?.place ?? ""},
+      ...(u ? [{id:"active", label:"Working (untick if closed)", type:"check", value: u.active}] : [])], ok: u ? "Save" : "Add mill"});
+    if (!v) return;
+    const rec = {name: v.name.replace(/\s+/g, " "), place: v.place || null}; if (u) rec.active = !!v.active;
+    try { if (u) await q(sb.from("mill_units").update(rec).eq("id", u.id)); else await q(sb.from("mill_units").insert(rec)); toast("Saved."); renderMillSetup(); }
+    catch(e) { toast(/duplicate/.test(errText(e)) ? "A mill with this name is already added." : errText(e), true); }
+  };
+  $("addUnit").onclick = () => form(null);
+  document.querySelectorAll("[data-unit]").forEach(b => b.onclick = () => form(S.units.find(u => u.id === Number(b.dataset.unit))));
+}
+
+/* ---------- Owner's Updates: the week's attendance, only leaves, half days and overtime ---------- */
+async function attExceptionsCard(){
+  const box = $("attSum"); if (!box || !isOwner()) return;
+  const t = today(), ws = S.axWeek || weekStartOf(t), we = addDays(ws, 6);
+  try {
+    const [att, matt, workers] = await Promise.all([q(sb.from("attendance").select("person_id,day,mark,overtime,note").gte("day", ws).lte("day", we).order("day")),
+      q(sb.from("mill_attendance").select("worker_id,day,mark,overtime,note").gte("day", ws).lte("day", we).order("day")).catch(() => []), q(sb.from("mill_workers").select("id,name")).catch(() => [])]);
+    if (!$("attSum")) return;
+    const lbl = a => a.mark === "present" ? "OT" : MARK[a.mark].l + (a.overtime ? " + OT" : "");
+    const group = (rows, nameOf) => { const by = {}; rows.filter(a => a.mark !== "present" || a.overtime).forEach(a => (by[nameOf(a)] = by[nameOf(a)] || []).push(a));
+      return Object.keys(by).sort().map(n => `<p class="small" style="margin:4px 0"><b>${esc(n)}</b>: ${by[n].map(a => `<span class="am am-${a.mark === "present" ? "present" : a.mark}" style="min-width:22px;height:22px;font-size:11.5px">${a.mark === "present" ? "OT" : MARK[a.mark].s}</span> ${esc(wdName(a.day))} ${esc(dNum(a.day))}${a.mark !== "present" && a.overtime ? " + OT" : ""}${a.note ? " (" + esc(a.note) + ")" : ""}`).join(" · ")}</p>`).join(""); };
+    const s1 = group(att, a => personName(a.person_id) || "Someone"), s2 = group(matt, a => ((workers.find(w => w.id === a.worker_id) || {}).name || "Worker") + " · mill");
+    box.innerHTML = `<div class="card"><div class="sect" style="margin:0 0 4px"><button class="btn sm" id="axPrev" aria-label="Previous week">‹</button><h3 class="grow" style="text-align:center">Attendance · ${esc(weekLabel(ws))}</h3><button class="btn sm" id="axNext" aria-label="Next week" ${ws >= weekStartOf(t) ? "disabled" : ""}>›</button></div>
+      <p class="tiny mut" style="margin:0 0 4px">Only leaves (A), half days (½) and overtime (OT).</p>
+      ${s1 || s2 ? (s1 ? `<div class="small mut" style="font-weight:700;margin-top:6px">Staff</div>${s1}` : "") + (s2 ? `<div class="small mut" style="font-weight:700;margin-top:8px">Mill workers</div>${s2}` : "") : `<p class="small mut" style="margin:4px 0">No leaves, half days or overtime this week.</p>`}
+      <a class="small" href="#/attendance">Full week →</a></div>`;
+    $("axPrev").onclick = () => { S.axWeek = addDays(ws, -7); attExceptionsCard(); };
+    $("axNext").onclick = () => { const n = addDays(ws, 7); S.axWeek = n >= weekStartOf(t) ? null : n; attExceptionsCard(); };
+  } catch(e) { box.innerHTML = ""; }
+}
+
+/* ---------- A newer version on the server: load it (closing and reopening the app is no longer needed) ---------- */
+async function checkVersion(){
+  try {
+    const r = await fetch(location.pathname + "?v=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
+    const m = (await r.text()).match(/APP_VERSION = "([^"]+)"/); if (!m || m[1] === APP_VERSION) return;
+    const k = "tt_upd_" + m[1]; if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1");
+    if (document.querySelector(".sheetbg") || /^#\/(new|register|edit\/|tally\/)/.test(location.hash)) { toast("A new version of the app is ready. It opens the next time you start the app."); return; }
+    location.replace(location.pathname + "?u=" + Date.now() + location.hash);
+  } catch(e) { /* offline: try next time */ }
+}
+
 function renderMore(){
   chrome("More", {nav:"more"});
   const item = (href, t, d) => `<a class="loadc" href="${href}"><div class="t1"><span class="no">${t}</span></div><div class="t2">${d}</div></a>`;
-  $("app").innerHTML = `<div class="card row">${avatar(S.me.id, true)}<div class="grow"><b>${esc(S.me.full_name || "")}</b><div class="small mut">${esc(phoneOf(S.user.email) || S.user.email)} · ${esc(ROLE_NAME[S.me.role] || S.me.role)}</div></div></div>
+  const who = `<div class="card row">${avatar(S.me.id, true)}<div class="grow"><b>${esc(S.me.full_name || "")}</b><div class="small mut">${esc(phoneOf(S.user.email) || S.user.email)} · ${esc(ROLE_NAME[S.me.role] || S.me.role)}</div></div></div>`;
+  if (S.app === "mill") {
+    $("app").innerHTML = appSwitch() + who + `
+    ${isOffice() ? item("#/m/sum", "Mill summary", "Week or month: money spent by kind and by vehicle, trips, km" + (can("mill_att") ? ", workers' leaves, half days and OT" : "")) : ""}
+    ${can("mill_att") ? item("#/m/att", "Attendance sheet", "Mill workers' week: present, half day, absent, overtime") : ""}
+    ${seesVehicles() ? item("#/m/veh", "Vehicles", isOwner() ? "Vans and lorries, who updates each one, trips and money" : "Trips and money given to the driver") : ""}
+    ${doesMillExp() ? item("#/m/exp", isOffice() ? "Mill expenses" : "My expenses", "By week or month") : ""}
+    ${isOwner() ? item("#/m/setup", "Our mills", "Our own saw mills") : ""}
+    ${can("people") ? item("#/team", "Team and permissions", "Add logins, Mill permissions, reset passwords") : ""}
+    <button class="btn block red" id="signOut" style="margin-top:6px">Sign out</button><footer>Version ${APP_VERSION}</footer>`;
+    wireSwitch();
+    $("signOut").onclick = async () => { lsSet(cacheKey(), null); history.replaceState(null, "", "#/"); await sb.auth.signOut(); };
+    return;
+  }
+  $("app").innerHTML = appSwitch() + who + `
     ${isOwner() ? item("#/attendance", "Attendance and daily updates", "Everyone's week: present, half day, absent, overtime, places visited, notes, targets, holidays") : item("#/day", "My day", "Mark attendance, places you went, what you did, day-end note")}
     ${can("people") ? item("#/team", "Team and permissions", "Add logins, approve people, roles and permissions, reset passwords") : ""}
     ${canSeeExp() ? item("#/expenses", "Freight and expenses", "Truck freight, fuel, toll, hamali, weighbridge and other travel costs") : ""}
@@ -2371,17 +2909,18 @@ function renderMore(){
     ${item("#/export", "Excel export", can("finance") ? "Loads, sawmills, items, prices, expenses, billing, payments, history" : canSeeExp() ? "Loads, sawmills, items, expenses, history" : "Loads, sawmills, wood items, history")}
     ${can("people") ? item("#/settings", "Settings", "Loading rules, size grades, wood types, expense categories") : ""}
     <button class="btn block red" id="signOut" style="margin-top:6px">Sign out</button><footer>Version ${APP_VERSION}</footer>`;
+  wireSwitch();
   $("signOut").onclick = async () => { lsSet(cacheKey(), null); history.replaceState(null, "", "#/"); await sb.auth.signOut(); };
 }
-const PERMS = [["perm_finance", "Bills, payments, balances (and view rates and expenses)"], ["perm_rates", "Enter sawmill rates"], ["perm_expenses", "Enter freight and other charges"], ["perm_plan", "Planning and Truck fixed"], ["perm_people", "Logins, permissions and settings"]];
+const PERMS = [["perm_finance", "Bills, payments, balances (and view rates and expenses)"], ["perm_rates", "Enter sawmill rates"], ["perm_expenses", "Enter freight and other charges"], ["perm_plan", "Planning and Truck fixed"], ["perm_people", "Logins, permissions and settings"], ["perm_mill", "Mill entries: today's mill expenses (sees only their own)"], ["perm_mill_att", "Mill attendance sheet: marks the mill workers (the supervisor)"]];
 /* Owner's rule (26 Nov): rates and charges are entered from the owner login only; the accountant views them. */
-const ROLE_DEFAULTS = {accountant:{perm_finance:true}, freight:{perm_expenses:true}, staff:{}, owner:{}};
+const ROLE_DEFAULTS = {accountant:{perm_finance:true}, freight:{perm_expenses:true}, staff:{}, mill:{perm_mill:true}, owner:{}};
 async function renderTeam(){
   chrome("Team", {back:true, nav:"more"});
   await loadMasters();
   if (here() !== "#/team") return;
   const ppl = Object.values(S.people);
-  const roleOpts = [["staff","Staff"],["accountant","Accountant"], ...(isOwner() ? [["owner","Owner"]] : [])];
+  const roleOpts = [["staff","Staff"],["mill","Mill staff"],["accountant","Accountant"], ...(isOwner() ? [["owner","Owner"]] : [])];
   const permText = p => p.role === "owner" ? "Everything" : PERMS.filter(([k]) => p[k]).map(([, l]) => l.split(":")[0]).join(" · ") || "Loading work only (no money)";
   $("app").innerHTML = `<button class="btn pri block" id="addPerson" style="margin-bottom:12px">+ Add a person</button>
     <p class="small mut">The owner login is shared by Aditya and Bharat and can do everything. Rates and charges are entered from the owner login. The accountant handles bills and payments and views rates and expenses. Staff never see any money. Permissions can be ticked per person; the database enforces them.</p>
@@ -2401,8 +2940,11 @@ async function renderTeam(){
     if (v.password.length < 8) return toast("Password must be at least 8 characters.", true);
     try {
       const perms = Object.fromEntries(PERMS.map(([k]) => [k, !!v[k]]));
-      const { data, error } = await sb.functions.invoke("team-admin", {body:{action:"create", full_name:v.full_name, email:toLoginEmail(v.login), phone: v.login.includes("@") ? null : v.login.replace(/\D/g, "").slice(-10), password:v.password, role:first.role, perms}});
+      const { data, error } = await sb.functions.invoke("team-admin", {body:{action:"create", full_name:v.full_name, email:toLoginEmail(v.login), phone: v.login.includes("@") ? null : v.login.replace(/\D/g, "").slice(-10), password:v.password, role: first.role === "mill" ? "staff" : first.role, perms}});
       if (error) throw new Error((data && data.error) || (await readFnError(error)));
+      /* The login service knows the older roles and permissions; the Mill ones are set right after (3.16). */
+      if (data && data.user_id && (first.role === "mill" || perms.perm_mill || perms.perm_mill_att))
+        await q(sb.from("profiles").update({role: first.role, perm_mill: !!perms.perm_mill, perm_mill_att: !!perms.perm_mill_att}).eq("id", data.user_id));
       toast("Login created for " + v.full_name + "."); renderTeam();
     } catch(e) { toast(errText(e), true); }
   };
