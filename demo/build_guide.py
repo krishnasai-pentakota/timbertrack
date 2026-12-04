@@ -151,7 +151,7 @@ SECTIONS = [
    "Where I went today: + Add place. Pick a saved mill from the list (or type any place) and write what you did there. Add as many places as needed.",
    "Day-end note: what was done and what is pending for tomorrow. My week shows the week Sunday to Saturday and this week's target from the owner.",
    "Today's entries can be changed until midnight. For an earlier day, ask the owner.",
-   "Owner: More → Attendance and daily updates (or the Attendance today card on Home). One week per screen, Sunday to Saturday, one row per person: P present (green), ½ half day (yellow), A absent (red), H holiday (blue), – not marked (grey). Under each name: days worked, absences and overtime days.",
+   "Owner: Attendance in the menu bar (or the Attendance today card on Home). One week per screen, Sunday to Saturday, one row per person: P present (green), ½ half day (yellow), A absent (red), H holiday (blue), – not marked (grey). Under each name: days worked, absences and overtime days.",
    "Owner: tap a day to see the places and the day-end note, then Edit this day to correct the mark, add overtime (OT) or a note. Tap a name for that person's week, places, target (Edit) and every change with who made it.",
    "Owner: + Add holiday for festival or closed days; holidays are not counted as absences. Download week (Excel) gives three sheets: Attendance, Places and Notes."],
   ["Staff see only their own days. The database refuses an earlier day from staff, refuses overtime from anyone but the owner, and keeps every change and removal in a history only the owner can read.",

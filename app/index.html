@@ -264,7 +264,7 @@ footer{text-align:center;color:var(--mut);font-size:12.5px;margin-top:18px}
   <a href="#/loads" data-nav="loads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 7h11v9H2zM13 10h4l3 3v3h-7z"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>Loads<span class="dot hidden" id="navDot"></span></a>
   <a href="#/updates" data-nav="updates" id="navUpdates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H8l-4 4z"/></svg>Updates</a>
   <a href="#/parties" data-nav="parties" id="navParties"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6"/></svg><span id="navPartiesLabel">Mills</span></a>
-  <a href="#/day" data-nav="day" id="navDay" class="hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M9 15l2 2 4-4"/></svg>My day</a>
+  <a href="#/day" data-nav="day" id="navDay" class="hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M9 15l2 2 4-4"/></svg><span id="navDayLabel">My day</span></a>
   <a href="#/more" data-nav="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>More</a>
 </nav>
 <div id="toastHost"></div>
@@ -279,7 +279,7 @@ footer{text-align:center;color:var(--mut);font-size:12.5px;margin-top:18px}
 const CFG = window.ADITYA_CONFIG || {};
 const SUPABASE_URL = CFG.url || "https://yqcsmuycditxkhvdfwyz.supabase.co";
 const SUPABASE_KEY = CFG.key || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlxY3NtdXljZGl0eGtodmRmd3l6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzI3MzcsImV4cCI6MjExMTEwODczN30.qNVM2PJWVsK35nxS8da07YMh4xxrHpu4r2YNFpxSOJU";
-const APP_VERSION = "3.15 (4 Dec 2026)";
+const APP_VERSION = "3.15.1 (4 Dec 2026)";
 const JSPDF_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
 const AUTOTABLE_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js";
 const XLSX_URL = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
@@ -556,7 +556,8 @@ async function afterLogin(){
   }
   $("navPartiesLabel").textContent = can("finance") ? "Parties" : "Mills";
   $("navUpdates").classList.toggle("hidden", !seesHistory());
-  $("navDay").classList.toggle("hidden", isOwner());
+  /* Staff and the accountant: My day (their own attendance). Owner (4 Dec 2026): Attendance (everyone's week) in the same place. */
+  $("navDay").classList.remove("hidden"); $("navDay").href = isOwner() ? "#/attendance" : "#/day"; $("navDayLabel").textContent = isOwner() ? "Attendance" : "My day";
   $("navParties").href = can("finance") ? "#/parties" : "#/mills";
   await loadMasters();
   route();
@@ -2226,7 +2227,7 @@ async function dayDetail(person, day, W){
 /* ---------- Owner: everyone's week ---------- */
 async function renderAttendance(){
   const h0 = here(), t = today(), ws = S.attWeek || weekStartOf(t), days = weekDays(ws);
-  chrome("Attendance", {back:true, nav:"more", sub: weekLabel(ws)});
+  chrome("Attendance", {nav:"day", sub: weekLabel(ws)});
   $("app").innerHTML = `<div class="empty">Loading…</div>`;
   let W, upcoming = [];
   try { [W, upcoming] = await Promise.all([weekData(ws), q(sb.from("holidays").select("*").gte("day", t).order("day").limit(20))]); }
@@ -2307,7 +2308,7 @@ function histText(x){
 async function renderPersonWeek(pid){
   const h0 = here(), t = today(), ws = S.attWeek || weekStartOf(t), p = S.people[pid];
   if (!p) { location.hash = "#/attendance"; return; }
-  chrome(p.full_name || "Person", {back:true, nav:"more", sub: "Week of " + weekLabel(ws)});
+  chrome(p.full_name || "Person", {back:true, nav:"day", sub: "Week of " + weekLabel(ws)});
   $("app").innerHTML = `<div class="empty">Loading…</div>`;
   let W, hist = [];
   try { [W, hist] = await Promise.all([weekData(ws, pid), q(sb.from("attendance_history").select("*").eq("person_id", pid).gte("day", ws).lte("day", addDays(ws, 6)).order("at", {ascending:false}))]); }

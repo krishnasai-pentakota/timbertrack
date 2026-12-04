@@ -415,7 +415,7 @@ try:
 
     as_person("owner@adityatraders.demo"); pg.goto(BASE + "#/"); pg.wait_for_selector("#attCard .banner", timeout=8000)
     ok("3.15: owner home: today's attendance with 1 not marked (Gopi)", lambda: (expect(pg.locator("#attCard")).to_contain_text("Attendance today"), expect(pg.locator("#attCard")).to_contain_text("1 not marked")))
-    ok("3.15: the owner has no 'My day' in the menu bar", lambda: expect(pg.locator("#navDay")).to_be_hidden())
+    ok("3.15.1: the owner has 'Attendance' in the menu bar (staff have 'My day')", lambda: (expect(pg.locator("#navDay")).to_have_text("Attendance"), truthy(pg.locator("#navDay").get_attribute("href") == "#/attendance")))
     pg.click("#attCard a"); pg.wait_for_selector("table.attg")
     ok("3.15: the owner's week: everyone except the owner (11), Ravi P today with his place", lambda: (truthy(pg.locator("table.attg tbody tr").count() == 11, pg.locator("table.attg tbody tr").count()),
         expect(pg.locator(f"[data-cell='{RAVI}|{TODAY}']")).to_have_text("P"), expect(pg.locator(".att-today")).to_contain_text("Not marked")))
