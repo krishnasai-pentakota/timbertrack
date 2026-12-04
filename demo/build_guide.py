@@ -1,4 +1,4 @@
-"""Builds the stage-by-stage walkthrough page (out/guide.html) for app 3.15 from the demo screenshots.
+"""Builds the stage-by-stage walkthrough page (out/guide.html) for app 3.16 from the demo screenshots.
 Run test_demo.py first (it writes shots/*.png and shots/staff_loading_details.pdf)."""
 import html, os, subprocess
 from PIL import Image
@@ -161,6 +161,22 @@ SECTIONS = [
    ("62_owner_attendance_week", "Owner: everyone's week, with today's totals"),
    ("63_owner_attendance_holiday", "An earlier week: the owner's holiday and overtime"),
    ("64_owner_person_week", "One person's week: target, places and the change history")]),
+ ("Mill side: our own mills, vehicles, attendance sheet, expenses", None, "Owner, accountant (money only), Mill staff: Kittu (supervisor) and Babu (the van)",
+  ["One app, two sides. People who use both get a Loads | Mill switch on Home and in More. Mill staff logins open straight on the Mill side and never see Loads.",
+   "Owner, first time: More → Our mills → + Add mill. Then Vehicles → + Add vehicle: the number, van or lorry, who updates it, and Running / Under repair / Not running. In More → Team, give the supervisor the Mill attendance sheet permission; Mill staff get Mill entries.",
+   "Supervisor (attendance sheet): Home shows today's sheet. One tap per worker: P, ½ or A. Tap a name for overtime (OT) or a note. + Add worker for new people. Attendance → the week, Sunday to Saturday.",
+   "The van's person: + Trip (from, to, what for, km readings if wanted) and + Money to driver, for today. The vehicle page shows the week day by day.",
+   "Expenses: mill staff add what they spent today (item, quantity, amount). The owner adds vehicle fuel and repairs; the owner or the accountant add monthly expenses (power bill, rent) for any date.",
+   "Owner and accountant: Home → This week, and More → Mill summary: by week or month, money spent by kind and by vehicle, trips and km, the workers' days (owner only), and Download (Excel).",
+   "Owner: Updates (Loads side) starts with the week's attendance for staff and mill workers, listing only leaves (A), half days (½) and overtime (OT)."],
+  ["The database enforces it: the supervisor, the van's person and mill staff can enter and change only today's entries (the owner corrects earlier days); vehicle fuel is the owner's; mill staff see only their own expenses; only the supervisor and the owner see the sheet; every change or removal is kept with who and when.",
+   "Incoming loads, outgoing loads and production from the mill register come next, once the owner confirms the 9×8 count and the rates."],
+  [("65_owner_mill_home", "Owner on the Mill side: today's sheet, vehicles, today's expenses, this week"),
+   ("69_supervisor_mill_home", "Kittu (supervisor): one tap per worker, and his expenses"),
+   ("66_mill_sheet_week", "The sheet's week, with the owner's correction"),
+   ("70_van_week", "Babu's van: trips and money by day"),
+   ("67_owner_mill_summary", "Mill summary: money, vehicles, workers"),
+   ("68_owner_updates_attendance", "Owner's Updates: only leaves, half days and OT")]),
  ("Team and parties", None, "Owner login",
   ["More → Team: add staff (phone number login) and the accountant. One owner login, shown as Owner.",
    "Parties: what to collect from buyers and what to pay sawmills and transporters."],
@@ -210,16 +226,17 @@ figcaption{{font-size:13.5px;color:#6b6058;margin-top:6px}}
 table{{border-collapse:collapse;width:100%;font-size:15px}}td,th{{border-bottom:1px solid #e6dfd5;padding:7px 6px;text-align:left;vertical-align:top}}
 footer{{text-align:center;color:#6b6058;font-size:13px;padding:16px}}
 </style></head><body>
-<header><h1>How each stage works</h1><p>Aditya Traders app 3.15 · sample data · who does what at every stage</p></header>
+<header><h1>How each stage works</h1><p>Aditya Traders app 3.16 · sample data · who does what at every stage</p></header>
 <main>
 <div class="try"><span style="flex:1;min-width:200px"><b>Try it yourself.</b> The demo has the same sample loads. Switch between Owner, Accountant and Staff at the top and watch each other's changes turn red.</span><a href="./">Open the demo</a></div>
 <section><h2>The people in the sample</h2><table>
 <tr><th>Login</th><th>Who</th><th>Can do</th></tr>
 <tr><td>Owner</td><td>Owner (one shared login)</td><td>Everything: Planning, Truck fixed, Completed, sawmill rates, freight and other charges, bills, payments, team and settings</td></tr>
 <tr><td>Accountant</td><td>Accountant</td><td>Bills, payments and balances, piece tallies, updates (money and messages). Can view rates and expenses but not enter them</td></tr>
+<tr><td>Mill staff</td><td>Kittu (mill supervisor), Babu (the van)</td><td>Mill side only: Kittu marks the workers' attendance sheet and adds mill expenses; Babu adds the van's trips and money given to the driver. Today only; only their own expenses</td></tr>
 <tr><td>Staff</td><td>Ravi, Suresh, Prasad, Naidu, Kiran, Srinu, Raju, Venkat, Murali, Gopi</td><td>Add trucks, sawmills, wood items, weigh slips, loading PDF, stage moves up to Loaded (following the big next-step button), short updates to the office. Mill names and villages only. No piece tally, no history, and never Planning, Truck fixed, In transit, Delivered, Completed, mill phone numbers or any money</td></tr>
 </table><p style="margin:8px 0 0;font-size:14px;color:#6b6058">All names, sawmills, buyers, rates and amounts are invented sample values. The sample was made by running every step as these people through the real database rules over 26 days; the demo moves the dates so the last day is today. Sample photos and weigh slips are placeholder pictures marked SAMPLE.</p></section>
 {''.join(parts)}
-</main><footer>Aditya Traders · app version 3.15 · sample walkthrough</footer></body></html>"""
+</main><footer>Aditya Traders · app version 3.16 · sample walkthrough</footer></body></html>"""
 open(os.path.join(HERE, "out", "guide.html"), "w", encoding="utf-8").write(page)
 print("guide built:", len(used), "pictures")

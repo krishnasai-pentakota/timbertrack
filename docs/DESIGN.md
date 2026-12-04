@@ -1,4 +1,4 @@
-# TimberTrack: design notes (version 3.15)
+# TimberTrack: design notes (version 3.16)
 
 ## People and permissions
 
@@ -84,6 +84,21 @@ The owner's answers (3 Dec) and decisions (4 Dec): same app, own screens; staff 
 - **Colours:** present green P, half day yellow ½, absent red A, holiday blue H, not marked grey –, overtime OT. No fixed weekly off: an unmarked day stays grey.
 - **Weekly summary:** the week grid is the summary; the owner checks it on Saturday evening.
 
+## Mill side (3.16)
+
+Krishna and the owner, 3–4 Dec: one app, two sides. Loads stays as it was; the Mill side is for the business's own saw mills and local transport.
+
+- **Switch:** people with both get a **Loads | Mill** switch on Home and in More, and the menu bar changes with the side. Mill side: Home, Attendance, Vehicles, Expenses, More. A **Mill staff** login (role `mill`) opens on the Mill side only and is not on the Loads staff attendance (the supervisor's sheet covers the mill).
+- **Permissions** (More → Team): *Mill entries* (`perm_mill`: today's mill expenses, own entries only) and *Mill attendance sheet* (`perm_mill_att`: the supervisor). Each vehicle names one person who updates it (`vehicles.keeper_id`).
+- **Our mills** (owner, More): mill name and place. Workers, vehicles and expenses belong to a mill; with one mill the app never asks which.
+- **Attendance sheet:** Home shows today's list: P, ½, A in one tap; a name opens Overtime (OT) and a note. The week grid (Sunday to Saturday) has days worked, half days, absences and OT under each name, a Download (Excel), and for the owner "Changes this week". The supervisor marks today only; the owner corrects any day. The register's Sunday column is empty, so nothing is assumed about a weekly off: an unmarked day stays grey.
+- **Vehicles:** a card per vehicle with + Trip and + Money to driver (the owner also has + Fuel). The vehicle page shows the week day by day: trips (from → to, what for, km from the readings) and money. Status: Running, Under repair, Not running.
+- **Expenses:** item, optional quantity and unit, amount, note. Kinds: Mill expense, Monthly expense, Money to driver, Vehicle fuel, Vehicle repair, Other vehicle expense. Week or month view with a total; the office filters by kind and downloads Excel.
+- **Mill summary** (owner and accountant): week or month, money by kind, by vehicle (trips, km, driver, fuel, repair) and by mill, plus the workers' days and the list of leaves, half days and OT (owner). Excel: Summary, Expenses, Trips, Mill attendance.
+- **Owner's Updates:** the first card is the week's attendance with only leaves (A), half days (½) and overtime (OT), for staff and for mill workers.
+- **Not yet:** incoming loads, outgoing loads and production from the mill register (needs the owner's 9×8 answer and the accountant's rates).
+- **Updates by itself:** when the app starts or comes back to the screen it checks the published version and reloads if a newer one is out (not while a form is open).
+
 ## Loading PDF (staff)
 
 - **Title:** **TRUCK LOADING / DISPATCH DETAILS**, marked as an operational document, not a tax invoice.
@@ -137,6 +152,13 @@ Entered by the owner or accountant (staff do not see it). Size buttons above the
 | `holidays` | The owner's holidays (date and name) |
 | `weekly_targets` | The owner's target for one person for one week (week starts Sunday) |
 | `attendance_history` | Every change or removal of attendance and places: old and new values, who, when (owner reads; written only by the database) |
+| `mill_units` | Our own mills (owner) |
+| `mill_workers` | Mill workers (no login), their work, still working or not |
+| `mill_attendance` | The supervisor's sheet: one mark per worker per day, overtime, note |
+| `vehicles` | Vans and lorries: number (stored in capitals without spaces), type, mill, the one person who updates it, status |
+| `vehicle_runs` | Trips: day, from, to, what for, km readings |
+| `mill_expenses` | Mill expenses, monthly expenses and vehicle money (driver, fuel, repair, other) |
+| `mill_history` | Every change or removal of mill attendance, trips and expenses (owner reads; written only by the database) |
 
 - **Views:** `v_loads`, `v_allocations`, `v_lines` and `v_balances` run with the caller's rights, so staff get blank money columns.
 - **Trucks and drivers** are kept on the trip, so there are no extra screens to manage.
@@ -153,6 +175,7 @@ Entered by the owner or accountant (staff do not see it). Size buttons above the
 - **Same truck only:** a weigh slip or an expense can only point to a sawmill on the same truck.
 - **Money:** the money tables are not readable by staff, and expense receipts can't be opened by staff in storage. The anonymous key reaches no table at all.
 - **Attendance (3.15):** a person reads and writes only their own days; inserts only for today (`v2_today()`, India time), changes and removals only on today's rows; overtime only by the owner; holidays and weekly targets written by the owner; the change history read by the owner only and written by a trigger.
+- **Mill side (3.16):** the supervisor, the vehicle's person and mill staff add and change only today's entries (`v2_mill_rules`); the owner changes any day; the office enters expenses for any date; vehicle fuel only by the owner; monthly expenses only by the owner or the office; mill staff read only their own expenses; only the supervisor and the owner read the workers and the sheet; vehicles and trips only for the office and that vehicle's person; who made an entry is set by the database.
 - **History:** read only by the owner and the money logins; staff get none. Rate cards can't be edited or deleted, and nobody can edit or delete the history.
 
 ## Decisions

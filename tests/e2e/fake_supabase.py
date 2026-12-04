@@ -104,6 +104,9 @@ def where_clause(qs):
                 parts.append(f"{col} in ({','.join(['%s'] * len(items))})"); params += items
         elif op == "is":
             parts.append(f"{col} is {'null' if val == 'null' else 'true' if val == 'true' else 'false'}")
+        elif op == "not" and val.startswith("is."):
+            w = val[3:]
+            parts.append(f"{col} is not {'null' if w == 'null' else 'true' if w == 'true' else 'false'}")
         else:
             raise ApiError(400, "PGRST100", f"unsupported filter {op}")
     return (" where " + " and ".join(parts)) if parts else "", params

@@ -21,7 +21,7 @@
 (function () {
   "use strict";
   const BASE = "https://demo.adityatraders.local";
-  const KEY = "at3_demo_db_v315";   // new key: demo data saved by an older version is not reused
+  const KEY = "at3_demo_db_v316";   // new key: demo data saved by an older version is not reused
   const PASSWORD = "demo1234";               // every demo login uses this (sample data only)
   const SKIP = ["id", "created_at", "created_by", "updated_at", "updated_by", "change_reason"];
   const OWNER_STAGES = ["planning", "truck_fixed"];
@@ -50,7 +50,7 @@
       if ((k === "at" || k.endsWith("_at")) && r[k]) r[k] = new Date(r[k]).toISOString();   // compare as text
     D = {t: j.tables, auth: {}, files: {}, seq: {}};
     D.t.load_tallies = D.t.load_tallies || []; D.t.sawmill_contacts = D.t.sawmill_contacts || [];
-    for (const t of ["attendance", "day_visits", "holidays", "weekly_targets", "attendance_history"]) D.t[t] = D.t[t] || [];
+    for (const t of ["attendance", "day_visits", "holidays", "weekly_targets", "attendance_history", "mill_units", "mill_workers", "mill_attendance", "vehicles", "vehicle_runs", "mill_expenses", "mill_history"]) D.t[t] = D.t[t] || [];
     for (const a of D.t.activity) if (typeof a.major !== "boolean") a.major = isMajor(a);
     for (const p of D.t.profiles) D.auth[p.email] = {id: p.id, pw: PASSWORD};
     for (const [t, rows] of Object.entries(D.t)) D.seq[t] = rows.reduce((m, r) => Math.max(m, typeof r.id === "number" ? r.id : 0), 0);
@@ -109,6 +109,10 @@
   }
   const loadVisible = (c, l) => !!l && c.member && (!OWNER_STAGES.includes(l.truck_stage) || c.has("plan"));
   const visLoad = (c, id) => loadVisible(c, D.t.loads.find(l => l.id === id));
+  /* public.v2_keeper (019): the one person who updates this vehicle */
+  const keeper = (c, vid) => c.member && D.t.vehicles.some(v => v.id === vid && v.active && v.keeper_id === c.uid);
+  const VK = ["driver", "fuel", "repair", "vehicle"];
+  const mayAddX = (c, r) => c.office || (r.kind === "mill" && c.has("mill")) || (["driver", "repair", "vehicle"].includes(r.kind) && keeper(c, r.vehicle_id));
 
   /* ---------------- views (same maths as the SQL views) ---------------- */
   function vLines(c) {
@@ -209,14 +213,20 @@
     load_reviews: c => r => r.user_id === c.uid,
     attendance: c => r => (c.member && r.person_id === c.uid) || c.owner, day_visits: c => r => (c.member && r.person_id === c.uid) || c.owner,
     weekly_targets: c => r => (c.member && r.person_id === c.uid) || c.owner, holidays: c => () => c.member, attendance_history: c => () => c.owner,
+    mill_units: c => () => c.member, mill_workers: c => () => c.has("mill_att"), mill_attendance: c => () => c.has("mill_att"),
+    vehicles: c => r => c.office || (c.member && r.keeper_id === c.uid), vehicle_runs: c => r => c.office || keeper(c, r.vehicle_id),
+    mill_expenses: c => r => c.office || (c.member && r.created_by === c.uid), mill_history: c => () => c.owner,
   };
   const CAN = {
-    insert: {attendance: c => c.member, day_visits: c => c.member, holidays: c => c.owner, weekly_targets: c => c.owner, load_tallies: c => c.member, sawmills: c => c.member, parties: c => c.office, sawmill_contacts: c => c.office, loads: c => c.member, load_allocations: c => c.member, load_lines: c => c.member, load_files: c => c.member,
+    insert: {mill_units: c => c.owner, mill_workers: c => c.has("mill_att"), mill_attendance: c => c.has("mill_att"), vehicles: c => c.owner, vehicle_runs: c => c.member, mill_expenses: c => c.member,
+      attendance: c => c.member, day_visits: c => c.member, holidays: c => c.owner, weekly_targets: c => c.owner, load_tallies: c => c.member, sawmills: c => c.member, parties: c => c.office, sawmill_contacts: c => c.office, loads: c => c.member, load_allocations: c => c.member, load_lines: c => c.member, load_files: c => c.member,
       load_costs: c => c.has("expenses"), line_prices: c => c.has("rates"), sawmill_rates: c => c.has("rates"), load_billing: c => c.has("finance"), payments: c => c.has("finance"),
       wood_types: c => c.has("plan"), expense_categories: c => c.has("expenses"), app_settings: c => c.has("people")},
-    update: {attendance: c => c.member, day_visits: c => c.member, holidays: c => c.owner, weekly_targets: c => c.owner, load_tallies: c => c.member, sawmills: c => c.office, parties: c => c.office, sawmill_contacts: c => c.office, loads: c => c.member, load_allocations: c => c.member, load_lines: c => c.member, load_costs: c => c.has("expenses"),
+    update: {mill_units: c => c.owner, mill_workers: c => c.has("mill_att"), mill_attendance: c => c.has("mill_att"), vehicles: c => c.owner, vehicle_runs: c => c.member, mill_expenses: c => c.member,
+      attendance: c => c.member, day_visits: c => c.member, holidays: c => c.owner, weekly_targets: c => c.owner, load_tallies: c => c.member, sawmills: c => c.office, parties: c => c.office, sawmill_contacts: c => c.office, loads: c => c.member, load_allocations: c => c.member, load_lines: c => c.member, load_costs: c => c.has("expenses"),
       line_prices: c => c.has("rates"), load_billing: c => c.has("finance"), payments: c => c.has("finance"), profiles: c => c.has("people"), app_settings: c => c.has("people"), wood_types: c => c.has("plan")},
-    delete: {attendance: c => c.member, day_visits: c => c.member, holidays: c => c.owner, weekly_targets: c => c.owner, load_tallies: c => c.member, sawmills: c => c.owner, parties: c => c.owner, sawmill_contacts: c => c.office, loads: c => c.owner, load_files: c => c.member, load_allocations: c => c.member, load_lines: c => c.member,
+    delete: {mill_units: c => c.owner, mill_workers: c => c.owner, mill_attendance: c => c.has("mill_att"), vehicles: c => c.owner, vehicle_runs: c => c.member, mill_expenses: c => c.member,
+      attendance: c => c.member, day_visits: c => c.member, holidays: c => c.owner, weekly_targets: c => c.owner, load_tallies: c => c.member, sawmills: c => c.owner, parties: c => c.owner, sawmill_contacts: c => c.office, loads: c => c.owner, load_files: c => c.member, load_allocations: c => c.member, load_lines: c => c.member,
       load_costs: c => c.has("expenses"), line_prices: c => c.has("rates"), load_billing: c => c.has("finance"), payments: c => c.has("finance")},
   };
   const allowed = (c, op, t, row) => {
@@ -224,6 +234,8 @@
     if (op !== "insert" && t === "load_files" && op === "delete") return c.owner || row.created_by === c.uid;
     if (["load_allocations", "load_lines", "load_files", "load_tallies"].includes(t) && row && row.load_id && !visLoad(c, row.load_id)) return false;
     if (["attendance", "day_visits"].includes(t) && !c.owner && row && row.person_id !== c.uid) return false;
+    if (t === "vehicle_runs" && row) return c.owner || keeper(c, row.vehicle_id);
+    if (t === "mill_expenses" && row) return op === "insert" ? mayAddX(c, row) : c.owner || (c.member && row.created_by === c.uid);
     return true;
   };
 
@@ -378,6 +390,13 @@
     if (t === "attendance") need(["present", "half", "absent"].includes(r.mark), "mark");
     if (t === "day_visits") { need(String(r.place || "").trim(), "place"); need(String(r.work || "").trim(), "work"); }
     if (t === "holidays") need(String(r.name || "").trim(), "name");
+    if (t === "mill_units") need(String(r.name || "").trim(), "name");
+    if (t === "mill_workers") { need(String(r.name || "").trim(), "name"); need(D.t.mill_units.some(u => u.id === r.unit_id), "mill"); }
+    if (t === "mill_attendance") need(["present", "half", "absent"].includes(r.mark), "mark");
+    if (t === "vehicles") { need(String(r.vehicle_no || "").length >= 2, "vehicle_no"); need(["van", "lorry", "other"].includes(r.kind), "kind"); need(["running", "repair", "idle"].includes(r.status), "status"); }
+    if (t === "vehicle_runs") { need(String(r.to_place || "").trim(), "to_place"); need(r.km_start == null || r.km_end == null || r.km_end >= r.km_start, "km"); }
+    if (t === "mill_expenses") { need(String(r.item || "").trim(), "item"); need(r.amount > 0, "amount"); need(r.qty == null || r.qty > 0, "qty"); need(VK.includes(r.kind) === (r.vehicle_id != null), "vehicle");
+      if (op === "update" && !c.owner) need(c.office || (r.kind === "mill" && c.has("mill")) || (["driver", "repair", "vehicle"].includes(r.kind) && keeper(c, r.vehicle_id)), "row-level security"); }
     if (t === "weekly_targets") { need(String(r.target || "").trim(), "target"); need(new Date(r.week_start + "T00:00:00Z").getUTCDay() === 0, "week_start"); }
     if (t === "load_lines") { need(String(r.wood_type || "").trim(), "wood"); need(UNITS.includes(r.unit), "unit"); need(r.quantity == null || r.quantity >= 0, "quantity"); }
     if (t === "load_costs") { need(String(r.cost_type || "").trim(), "category"); need(r.amount !== null && r.amount >= 0, "amount");
@@ -410,7 +429,7 @@
     for (const k of Object.keys(r)) {
       if (NUM2.includes(k)) r[k] = r2(r[k]);
       else if (NUM3.includes(k)) r[k] = r3(r[k]);
-      else if (["capacity_t", "capacity_cft", "length_ft", "pieces", "credit_days"].includes(k)) r[k] = r[k] === null || r[k] === "" || r[k] === undefined ? null : Number(r[k]);
+      else if (["capacity_t", "capacity_cft", "length_ft", "pieces", "credit_days", "qty", "km_start", "km_end"].includes(k)) r[k] = r[k] === null || r[k] === "" || r[k] === undefined ? null : Number(r[k]);
       else if (k.endsWith("_id") && k !== "user_id" && r[k] !== null && r[k] !== undefined && /^\d+$/.test(String(r[k]))) r[k] = Number(r[k]);
     }
     return r;
@@ -434,6 +453,12 @@
     if (t === "day_visits") Object.assign(base, {sawmill_id: null, created_at: n, created_by: c.uid, updated_at: n, updated_by: c.uid});
     if (t === "holidays") Object.assign(base, {created_at: n, created_by: c.uid});
     if (t === "weekly_targets") Object.assign(base, {updated_at: n, updated_by: c.uid});
+    if (t === "mill_units") Object.assign(base, {place: null, active: true, created_at: n, created_by: c.uid});
+    if (t === "mill_workers") Object.assign(base, {work: null, active: true, created_at: n, created_by: c.uid, updated_at: n, updated_by: c.uid});
+    if (t === "mill_attendance") Object.assign(base, {overtime: false, note: null, marked_at: n, created_at: n, updated_at: n});
+    if (t === "vehicles") Object.assign(base, {kind: "van", unit_id: null, keeper_id: null, status: "running", notes: null, active: true, created_at: n, created_by: c.uid, updated_at: n, updated_by: c.uid});
+    if (t === "vehicle_runs") Object.assign(base, {from_place: null, purpose: null, km_start: null, km_end: null, note: null, created_at: n, updated_at: n});
+    if (t === "mill_expenses") Object.assign(base, {kind: "mill", unit_id: null, vehicle_id: null, qty: null, qty_unit: null, note: null, created_at: n, updated_at: n});
     if (["wood_types", "expense_categories"].includes(t)) Object.assign(base, {sort: 100, active: true});
     return {...base, ...r};
   }
@@ -455,6 +480,7 @@
           case "lt": return x != null && (num ? x < Number(val) : String(x) < val);
           case "in": return val.replace(/^\(|\)$/g, "").split(",").map(s => s.replace(/^"|"$/g, "")).includes(String(x));
           case "is": return val === "null" ? x == null : String(x) === val;
+          case "not": return val === "is.null" ? x != null : val.startsWith("is.") ? String(x) !== val.slice(3) : (() => { throw new ApiErr(400, "PGRST100", "unsupported filter not." + val); })();
           default: throw new ApiErr(400, "PGRST100", "unsupported filter " + op);
         }
       });
@@ -497,6 +523,10 @@
   }
   function deleteRow(c, t, r) {
     if (["attendance", "day_visits"].includes(t)) { dayRules(c, t, "delete", r, null); D.t[t] = D.t[t].filter(x => x !== r); dayHistory(c, t, "delete", r, null); return; }
+    if (MILL_DAY.includes(t)) { millRules(c, t, "delete", r, null); D.t[t] = D.t[t].filter(x => x !== r); millHistory(c, t, "delete", r, null); return; }
+    const used = (tt, k) => D.t[tt].some(x => x[k] === r.id);
+    if ((t === "mill_workers" && used("mill_attendance", "worker_id")) || (t === "vehicles" && (used("vehicle_runs", "vehicle_id") || used("mill_expenses", "vehicle_id"))) || (t === "mill_units" && used("mill_workers", "unit_id")))
+      throw new ApiErr(409, "23503", "update or delete violates foreign key constraint");
     if (t === "load_lines") lineRules("delete", r, null);
     if (t === "load_allocations") allocRules("delete", r, null);
     if (t === "load_tallies") tallyRules("delete", r, null);
@@ -530,6 +560,30 @@
     }
     if (op === "update") { nw.updated_at = nowIso(); nw.updated_by = c.uid; if (t === "attendance" && nw.mark !== old.mark && old.person_id === c.uid) nw.marked_at = nowIso(); }
   }
+  /* public.v2_mill_rules (019): today only (the owner any day; the office any day for expenses); vehicle fuel by the owner;
+     monthly expenses by the owner or office; who made the entry cannot be faked. public.v2_mill_history keeps every change. */
+  const MILL_DAY = ["mill_attendance", "vehicle_runs", "mill_expenses"];
+  function millRules(c, t, op, old, nw) {
+    const today = todayIST(), free = c.owner || (t === "mill_expenses" && c.office);
+    if (!free) {
+      if (op === "insert" && nw.day !== today) throw ruleErr("You can only fill in today. Ask the owner to correct an earlier day.");
+      if (op !== "insert" && (old.day !== today || (op === "update" && nw.day !== old.day))) throw ruleErr("Only today's entries can be changed. Ask the owner to correct an earlier day.");
+    }
+    if (t === "mill_expenses" && nw) {
+      if (nw.kind === "fuel" && !c.owner && (op === "insert" || old.kind !== "fuel" || Number(nw.amount) !== Number(old.amount))) throw ruleErr("Vehicle fuel is entered by the owner.");
+      if (nw.kind === "monthly" && !c.office) throw ruleErr("Monthly expenses are entered by the owner or the accountant.");
+    }
+    const n = nowIso();
+    if (op === "insert") Object.assign(nw, {created_at: n, created_by: c.uid, updated_at: n, updated_by: c.uid});
+    if (op === "update") Object.assign(nw, {created_at: old.created_at, created_by: old.created_by, updated_at: n, updated_by: c.uid});
+    if (t === "mill_attendance" && nw) nw.marked_at = op === "insert" || nw.mark !== old.mark ? n : old.marked_at;
+  }
+  function millHistory(c, t, op, old, nw) {
+    const bare = o => { const x = {...o}; delete x.updated_at; delete x.updated_by; return JSON.stringify(x); };
+    if (op === "update" && bare(old) === bare(nw)) return;
+    D.t.mill_history.push({id: ++D.seq.mill_history, entity: t, entity_id: old.id, day: old.day, action: op, old_row: clone(old), new_row: nw ? clone(nw) : null, at: nowIso(), actor: c.uid});
+  }
+  const normNo = s => String(s || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
   function dayHistory(c, t, op, old, nw) {
     const bare = o => { const x = {...o}; delete x.updated_at; delete x.updated_by; return JSON.stringify(x); };
     if (op === "update" && bare(old) === bare(nw)) return;
@@ -544,9 +598,14 @@
     if (t === "load_tallies") tallyRules("update", old, next);
     if (["attendance", "day_visits"].includes(t)) dayRules(c, t, "update", old, next);
     if (t === "weekly_targets") { next.updated_at = nowIso(); next.updated_by = c.uid; }
+    if (MILL_DAY.includes(t)) millRules(c, t, "update", old, next);
+    if (["mill_workers", "vehicles"].includes(t)) { next.updated_at = nowIso(); next.updated_by = c.uid; }
+    if (t === "vehicles") { next.vehicle_no = normNo(next.vehicle_no); if (D.t.vehicles.some(v => v !== row && v.vehicle_no === next.vehicle_no)) throw new ApiErr(409, "23505", "duplicate key value violates unique constraint"); }
+    if (t === "mill_workers" && D.t.mill_workers.some(w => w !== row && w.unit_id === next.unit_id && w.name.trim().toLowerCase() === String(next.name).trim().toLowerCase())) throw new ApiErr(409, "23505", "duplicate key value violates unique constraint");
     checkRow(c, t, next, "update", old);
     Object.assign(row, next);
     if (["attendance", "day_visits"].includes(t)) dayHistory(c, t, "update", old, row);
+    if (MILL_DAY.includes(t)) millHistory(c, t, "update", old, row);
     if (t === "load_tallies") tallyItems(c, row);
     log(c, t, "update", old, row);
     return row;
@@ -562,9 +621,15 @@
     if (t === "load_tallies") tallyRules("insert", null, row);
     if (t === "line_prices" && !D.t.load_lines.some(l => l.id === row.line_id)) throw new ApiErr(409, "23503", "item not found");
     if (["attendance", "day_visits"].includes(t)) dayRules(c, t, "insert", null, row);   // like the database: the trigger first, then the unique keys
+    if (MILL_DAY.includes(t)) millRules(c, t, "insert", null, row);
+    if (t === "vehicles") row.vehicle_no = normNo(row.vehicle_no);
     checkRow(c, t, row, "insert", null);
     if (t === "attendance" && D.t.attendance.some(x => x.person_id === row.person_id && x.day === row.day)) throw new ApiErr(409, "23505", "duplicate key value violates unique constraint");
     if (t === "weekly_targets" && D.t.weekly_targets.some(x => x.person_id === row.person_id && x.week_start === row.week_start)) throw new ApiErr(409, "23505", "duplicate key value violates unique constraint");
+    const dup = (t === "mill_attendance" && D.t.mill_attendance.some(x => x.worker_id === row.worker_id && x.day === row.day)) || (t === "vehicles" && D.t.vehicles.some(x => x.vehicle_no === row.vehicle_no))
+      || (t === "mill_units" && D.t.mill_units.some(x => x.name.trim().toLowerCase() === String(row.name).trim().toLowerCase()))
+      || (t === "mill_workers" && D.t.mill_workers.some(x => x.unit_id === row.unit_id && x.name.trim().toLowerCase() === String(row.name).trim().toLowerCase()));
+    if (dup) throw new ApiErr(409, "23505", "duplicate key value violates unique constraint");
     D.t[t].push(row);
     if (t === "load_tallies") tallyItems(c, row);
     log(c, t, "insert", null, row);
