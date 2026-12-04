@@ -526,7 +526,8 @@ try:
     STAFF1 = db("select id::text from public.profiles where full_name='Staff 1'")[0][0]
     s.goto(BASE + "#/"); s.reload(); s.wait_for_selector("#attCard .banner", timeout=8000)
     check("3.15: staff home asks for today's attendance (grey, not blocking)", lambda: (expect(s.locator("#attCard")).to_contain_text("Attendance not marked yet"), expect(s.locator("main a.btn", has_text="+ Add Truck")).to_be_visible()))
-    check("3.15: staff and the accountant have 'My day' in the menu bar; the owner does not", lambda: (expect(s.locator("#navDay")).to_be_visible(), expect(a.locator("#navDay")).to_be_visible(), expect(o.locator("#navDay")).to_be_hidden()))
+    check("3.15.1: staff and the accountant have 'My day' in the menu bar; the owner has 'Attendance' there", lambda: (expect(s.locator("#navDay")).to_have_text("My day"), expect(a.locator("#navDay")).to_have_text("My day"),
+        expect(o.locator("#navDay")).to_have_text("Attendance"), truthy(o.locator("#navDay").get_attribute("href") == "#/attendance")))
     s.click("#navDay"); s.wait_for_selector("[data-mark=present]")
     check("3.15: My day offers Present, Half day and Absent", lambda: truthy(s.locator("[data-mark]").all_inner_texts() == ["Present", "Half day", "Absent"]))
     s.click("[data-mark=present]"); s.wait_for_selector("[data-mark=present][aria-pressed=true]", timeout=8000)
@@ -555,7 +556,8 @@ try:
     # owner: everyone's week
     o.goto(BASE + "#/"); o.reload(); o.wait_for_selector("#attCard .banner", timeout=8000)
     check("3.15: the owner's home shows today's attendance", lambda: (expect(o.locator("#attCard")).to_contain_text("Attendance today"), expect(o.locator("#attCard")).to_contain_text("1 half day"), expect(o.locator("#attCard")).to_contain_text("10 not marked")))
-    o.click("#attCard a"); o.wait_for_selector("table.attg")
+    o.click("#navDay"); o.wait_for_selector("table.attg")
+    check("3.15.1: the owner's Attendance button opens everyone's week and is highlighted", lambda: truthy(o.locator("#navDay").get_attribute("aria-current") == "page"))
     ravi = o.locator("table.attg tbody tr", has=o.locator(f"a[href='#/attendance/{STAFF1}']"))
     check("3.15: the owner's week grid has everyone except the owner, Staff 1 half day today with 2 places", lambda: (truthy(o.locator("table.attg tbody tr").count() == 11, o.locator("table.attg tbody tr").count()),
         expect(o.locator(f"[data-cell='{STAFF1}|{TODAY}']")).to_have_text("½"), expect(ravi).to_contain_text("2 pl."), expect(o.locator(".att-today")).to_contain_text("Not marked")))
