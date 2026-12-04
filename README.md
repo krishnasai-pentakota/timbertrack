@@ -42,6 +42,7 @@ Personal project, designed and built end to end by Krishna Sai Pentakota for **A
   - Each person has their own "checked" mark, so a major change since they last looked shows in red.
   - Staff see no updates or history at all, but can send a short update ("crossed Nagpur") to the office.
   - Nobody can edit or delete the history.
+- **Attendance and daily updates (3.15):** staff and the accountant open **My day** once a day: Present, Half day or Absent, the places they went (a saved mill or any place) with what they did there, and a day-end note. Today's entry can be changed until midnight; an earlier day only by the owner. The owner sees everyone's week (Sunday to Saturday) on one screen: green P, yellow ½, red A, blue H for the owner's holidays, grey for not marked, OT for overtime (owner only). Tap a day for its places and notes, tap a name for that person's week, weekly target and every change. The week downloads as Excel (Attendance, Places, Notes).
 - **Also:** an "Ask location" WhatsApp message to the driver, an Excel export (one sheet per kind of record, money sheets only for money users), and the team, permissions and settings screens.
 
 ## Who sees what
@@ -60,6 +61,8 @@ Aditya and Bharat share **one owner login**. The rules are enforced **inside the
 | Updates and history (money entries and messages) | ✓ | ✓ | send a short update only |
 | Complete a load (last step, with a note) | ✓ | | |
 | Money entries in the history | ✓ | ✓ | never |
+| Mark own attendance, places visited, day-end note (today only) | | ✓ | ✓ |
+| Everyone's attendance, holidays, overtime, weekly targets, corrections | ✓ | | never (own days only) |
 | Team, permissions, settings | ✓ | | |
 
 ## Piece tally: how CFT is worked out
@@ -168,6 +171,7 @@ Each suite rebuilds a local database from `supabase/schema.sql`, using a small s
 | 30 Nov | 3.4 | Simpler after the owner's review: Add Truck, nothing at the top right, no reason boxes (one completion note at the end), no CFT capacity, transporter on the owner login only, Add sawmill with just the party name and owner name, piece tally in the office with a size picker. |
 | 30 Nov | 3.5 | The owner's second review: no "Going to load" (a truck starts at Under loading), a Completed step for the owner with one note, a big next-step button for staff, a shorter wood item form, the loading PDF with the driver photo, sawmill-by-size rows, an on-screen preview and an owner copy with rates, and updates for the owner and accountant only, major changes only. |
 | 30 Nov | 3.6 | Updates list only money entries and messages: rates, freight and charges, bills, payments, staff updates and the Completed note. The size list gets "Other", which opens the box for the size or shape. |
+| 4 Dec | 3.15 | Attendance and daily updates: My day for staff and the accountant (mark, places visited, day-end note, today only); the owner's week grid with holidays, overtime, corrections, weekly targets, change history and an Excel download. Rules in the database. |
 | 3 Dec | 3.14 | Add sawmill asks only the party name (the owner name box is gone). The owner and accountant see the mill's saved owner name on the truck; staff see no owner names anywhere, including the loading PDF. |
 | 3 Dec | 3.13 | Add wood item follows the owner's design: wood type, item description, then Load for: Rajasthan or Others. Rajasthan shows Small, Medium and Large together and saves one wood item per size filled in; Others needs the description (for example firewood, round or square cutting) and one quantity. |
 | 3 Dec | 3.12 | The owner's answers: staff stop at Loaded (enforced in the database) and see only Under loading and Loaded, for 30 days; staff home is Add Truck, trucks under loading and loaded trucks only; mill phone numbers and owner names never reach staff phones (new `sawmill_contacts` table, office only), and buyers and transporters are office only; the owner and accountant search a mill and see its loads by date; no kata net weight boxes (slip photos only); the loading PDF loses the consignor/consignee blocks, destination and the signature boxes, and ends with the driver photo and every weigh slip photo. Names shown as Owner and Accountant. |

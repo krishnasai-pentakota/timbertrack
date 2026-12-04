@@ -1,4 +1,4 @@
-"""Builds the stage-by-stage walkthrough page (out/guide.html) for app 3.14 from the demo screenshots.
+"""Builds the stage-by-stage walkthrough page (out/guide.html) for app 3.15 from the demo screenshots.
 Run test_demo.py first (it writes shots/*.png and shots/staff_loading_details.pdf)."""
 import html, os, subprocess
 from PIL import Image
@@ -146,6 +146,21 @@ SECTIONS = [
    "Search a mill name, then tap Loads by date: every load from that mill, newest first, with the truck, wood, size, quantity and whether the weigh slip is in. Pick From and To dates to answer “I sent a load 10 days ago”."],
   ["Balance and payments for a mill stay on the owner and accountant logins (Parties)."],
   [("20b_staff_mills", "Staff: mill names and villages only"), ("17c_owner_mills_search", "Owner: search a mill"), ("17b_mill_history", "A mill's loads by date")]),
+ ("Attendance and daily updates", None, "Staff and the accountant mark their own day · the owner sees everyone",
+  ["Staff and the accountant: My day (menu bar). Tap Present, Half day or Absent once a day. Home shows a grey reminder until today is marked; it never blocks adding trucks.",
+   "Where I went today: + Add place. Pick a saved mill from the list (or type any place) and write what you did there. Add as many places as needed.",
+   "Day-end note: what was done and what is pending for tomorrow. My week shows the week Sunday to Saturday and this week's target from the owner.",
+   "Today's entries can be changed until midnight. For an earlier day, ask the owner.",
+   "Owner: More → Attendance and daily updates (or the Attendance today card on Home). One week per screen, Sunday to Saturday, one row per person: P present (green), ½ half day (yellow), A absent (red), H holiday (blue), – not marked (grey). Under each name: days worked, absences and overtime days.",
+   "Owner: tap a day to see the places and the day-end note, then Edit this day to correct the mark, add overtime (OT) or a note. Tap a name for that person's week, places, target (Edit) and every change with who made it.",
+   "Owner: + Add holiday for festival or closed days; holidays are not counted as absences. Download week (Excel) gives three sheets: Attendance, Places and Notes."],
+  ["Staff see only their own days. The database refuses an earlier day from staff, refuses overtime from anyone but the owner, and keeps every change and removal in a history only the owner can read.",
+   "No fixed weekly off: a day nobody marked stays grey until the owner corrects it."],
+  [("60_staff_home_attendance", "Staff home: today's attendance not marked yet"),
+   ("61_staff_my_day", "Ravi's day: Present, this week's target, a mill visit and the day-end note"),
+   ("62_owner_attendance_week", "Owner: everyone's week, with today's totals"),
+   ("63_owner_attendance_holiday", "An earlier week: the owner's holiday and overtime"),
+   ("64_owner_person_week", "One person's week: target, places and the change history")]),
  ("Team and parties", None, "Owner login",
   ["More → Team: add staff (phone number login) and the accountant. One owner login, shown as Owner.",
    "Parties: what to collect from buyers and what to pay sawmills and transporters."],
@@ -195,7 +210,7 @@ figcaption{{font-size:13.5px;color:#6b6058;margin-top:6px}}
 table{{border-collapse:collapse;width:100%;font-size:15px}}td,th{{border-bottom:1px solid #e6dfd5;padding:7px 6px;text-align:left;vertical-align:top}}
 footer{{text-align:center;color:#6b6058;font-size:13px;padding:16px}}
 </style></head><body>
-<header><h1>How each stage works</h1><p>Aditya Traders app 3.14 · sample data · who does what at every stage</p></header>
+<header><h1>How each stage works</h1><p>Aditya Traders app 3.15 · sample data · who does what at every stage</p></header>
 <main>
 <div class="try"><span style="flex:1;min-width:200px"><b>Try it yourself.</b> The demo has the same sample loads. Switch between Owner, Accountant and Staff at the top and watch each other's changes turn red.</span><a href="./">Open the demo</a></div>
 <section><h2>The people in the sample</h2><table>
@@ -205,6 +220,6 @@ footer{{text-align:center;color:#6b6058;font-size:13px;padding:16px}}
 <tr><td>Staff</td><td>Ravi, Suresh, Prasad, Naidu, Kiran, Srinu, Raju, Venkat, Murali, Gopi</td><td>Add trucks, sawmills, wood items, weigh slips, loading PDF, stage moves up to Loaded (following the big next-step button), short updates to the office. Mill names and villages only. No piece tally, no history, and never Planning, Truck fixed, In transit, Delivered, Completed, mill phone numbers or any money</td></tr>
 </table><p style="margin:8px 0 0;font-size:14px;color:#6b6058">All names, sawmills, buyers, rates and amounts are invented sample values. The sample was made by running every step as these people through the real database rules over 26 days; the demo moves the dates so the last day is today. Sample photos and weigh slips are placeholder pictures marked SAMPLE.</p></section>
 {''.join(parts)}
-</main><footer>Aditya Traders · app version 3.14 · sample walkthrough</footer></body></html>"""
+</main><footer>Aditya Traders · app version 3.15 · sample walkthrough</footer></body></html>"""
 open(os.path.join(HERE, "out", "guide.html"), "w", encoding="utf-8").write(page)
 print("guide built:", len(used), "pictures")

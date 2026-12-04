@@ -1,4 +1,4 @@
--- TimberTrack (Aditya Traders): complete database for app version 3.12.
+-- TimberTrack (Aditya Traders): complete database for app version 3.15.
 --
 -- Builds everything from scratch on a new Supabase project:
 --   tables, views, row-level security, triggers, permission helpers,
@@ -8,7 +8,7 @@
 -- Run once: Supabase Dashboard -> SQL Editor -> paste this file -> Run.
 -- Then deploy supabase/functions/team-admin (the login service).
 --
--- Generated with pg_dump from the database the tests run against (version 3.12),
+-- Generated with pg_dump from the database the tests run against (version 3.15),
 -- so it matches the live app. Runs as one transaction.
 
 begin;
@@ -165,6 +165,58 @@ CREATE FUNCTION public.v2_contact_stamp() RETURNS trigger
     LANGUAGE plpgsql
     SET search_path TO ''
     AS $$ begin new.updated_at := now(); new.updated_by := coalesce(auth.uid(), new.updated_by); return new; end $$;
+
+--
+-- Name: v2_day_history(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.v2_day_history() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare r jsonb := to_jsonb(coalesce(new, old));
+begin
+  if tg_op = 'UPDATE' and (to_jsonb(new) - 'updated_at' - 'updated_by') = (to_jsonb(old) - 'updated_at' - 'updated_by') then return new; end if;
+  insert into public.attendance_history (entity, entity_id, person_id, day, action, old_row, new_row)
+  values (tg_table_name, (r->>'id')::bigint, (r->>'person_id')::uuid, (r->>'day')::date, lower(tg_op),
+          case when tg_op <> 'INSERT' then to_jsonb(old) end, case when tg_op <> 'DELETE' then to_jsonb(new) end);
+  return coalesce(new, old);
+end $$;
+
+--
+-- Name: v2_day_rules(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.v2_day_rules() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare today date := public.v2_today();
+begin
+  if not public.is_owner() then
+    if tg_op in ('INSERT', 'UPDATE') and new.person_id is distinct from auth.uid() then
+      raise exception 'You can only fill in your own day.' using errcode = 'P0001';
+    end if;
+    if tg_op = 'INSERT' and new.day <> today then
+      raise exception 'You can only fill in today. Ask the owner to correct an earlier day.' using errcode = 'P0001';
+    end if;
+    if tg_op in ('UPDATE', 'DELETE') and (old.day <> today or (tg_op = 'UPDATE' and new.day <> old.day)) then
+      raise exception 'Only today''s entry can be changed. Ask the owner to correct an earlier day.' using errcode = 'P0001';
+    end if;
+    if tg_table_name = 'attendance' and tg_op in ('INSERT', 'UPDATE') then
+      if new.overtime and (tg_op = 'INSERT' or not old.overtime) then
+        raise exception 'Only the owner marks overtime.' using errcode = 'P0001';
+      end if;
+    end if;
+  end if;
+  if tg_op = 'UPDATE' then
+    new.updated_at := now(); new.updated_by := coalesce(auth.uid(), new.updated_by);
+    if tg_table_name = 'attendance' then
+      if new.mark is distinct from old.mark and old.person_id = auth.uid() then new.marked_at := now(); end if;
+    end if;
+  end if;
+  return coalesce(new, old);
+end $$;
 
 --
 -- Name: v2_expense_rules(); Type: FUNCTION; Schema: public; Owner: -
@@ -587,6 +639,24 @@ CREATE FUNCTION public.v2_tally_totals(p jsonb) RETURNS TABLE(thickness numeric,
 $$;
 
 --
+-- Name: v2_target_stamp(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.v2_target_stamp() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$ begin new.updated_at := now(); new.updated_by := coalesce(auth.uid(), new.updated_by); return new; end $$;
+
+--
+-- Name: v2_today(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.v2_today() RETURNS date
+    LANGUAGE sql STABLE
+    SET search_path TO ''
+    AS $$ select (now() at time zone 'Asia/Kolkata')::date; $$;
+
+--
 -- Name: v2_touch(bigint); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -650,6 +720,120 @@ CREATE TABLE public.app_settings (
 );
 
 --
+-- Name: attendance; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.attendance (
+    id bigint NOT NULL,
+    person_id uuid NOT NULL,
+    day date NOT NULL,
+    mark text NOT NULL,
+    overtime boolean DEFAULT false NOT NULL,
+    note text,
+    day_note text,
+    marked_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by uuid DEFAULT auth.uid(),
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by uuid DEFAULT auth.uid(),
+    CONSTRAINT attendance_day_note_check CHECK (((day_note IS NULL) OR (length(day_note) <= 2000))),
+    CONSTRAINT attendance_mark_check CHECK ((mark = ANY (ARRAY['present'::text, 'half'::text, 'absent'::text]))),
+    CONSTRAINT attendance_note_check CHECK (((note IS NULL) OR (length(note) <= 500)))
+);
+
+--
+-- Name: TABLE attendance; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.attendance IS 'One mark per person per day: present, half day or absent (owner can add overtime). day_note is the person''s day-end note.';
+
+--
+-- Name: attendance_history; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.attendance_history (
+    id bigint NOT NULL,
+    entity text NOT NULL,
+    entity_id bigint,
+    person_id uuid,
+    day date,
+    action text NOT NULL,
+    old_row jsonb,
+    new_row jsonb,
+    at timestamp with time zone DEFAULT now() NOT NULL,
+    actor uuid DEFAULT auth.uid()
+);
+
+--
+-- Name: TABLE attendance_history; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.attendance_history IS 'Every change or removal of attendance and daily updates: who, when, old and new values. Owner only; written by trigger.';
+
+--
+-- Name: attendance_history_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.attendance_history ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.attendance_history_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+--
+-- Name: attendance_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.attendance ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.attendance_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+--
+-- Name: day_visits; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.day_visits (
+    id bigint NOT NULL,
+    person_id uuid NOT NULL,
+    day date NOT NULL,
+    sawmill_id bigint,
+    place text NOT NULL,
+    work text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by uuid DEFAULT auth.uid(),
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by uuid DEFAULT auth.uid(),
+    CONSTRAINT day_visits_place_check CHECK (((length(TRIM(BOTH FROM place)) >= 1) AND (length(TRIM(BOTH FROM place)) <= 120))),
+    CONSTRAINT day_visits_work_check CHECK (((length(TRIM(BOTH FROM work)) >= 1) AND (length(TRIM(BOTH FROM work)) <= 1000)))
+);
+
+--
+-- Name: TABLE day_visits; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.day_visits IS 'Daily updates: where a person went (a saved mill or any place) and what they did.';
+
+--
+-- Name: day_visits_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.day_visits ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.day_visits_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+--
 -- Name: expense_categories; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -659,6 +843,24 @@ CREATE TABLE public.expense_categories (
     active boolean DEFAULT true NOT NULL,
     CONSTRAINT expense_categories_name_check CHECK ((length(TRIM(BOTH FROM name)) > 0))
 );
+
+--
+-- Name: holidays; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.holidays (
+    day date NOT NULL,
+    name text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by uuid DEFAULT auth.uid(),
+    CONSTRAINT holidays_name_check CHECK (((length(TRIM(BOTH FROM name)) >= 1) AND (length(TRIM(BOTH FROM name)) <= 80)))
+);
+
+--
+-- Name: TABLE holidays; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.holidays IS 'Festival or closed days, marked by the owner; not counted as absences.';
 
 --
 -- Name: line_prices; Type: TABLE; Schema: public; Owner: -
@@ -1342,6 +1544,26 @@ CREATE VIEW public.v_loads WITH (security_invoker='true') AS
          LIMIT 1) la ON (true));
 
 --
+-- Name: weekly_targets; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.weekly_targets (
+    person_id uuid NOT NULL,
+    week_start date NOT NULL,
+    target text NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by uuid DEFAULT auth.uid(),
+    CONSTRAINT weekly_targets_target_check CHECK (((length(TRIM(BOTH FROM target)) >= 1) AND (length(TRIM(BOTH FROM target)) <= 1000))),
+    CONSTRAINT weekly_targets_week_start_check CHECK ((EXTRACT(dow FROM week_start) = (0)::numeric))
+);
+
+--
+-- Name: TABLE weekly_targets; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.weekly_targets IS 'The owner''s target for one person for one week (week_start is the Sunday).';
+
+--
 -- Name: wood_types; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1367,11 +1589,46 @@ ALTER TABLE ONLY public.app_settings
     ADD CONSTRAINT app_settings_pkey PRIMARY KEY (key);
 
 --
+-- Name: attendance_history attendance_history_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.attendance_history
+    ADD CONSTRAINT attendance_history_pkey PRIMARY KEY (id);
+
+--
+-- Name: attendance attendance_person_id_day_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.attendance
+    ADD CONSTRAINT attendance_person_id_day_key UNIQUE (person_id, day);
+
+--
+-- Name: attendance attendance_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.attendance
+    ADD CONSTRAINT attendance_pkey PRIMARY KEY (id);
+
+--
+-- Name: day_visits day_visits_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.day_visits
+    ADD CONSTRAINT day_visits_pkey PRIMARY KEY (id);
+
+--
 -- Name: expense_categories expense_categories_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.expense_categories
     ADD CONSTRAINT expense_categories_pkey PRIMARY KEY (name);
+
+--
+-- Name: holidays holidays_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.holidays
+    ADD CONSTRAINT holidays_pkey PRIMARY KEY (day);
 
 --
 -- Name: line_prices line_prices_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -1507,6 +1764,13 @@ ALTER TABLE ONLY public.sawmills
     ADD CONSTRAINT sawmills_pkey PRIMARY KEY (id);
 
 --
+-- Name: weekly_targets weekly_targets_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.weekly_targets
+    ADD CONSTRAINT weekly_targets_pkey PRIMARY KEY (person_id, week_start);
+
+--
 -- Name: wood_types wood_types_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1530,6 +1794,18 @@ CREATE INDEX activity_load_idx ON public.activity USING btree (load_id, at DESC)
 --
 
 CREATE INDEX activity_major_load ON public.activity USING btree (load_id, at DESC) WHERE major;
+
+--
+-- Name: attendance_history_person_day; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX attendance_history_person_day ON public.attendance_history USING btree (person_id, day);
+
+--
+-- Name: day_visits_person_day; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX day_visits_person_day ON public.day_visits USING btree (person_id, day);
 
 --
 -- Name: load_allocations_load_idx; Type: INDEX; Schema: public; Owner: -
@@ -1684,6 +1960,18 @@ UNION ALL
   WHERE ((p.kind = 'transporter'::text) AND public.has_perm('finance'::text));
 
 --
+-- Name: attendance attendance_history_log; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER attendance_history_log AFTER DELETE OR UPDATE ON public.attendance FOR EACH ROW EXECUTE FUNCTION public.v2_day_history();
+
+--
+-- Name: attendance attendance_rules; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER attendance_rules BEFORE INSERT OR DELETE OR UPDATE ON public.attendance FOR EACH ROW EXECUTE FUNCTION public.v2_day_rules();
+
+--
 -- Name: load_billing billing_log; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -1694,6 +1982,18 @@ CREATE TRIGGER billing_log AFTER INSERT OR DELETE OR UPDATE ON public.load_billi
 --
 
 CREATE TRIGGER billing_stamp BEFORE INSERT OR UPDATE ON public.load_billing FOR EACH ROW EXECUTE FUNCTION public.v2_stamp();
+
+--
+-- Name: day_visits day_visits_history_log; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER day_visits_history_log AFTER DELETE OR UPDATE ON public.day_visits FOR EACH ROW EXECUTE FUNCTION public.v2_day_history();
+
+--
+-- Name: day_visits day_visits_rules; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER day_visits_rules BEFORE INSERT OR DELETE OR UPDATE ON public.day_visits FOR EACH ROW EXECUTE FUNCTION public.v2_day_rules();
 
 --
 -- Name: line_prices line_prices_log; Type: TRIGGER; Schema: public; Owner: -
@@ -1850,6 +2150,68 @@ CREATE TRIGGER sawmill_contacts_stamp BEFORE UPDATE ON public.sawmill_contacts F
 --
 
 CREATE TRIGGER sawmill_rates_log AFTER INSERT ON public.sawmill_rates FOR EACH ROW EXECUTE FUNCTION public.v2_log('finance');
+
+--
+-- Name: weekly_targets weekly_targets_stamp; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER weekly_targets_stamp BEFORE UPDATE ON public.weekly_targets FOR EACH ROW EXECUTE FUNCTION public.v2_target_stamp();
+
+--
+-- Name: attendance attendance_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.attendance
+    ADD CONSTRAINT attendance_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(id) ON DELETE SET NULL;
+
+--
+-- Name: attendance attendance_person_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.attendance
+    ADD CONSTRAINT attendance_person_id_fkey FOREIGN KEY (person_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+
+--
+-- Name: attendance attendance_updated_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.attendance
+    ADD CONSTRAINT attendance_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES public.profiles(id) ON DELETE SET NULL;
+
+--
+-- Name: day_visits day_visits_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.day_visits
+    ADD CONSTRAINT day_visits_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(id) ON DELETE SET NULL;
+
+--
+-- Name: day_visits day_visits_person_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.day_visits
+    ADD CONSTRAINT day_visits_person_id_fkey FOREIGN KEY (person_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+
+--
+-- Name: day_visits day_visits_sawmill_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.day_visits
+    ADD CONSTRAINT day_visits_sawmill_id_fkey FOREIGN KEY (sawmill_id) REFERENCES public.sawmills(id) ON DELETE SET NULL;
+
+--
+-- Name: day_visits day_visits_updated_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.day_visits
+    ADD CONSTRAINT day_visits_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES public.profiles(id) ON DELETE SET NULL;
+
+--
+-- Name: holidays holidays_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.holidays
+    ADD CONSTRAINT holidays_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(id) ON DELETE SET NULL;
 
 --
 -- Name: line_prices line_prices_line_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -2160,6 +2522,20 @@ ALTER TABLE ONLY public.sawmills
     ADD CONSTRAINT sawmills_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(id) ON DELETE SET NULL;
 
 --
+-- Name: weekly_targets weekly_targets_person_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.weekly_targets
+    ADD CONSTRAINT weekly_targets_person_id_fkey FOREIGN KEY (person_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+
+--
+-- Name: weekly_targets weekly_targets_updated_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.weekly_targets
+    ADD CONSTRAINT weekly_targets_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES public.profiles(id) ON DELETE SET NULL;
+
+--
 -- Name: activity; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -2208,6 +2584,24 @@ CREATE POLICY "add tallies" ON public.load_tallies FOR INSERT TO authenticated W
 --
 
 ALTER TABLE public.app_settings ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: attendance; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.attendance ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: attendance_history; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.attendance_history ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: day_visits; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.day_visits ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: load_allocations delete allocations; Type: POLICY; Schema: public; Owner: -
@@ -2318,6 +2712,12 @@ CREATE POLICY "finance reads item rates" ON public.line_prices FOR SELECT TO aut
 CREATE POLICY "finance reads rate cards" ON public.sawmill_rates FOR SELECT TO authenticated USING ((( SELECT public.has_perm('finance'::text) AS has_perm) OR ( SELECT public.has_perm('rates'::text) AS has_perm)));
 
 --
+-- Name: holidays; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.holidays ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: line_prices; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -2376,6 +2776,12 @@ ALTER TABLE public.loads ENABLE ROW LEVEL SECURITY;
 --
 
 CREATE POLICY "members add sawmills" ON public.sawmills FOR INSERT TO authenticated WITH CHECK (( SELECT public.is_member() AS is_member));
+
+--
+-- Name: holidays members read holidays; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "members read holidays" ON public.holidays FOR SELECT TO authenticated USING (( SELECT public.is_member() AS is_member));
 
 --
 -- Name: sawmills members read sawmills; Type: POLICY; Schema: public; Owner: -
@@ -2474,6 +2880,72 @@ CREATE POLICY "office reads mill contacts" ON public.sawmill_contacts FOR SELECT
 CREATE POLICY "office reads parties" ON public.parties FOR SELECT TO authenticated USING (( SELECT public.v2_office() AS v2_office));
 
 --
+-- Name: attendance own or owner adds attendance; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "own or owner adds attendance" ON public.attendance FOR INSERT TO authenticated WITH CHECK ((((person_id = ( SELECT auth.uid() AS uid)) AND ( SELECT public.is_member() AS is_member)) OR ( SELECT public.is_owner() AS is_owner)));
+
+--
+-- Name: day_visits own or owner adds visits; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "own or owner adds visits" ON public.day_visits FOR INSERT TO authenticated WITH CHECK ((((person_id = ( SELECT auth.uid() AS uid)) AND ( SELECT public.is_member() AS is_member)) OR ( SELECT public.is_owner() AS is_owner)));
+
+--
+-- Name: attendance own or owner edits attendance; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "own or owner edits attendance" ON public.attendance FOR UPDATE TO authenticated USING ((((person_id = ( SELECT auth.uid() AS uid)) AND ( SELECT public.is_member() AS is_member)) OR ( SELECT public.is_owner() AS is_owner))) WITH CHECK ((((person_id = ( SELECT auth.uid() AS uid)) AND ( SELECT public.is_member() AS is_member)) OR ( SELECT public.is_owner() AS is_owner)));
+
+--
+-- Name: day_visits own or owner edits visits; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "own or owner edits visits" ON public.day_visits FOR UPDATE TO authenticated USING ((((person_id = ( SELECT auth.uid() AS uid)) AND ( SELECT public.is_member() AS is_member)) OR ( SELECT public.is_owner() AS is_owner))) WITH CHECK ((((person_id = ( SELECT auth.uid() AS uid)) AND ( SELECT public.is_member() AS is_member)) OR ( SELECT public.is_owner() AS is_owner)));
+
+--
+-- Name: attendance own or owner reads attendance; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "own or owner reads attendance" ON public.attendance FOR SELECT TO authenticated USING ((((person_id = ( SELECT auth.uid() AS uid)) AND ( SELECT public.is_member() AS is_member)) OR ( SELECT public.is_owner() AS is_owner)));
+
+--
+-- Name: weekly_targets own or owner reads targets; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "own or owner reads targets" ON public.weekly_targets FOR SELECT TO authenticated USING ((((person_id = ( SELECT auth.uid() AS uid)) AND ( SELECT public.is_member() AS is_member)) OR ( SELECT public.is_owner() AS is_owner)));
+
+--
+-- Name: day_visits own or owner reads visits; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "own or owner reads visits" ON public.day_visits FOR SELECT TO authenticated USING ((((person_id = ( SELECT auth.uid() AS uid)) AND ( SELECT public.is_member() AS is_member)) OR ( SELECT public.is_owner() AS is_owner)));
+
+--
+-- Name: attendance own or owner removes attendance; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "own or owner removes attendance" ON public.attendance FOR DELETE TO authenticated USING ((((person_id = ( SELECT auth.uid() AS uid)) AND ( SELECT public.is_member() AS is_member)) OR ( SELECT public.is_owner() AS is_owner)));
+
+--
+-- Name: day_visits own or owner removes visits; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "own or owner removes visits" ON public.day_visits FOR DELETE TO authenticated USING ((((person_id = ( SELECT auth.uid() AS uid)) AND ( SELECT public.is_member() AS is_member)) OR ( SELECT public.is_owner() AS is_owner)));
+
+--
+-- Name: holidays owner adds holidays; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "owner adds holidays" ON public.holidays FOR INSERT TO authenticated WITH CHECK (( SELECT public.is_owner() AS is_owner));
+
+--
+-- Name: weekly_targets owner adds targets; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "owner adds targets" ON public.weekly_targets FOR INSERT TO authenticated WITH CHECK (( SELECT public.is_owner() AS is_owner));
+
+--
 -- Name: loads owner deletes loads; Type: POLICY; Schema: public; Owner: -
 --
 
@@ -2490,6 +2962,36 @@ CREATE POLICY "owner deletes parties v2" ON public.parties FOR DELETE TO authent
 --
 
 CREATE POLICY "owner deletes sawmills v2" ON public.sawmills FOR DELETE TO authenticated USING (( SELECT public.is_owner() AS is_owner));
+
+--
+-- Name: holidays owner edits holidays; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "owner edits holidays" ON public.holidays FOR UPDATE TO authenticated USING (( SELECT public.is_owner() AS is_owner)) WITH CHECK (( SELECT public.is_owner() AS is_owner));
+
+--
+-- Name: weekly_targets owner edits targets; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "owner edits targets" ON public.weekly_targets FOR UPDATE TO authenticated USING (( SELECT public.is_owner() AS is_owner)) WITH CHECK (( SELECT public.is_owner() AS is_owner));
+
+--
+-- Name: attendance_history owner reads attendance history; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "owner reads attendance history" ON public.attendance_history FOR SELECT TO authenticated USING (( SELECT public.is_owner() AS is_owner));
+
+--
+-- Name: holidays owner removes holidays; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "owner removes holidays" ON public.holidays FOR DELETE TO authenticated USING (( SELECT public.is_owner() AS is_owner));
+
+--
+-- Name: weekly_targets owner removes targets; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "owner removes targets" ON public.weekly_targets FOR DELETE TO authenticated USING (( SELECT public.is_owner() AS is_owner));
 
 --
 -- Name: parties; Type: ROW SECURITY; Schema: public; Owner: -
@@ -2638,6 +3140,12 @@ ALTER TABLE public.sawmills ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "see own or team profiles" ON public.profiles FOR SELECT TO authenticated USING (((id = ( SELECT auth.uid() AS uid)) OR ( SELECT public.is_member() AS is_member)));
 
 --
+-- Name: weekly_targets; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.weekly_targets ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: wood_types; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -2719,6 +3227,20 @@ GRANT ALL ON FUNCTION public.v2_alloc_rules() TO service_role;
 
 REVOKE ALL ON FUNCTION public.v2_contact_stamp() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.v2_contact_stamp() TO service_role;
+
+--
+-- Name: FUNCTION v2_day_history(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.v2_day_history() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.v2_day_history() TO service_role;
+
+--
+-- Name: FUNCTION v2_day_rules(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.v2_day_rules() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.v2_day_rules() TO service_role;
 
 --
 -- Name: FUNCTION v2_expense_rules(); Type: ACL; Schema: public; Owner: -
@@ -2856,6 +3378,21 @@ GRANT ALL ON FUNCTION public.v2_tally_totals(p jsonb) TO authenticated;
 GRANT ALL ON FUNCTION public.v2_tally_totals(p jsonb) TO service_role;
 
 --
+-- Name: FUNCTION v2_target_stamp(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.v2_target_stamp() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.v2_target_stamp() TO service_role;
+
+--
+-- Name: FUNCTION v2_today(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.v2_today() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.v2_today() TO authenticated;
+GRANT ALL ON FUNCTION public.v2_today() TO service_role;
+
+--
 -- Name: FUNCTION v2_touch(p_load bigint); Type: ACL; Schema: public; Owner: -
 --
 
@@ -2885,11 +3422,59 @@ GRANT ALL ON TABLE public.app_settings TO authenticated;
 GRANT ALL ON TABLE public.app_settings TO service_role;
 
 --
+-- Name: TABLE attendance; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.attendance TO authenticated;
+GRANT ALL ON TABLE public.attendance TO service_role;
+
+--
+-- Name: TABLE attendance_history; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.attendance_history TO authenticated;
+GRANT ALL ON TABLE public.attendance_history TO service_role;
+
+--
+-- Name: SEQUENCE attendance_history_id_seq; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON SEQUENCE public.attendance_history_id_seq TO service_role;
+
+--
+-- Name: SEQUENCE attendance_id_seq; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON SEQUENCE public.attendance_id_seq TO authenticated;
+GRANT ALL ON SEQUENCE public.attendance_id_seq TO service_role;
+
+--
+-- Name: TABLE day_visits; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.day_visits TO authenticated;
+GRANT ALL ON TABLE public.day_visits TO service_role;
+
+--
+-- Name: SEQUENCE day_visits_id_seq; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON SEQUENCE public.day_visits_id_seq TO authenticated;
+GRANT ALL ON SEQUENCE public.day_visits_id_seq TO service_role;
+
+--
 -- Name: TABLE expense_categories; Type: ACL; Schema: public; Owner: -
 --
 
 GRANT ALL ON TABLE public.expense_categories TO authenticated;
 GRANT ALL ON TABLE public.expense_categories TO service_role;
+
+--
+-- Name: TABLE holidays; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.holidays TO authenticated;
+GRANT ALL ON TABLE public.holidays TO service_role;
 
 --
 -- Name: TABLE line_prices; Type: ACL; Schema: public; Owner: -
@@ -3111,6 +3696,13 @@ GRANT ALL ON TABLE public.v_loads TO authenticated;
 GRANT ALL ON TABLE public.v_loads TO service_role;
 
 --
+-- Name: TABLE weekly_targets; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.weekly_targets TO authenticated;
+GRANT ALL ON TABLE public.weekly_targets TO service_role;
+
+--
 -- Name: TABLE wood_types; Type: ACL; Schema: public; Owner: -
 --
 
@@ -3289,6 +3881,30 @@ revoke all on table public.sawmill_rates from service_role; grant DELETE, INSERT
 revoke all on sequence public.sawmill_rates_id_seq from anon; grant SELECT, UPDATE, USAGE on sequence public.sawmill_rates_id_seq to anon;
 revoke all on sequence public.sawmill_rates_id_seq from authenticated; grant SELECT, UPDATE, USAGE on sequence public.sawmill_rates_id_seq to authenticated;
 revoke all on sequence public.sawmill_rates_id_seq from service_role; grant SELECT, UPDATE, USAGE on sequence public.sawmill_rates_id_seq to service_role;
+revoke all on table public.attendance from anon;
+revoke all on table public.attendance from authenticated; grant DELETE, INSERT, SELECT, UPDATE on table public.attendance to authenticated;
+revoke all on table public.attendance from service_role; grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.attendance to service_role;
+revoke all on table public.day_visits from anon;
+revoke all on table public.day_visits from authenticated; grant DELETE, INSERT, SELECT, UPDATE on table public.day_visits to authenticated;
+revoke all on table public.day_visits from service_role; grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.day_visits to service_role;
+revoke all on table public.holidays from anon;
+revoke all on table public.holidays from authenticated; grant DELETE, INSERT, SELECT, UPDATE on table public.holidays to authenticated;
+revoke all on table public.holidays from service_role; grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.holidays to service_role;
+revoke all on table public.weekly_targets from anon;
+revoke all on table public.weekly_targets from authenticated; grant DELETE, INSERT, SELECT, UPDATE on table public.weekly_targets to authenticated;
+revoke all on table public.weekly_targets from service_role; grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.weekly_targets to service_role;
+revoke all on table public.attendance_history from anon;
+revoke all on table public.attendance_history from authenticated; grant SELECT on table public.attendance_history to authenticated;
+revoke all on table public.attendance_history from service_role; grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.attendance_history to service_role;
+revoke all on sequence public.attendance_id_seq from anon;
+revoke all on sequence public.attendance_id_seq from authenticated; grant SELECT, UPDATE, USAGE on sequence public.attendance_id_seq to authenticated;
+revoke all on sequence public.attendance_id_seq from service_role; grant SELECT, UPDATE, USAGE on sequence public.attendance_id_seq to service_role;
+revoke all on sequence public.day_visits_id_seq from anon;
+revoke all on sequence public.day_visits_id_seq from authenticated; grant SELECT, UPDATE, USAGE on sequence public.day_visits_id_seq to authenticated;
+revoke all on sequence public.day_visits_id_seq from service_role; grant SELECT, UPDATE, USAGE on sequence public.day_visits_id_seq to service_role;
+revoke all on sequence public.attendance_history_id_seq from anon;
+revoke all on sequence public.attendance_history_id_seq from authenticated;
+revoke all on sequence public.attendance_history_id_seq from service_role; grant SELECT, UPDATE, USAGE on sequence public.attendance_history_id_seq to service_role;
 revoke all on table public.sawmill_contacts from anon;
 revoke all on table public.sawmill_contacts from authenticated; grant DELETE, INSERT, SELECT, UPDATE on table public.sawmill_contacts to authenticated;
 revoke all on table public.sawmill_contacts from service_role; grant DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.sawmill_contacts to service_role;
@@ -3426,5 +4042,22 @@ revoke all on function public.v2_contact_stamp() from public;
 revoke all on function public.v2_contact_stamp() from anon;
 revoke all on function public.v2_contact_stamp() from authenticated;
 revoke all on function public.v2_contact_stamp() from service_role; grant execute on function public.v2_contact_stamp() to service_role;
+
+revoke all on function public.v2_today() from public;
+revoke all on function public.v2_today() from anon;
+revoke all on function public.v2_today() from authenticated; grant execute on function public.v2_today() to authenticated;
+revoke all on function public.v2_today() from service_role; grant execute on function public.v2_today() to service_role;
+revoke all on function public.v2_day_rules() from public;
+revoke all on function public.v2_day_rules() from anon;
+revoke all on function public.v2_day_rules() from authenticated;
+revoke all on function public.v2_day_rules() from service_role; grant execute on function public.v2_day_rules() to service_role;
+revoke all on function public.v2_day_history() from public;
+revoke all on function public.v2_day_history() from anon;
+revoke all on function public.v2_day_history() from authenticated;
+revoke all on function public.v2_day_history() from service_role; grant execute on function public.v2_day_history() to service_role;
+revoke all on function public.v2_target_stamp() from public;
+revoke all on function public.v2_target_stamp() from anon;
+revoke all on function public.v2_target_stamp() from authenticated;
+revoke all on function public.v2_target_stamp() from service_role; grant execute on function public.v2_target_stamp() to service_role;
 
 commit;
