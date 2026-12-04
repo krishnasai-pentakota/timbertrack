@@ -21,7 +21,7 @@
 (function () {
   "use strict";
   const BASE = "https://demo.adityatraders.local";
-  const KEY = "at3_demo_db_v312";   // new key: demo data saved by an older version is not reused
+  const KEY = "at3_demo_db_v315";   // new key: demo data saved by an older version is not reused
   const PASSWORD = "demo1234";               // every demo login uses this (sample data only)
   const SKIP = ["id", "created_at", "created_by", "updated_at", "updated_by", "change_reason"];
   const OWNER_STAGES = ["planning", "truck_fixed"];
@@ -36,7 +36,7 @@
   }
 
   const UNITS = ["CFT", "CBM", "RFT", "SFT", "Tons", "Pieces", "Quintal", "Kg"];
-  const PK = {sawmill_contacts: "sawmill_id", line_prices: "line_id", load_billing: "load_id", app_settings: "key", wood_types: "name", expense_categories: "name"};
+  const PK = {holidays: "day", sawmill_contacts: "sawmill_id", line_prices: "line_id", load_billing: "load_id", app_settings: "key", wood_types: "name", expense_categories: "name"};
   const LOG_VIS = {load_tallies: "all", loads: "all", load_allocations: "all", load_lines: "all", load_files: "all", load_costs: "expenses", line_prices: "finance", load_billing: "finance", payments: "finance", sawmill_rates: "finance"};
   let D = null, ready = null, tallyWrite = false; const blobs = {};
 
@@ -50,6 +50,7 @@
       if ((k === "at" || k.endsWith("_at")) && r[k]) r[k] = new Date(r[k]).toISOString();   // compare as text
     D = {t: j.tables, auth: {}, files: {}, seq: {}};
     D.t.load_tallies = D.t.load_tallies || []; D.t.sawmill_contacts = D.t.sawmill_contacts || [];
+    for (const t of ["attendance", "day_visits", "holidays", "weekly_targets", "attendance_history"]) D.t[t] = D.t[t] || [];
     for (const a of D.t.activity) if (typeof a.major !== "boolean") a.major = isMajor(a);
     for (const p of D.t.profiles) D.auth[p.email] = {id: p.id, pw: PASSWORD};
     for (const [t, rows] of Object.entries(D.t)) D.seq[t] = rows.reduce((m, r) => Math.max(m, typeof r.id === "number" ? r.id : 0), 0);
@@ -61,16 +62,20 @@
     const base = String(j.now || "").slice(0, 10), today = new Date().toLocaleDateString("en-CA", {timeZone: "Asia/Kolkata"});
     const days = base ? Math.round((Date.parse(today) - Date.parse(base)) / 864e5) : 0;
     if (!(days > 0)) return;
-    const DAY_KEYS = ["load_date", "loaded_on", "paid_on", "invoice_date", "effective_from", "due_date"];
+    const DAY_KEYS = ["load_date", "loaded_on", "paid_on", "invoice_date", "effective_from", "due_date", "day", "week_start"];
     const mv = (k, v) => {
       if (typeof v !== "string") return v;
       if ((k === "at" || k.endsWith("_at")) && /^\d{4}-\d{2}-\d{2}T/.test(v)) return new Date(Date.parse(v) + days * 864e5).toISOString();
       if (DAY_KEYS.includes(k) && /^\d{4}-\d{2}-\d{2}$/.test(v)) return new Date(Date.parse(v + "T00:00:00Z") + days * 864e5).toISOString().slice(0, 10);
       return v;
     };
+    /* a week keeps its place counted back from the sample's last week, so "this week's" target stays this week's */
+    const sun = d => Date.parse(d + "T00:00:00Z") - new Date(d + "T00:00:00Z").getUTCDay() * 864e5;
+    const wk = v => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(sun(today) - (sun(base) - Date.parse(v + "T00:00:00Z"))).toISOString().slice(0, 10) : v;
     for (const rows of Object.values(j.tables)) for (const r of rows) for (const k of Object.keys(r)) {
-      r[k] = mv(k, r[k]);
+      r[k] = k === "week_start" ? wk(r[k]) : mv(k, r[k]);
       if (k === "changes" && r.changes && typeof r.changes === "object") for (const [ck, cv] of Object.entries(r.changes)) r.changes[ck] = Array.isArray(cv) ? cv.map(x => mv(ck, x)) : mv(ck, cv);
+      if ((k === "old_row" || k === "new_row") && r[k] && typeof r[k] === "object") for (const [ck, cv] of Object.entries(r[k])) r[k][ck] = ck === "week_start" ? wk(cv) : mv(ck, cv);
     }
   }
   window.ADITYA_DEMO = {reset: async () => { localStorage.removeItem(KEY); await load(true); }, password: PASSWORD};
@@ -202,20 +207,23 @@
     activity: c => r => c.member && c.money && (!OWNER_STAGES.includes(r.truck_stage || "") || c.has("plan")) &&
       (r.visibility === "all" || (r.visibility === "finance" && c.has("finance")) || (r.visibility === "expenses" && c.money)),
     load_reviews: c => r => r.user_id === c.uid,
+    attendance: c => r => (c.member && r.person_id === c.uid) || c.owner, day_visits: c => r => (c.member && r.person_id === c.uid) || c.owner,
+    weekly_targets: c => r => (c.member && r.person_id === c.uid) || c.owner, holidays: c => () => c.member, attendance_history: c => () => c.owner,
   };
   const CAN = {
-    insert: {load_tallies: c => c.member, sawmills: c => c.member, parties: c => c.office, sawmill_contacts: c => c.office, loads: c => c.member, load_allocations: c => c.member, load_lines: c => c.member, load_files: c => c.member,
+    insert: {attendance: c => c.member, day_visits: c => c.member, holidays: c => c.owner, weekly_targets: c => c.owner, load_tallies: c => c.member, sawmills: c => c.member, parties: c => c.office, sawmill_contacts: c => c.office, loads: c => c.member, load_allocations: c => c.member, load_lines: c => c.member, load_files: c => c.member,
       load_costs: c => c.has("expenses"), line_prices: c => c.has("rates"), sawmill_rates: c => c.has("rates"), load_billing: c => c.has("finance"), payments: c => c.has("finance"),
       wood_types: c => c.has("plan"), expense_categories: c => c.has("expenses"), app_settings: c => c.has("people")},
-    update: {load_tallies: c => c.member, sawmills: c => c.office, parties: c => c.office, sawmill_contacts: c => c.office, loads: c => c.member, load_allocations: c => c.member, load_lines: c => c.member, load_costs: c => c.has("expenses"),
+    update: {attendance: c => c.member, day_visits: c => c.member, holidays: c => c.owner, weekly_targets: c => c.owner, load_tallies: c => c.member, sawmills: c => c.office, parties: c => c.office, sawmill_contacts: c => c.office, loads: c => c.member, load_allocations: c => c.member, load_lines: c => c.member, load_costs: c => c.has("expenses"),
       line_prices: c => c.has("rates"), load_billing: c => c.has("finance"), payments: c => c.has("finance"), profiles: c => c.has("people"), app_settings: c => c.has("people"), wood_types: c => c.has("plan")},
-    delete: {load_tallies: c => c.member, sawmills: c => c.owner, parties: c => c.owner, sawmill_contacts: c => c.office, loads: c => c.owner, load_files: c => c.member, load_allocations: c => c.member, load_lines: c => c.member,
+    delete: {attendance: c => c.member, day_visits: c => c.member, holidays: c => c.owner, weekly_targets: c => c.owner, load_tallies: c => c.member, sawmills: c => c.owner, parties: c => c.owner, sawmill_contacts: c => c.office, loads: c => c.owner, load_files: c => c.member, load_allocations: c => c.member, load_lines: c => c.member,
       load_costs: c => c.has("expenses"), line_prices: c => c.has("rates"), load_billing: c => c.has("finance"), payments: c => c.has("finance")},
   };
   const allowed = (c, op, t, row) => {
     const f = CAN[op][t]; if (!f || !f(c)) return false;
     if (op !== "insert" && t === "load_files" && op === "delete") return c.owner || row.created_by === c.uid;
     if (["load_allocations", "load_lines", "load_files", "load_tallies"].includes(t) && row && row.load_id && !visLoad(c, row.load_id)) return false;
+    if (["attendance", "day_visits"].includes(t) && !c.owner && row && row.person_id !== c.uid) return false;
     return true;
   };
 
@@ -367,6 +375,10 @@
       stageRules(c, r, old);                                   // BEFORE trigger runs first, as in Postgres
       if (OWNER_STAGES.includes(r.truck_stage) && !c.has("plan")) throw deny();
     }
+    if (t === "attendance") need(["present", "half", "absent"].includes(r.mark), "mark");
+    if (t === "day_visits") { need(String(r.place || "").trim(), "place"); need(String(r.work || "").trim(), "work"); }
+    if (t === "holidays") need(String(r.name || "").trim(), "name");
+    if (t === "weekly_targets") { need(String(r.target || "").trim(), "target"); need(new Date(r.week_start + "T00:00:00Z").getUTCDay() === 0, "week_start"); }
     if (t === "load_lines") { need(String(r.wood_type || "").trim(), "wood"); need(UNITS.includes(r.unit), "unit"); need(r.quantity == null || r.quantity >= 0, "quantity"); }
     if (t === "load_costs") { need(String(r.cost_type || "").trim(), "category"); need(r.amount !== null && r.amount >= 0, "amount");
       if (r.allocation_id && !D.t.load_allocations.some(a => a.id === r.allocation_id && a.load_id === r.load_id)) throw ruleErr("This sawmill is not on this load."); }
@@ -405,7 +417,7 @@
   }
   function defaults(c, t, r) {
     const n = nowIso(), base = {};
-    if (!PK[t] && t !== "load_reviews") base.id = ++D.seq[t];
+    if (!PK[t] && !["load_reviews", "weekly_targets"].includes(t)) base.id = ++D.seq[t];
     if (["loads", "load_allocations", "load_lines", "load_costs", "payments", "load_files", "sawmills", "parties", "sawmill_rates", "load_tallies"].includes(t)) { base.created_at = n; base.created_by = c.uid; }
     if (t === "load_tallies") Object.assign(base, {counts: {}, notes: null});
     if (["loads", "load_allocations", "load_lines", "load_costs", "payments", "line_prices", "load_billing", "load_tallies"].includes(t)) { base.updated_at = n; base.updated_by = ["line_prices", "load_billing"].includes(t) ? c.uid : null; }
@@ -418,6 +430,10 @@
     if (t === "parties") Object.assign(base, {kind: "buyer", credit_days: 30});
     if (t === "sawmill_contacts") Object.assign(base, {contact_name: null, phone: null, notes: null, updated_at: n, updated_by: c.uid});
     if (t === "sawmill_rates") base.effective_from = todayIST();
+    if (t === "attendance") Object.assign(base, {overtime: false, note: null, day_note: null, marked_at: n, created_by: c.uid, updated_at: n, updated_by: c.uid});
+    if (t === "day_visits") Object.assign(base, {sawmill_id: null, created_at: n, created_by: c.uid, updated_at: n, updated_by: c.uid});
+    if (t === "holidays") Object.assign(base, {created_at: n, created_by: c.uid});
+    if (t === "weekly_targets") Object.assign(base, {updated_at: n, updated_by: c.uid});
     if (["wood_types", "expense_categories"].includes(t)) Object.assign(base, {sort: 100, active: true});
     return {...base, ...r};
   }
@@ -480,6 +496,7 @@
     return D.t[t].filter(ok);
   }
   function deleteRow(c, t, r) {
+    if (["attendance", "day_visits"].includes(t)) { dayRules(c, t, "delete", r, null); D.t[t] = D.t[t].filter(x => x !== r); dayHistory(c, t, "delete", r, null); return; }
     if (t === "load_lines") lineRules("delete", r, null);
     if (t === "load_allocations") allocRules("delete", r, null);
     if (t === "load_tallies") tallyRules("delete", r, null);
@@ -502,6 +519,22 @@
     }
     if (t === "load_lines") D.t.line_prices = D.t.line_prices.filter(p => p.line_id !== r.id);
   }
+  /* public.v2_day_rules (migration 018): people fill and change only their own day, only today (India); owner anything */
+  function dayRules(c, t, op, old, nw) {
+    const today = todayIST();
+    if (!c.owner) {
+      if (nw && nw.person_id !== c.uid) throw ruleErr("You can only fill in your own day.");
+      if (op === "insert" && nw.day !== today) throw ruleErr("You can only fill in today. Ask the owner to correct an earlier day.");
+      if (op !== "insert" && (old.day !== today || (op === "update" && nw.day !== old.day))) throw ruleErr("Only today's entry can be changed. Ask the owner to correct an earlier day.");
+      if (t === "attendance" && nw && nw.overtime && (op === "insert" || !old.overtime)) throw ruleErr("Only the owner marks overtime.");
+    }
+    if (op === "update") { nw.updated_at = nowIso(); nw.updated_by = c.uid; if (t === "attendance" && nw.mark !== old.mark && old.person_id === c.uid) nw.marked_at = nowIso(); }
+  }
+  function dayHistory(c, t, op, old, nw) {
+    const bare = o => { const x = {...o}; delete x.updated_at; delete x.updated_by; return JSON.stringify(x); };
+    if (op === "update" && bare(old) === bare(nw)) return;
+    D.t.attendance_history.push({id: ++D.seq.attendance_history, entity: t, entity_id: old.id, person_id: old.person_id, day: old.day, action: op, old_row: clone(old), new_row: nw ? clone(nw) : null, at: nowIso(), actor: c.uid});
+  }
   function update(c, t, row, patch) {
     const old = clone(row), next = {...row, ...patch};
     if (t === "sawmill_contacts") { next.updated_at = nowIso(); next.updated_by = c.uid; }
@@ -509,8 +542,11 @@
     if (t === "load_lines") lineRules("update", old, next);
     if (t === "load_allocations") allocRules("update", old, next, c);
     if (t === "load_tallies") tallyRules("update", old, next);
+    if (["attendance", "day_visits"].includes(t)) dayRules(c, t, "update", old, next);
+    if (t === "weekly_targets") { next.updated_at = nowIso(); next.updated_by = c.uid; }
     checkRow(c, t, next, "update", old);
     Object.assign(row, next);
+    if (["attendance", "day_visits"].includes(t)) dayHistory(c, t, "update", old, row);
     if (t === "load_tallies") tallyItems(c, row);
     log(c, t, "update", old, row);
     return row;
@@ -525,7 +561,10 @@
     if (t === "load_allocations") allocRules("insert", null, row, c);
     if (t === "load_tallies") tallyRules("insert", null, row);
     if (t === "line_prices" && !D.t.load_lines.some(l => l.id === row.line_id)) throw new ApiErr(409, "23503", "item not found");
+    if (["attendance", "day_visits"].includes(t)) dayRules(c, t, "insert", null, row);   // like the database: the trigger first, then the unique keys
     checkRow(c, t, row, "insert", null);
+    if (t === "attendance" && D.t.attendance.some(x => x.person_id === row.person_id && x.day === row.day)) throw new ApiErr(409, "23505", "duplicate key value violates unique constraint");
+    if (t === "weekly_targets" && D.t.weekly_targets.some(x => x.person_id === row.person_id && x.week_start === row.week_start)) throw new ApiErr(409, "23505", "duplicate key value violates unique constraint");
     D.t[t].push(row);
     if (t === "load_tallies") tallyItems(c, row);
     log(c, t, "insert", null, row);

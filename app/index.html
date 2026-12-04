@@ -35,7 +35,7 @@ h3{font:600 17px/1.25 var(--serif);margin:0 0 10px}
 .topnew{flex:none;display:inline-flex;align-items:center;min-height:40px;padding:6px 14px;border-radius:999px;background:var(--act);color:#fff8f1;font-weight:700;font-size:14.5px;text-decoration:none;white-space:nowrap}
 .net{background:#7a2e0e;color:#fff;text-align:center;font-size:14px;padding:6px 10px}
 main{max-width:860px;margin:0 auto;padding:12px 12px 96px}
-nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom)}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding-bottom:env(safe-area-inset-bottom)}
 nav.bottom a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;text-decoration:none;color:var(--mut);font-size:12px;font-weight:600;position:relative}
 nav.bottom a svg{width:24px;height:24px}
 nav.bottom a[aria-current=page]{color:var(--brand);background:color-mix(in srgb,var(--brand) 8%,white);border-radius:12px}
@@ -179,6 +179,21 @@ nav.bottom a .dot{position:absolute;top:6px;right:calc(50% - 20px);min-width:18p
 label.f{display:block;margin-bottom:12px}
 label.f>span,div.f>span{display:block;font-weight:600;margin-bottom:4px;font-size:14.5px}
 div.f{margin-bottom:12px}
+.am{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 4px;border-radius:8px;font-weight:700;font-size:14px;position:relative;vertical-align:middle;cursor:default}
+[data-cell].am{cursor:pointer}
+.am-present{background:#dcfce7;color:#166534}.am-half{background:#fef3c7;color:#854d0e}.am-absent{background:#fee2e2;color:#991b1b}
+.am-holiday{background:#e0f2fe;color:#075985}.am-none{background:#eaecf0;color:#667085}.am-future{background:transparent;color:#98a2b3;border:1px dashed #d0d5dd}
+.am sup.ot{position:absolute;top:-7px;right:-9px;background:#7a4fb0;color:#fff;border-radius:6px;font-size:9px;padding:1px 3px;line-height:1.2}
+.legend{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;font-size:12.5px;color:var(--mut);margin:10px 0 4px}.legend .am{min-width:24px;height:24px;font-size:12px}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.wkd{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:1px solid transparent;border-radius:10px;padding:6px 0;cursor:pointer;font:inherit}
+.wkd.today{border-color:var(--brand)}
+.att3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.att3 .segb[aria-pressed=true].am-btn-present{background:#16a34a;border-color:#16a34a;color:#fff}.att3 .segb[aria-pressed=true].am-btn-half{background:#ca8a04;border-color:#ca8a04;color:#fff}.att3 .segb[aria-pressed=true].am-btn-absent{background:#dc2626;border-color:#dc2626;color:#fff}
+table.attg{font-size:13px}table.attg th,table.attg td{padding:7px 2px}table.attg th.c,table.attg td.c{text-align:center}table.attg th.today{color:var(--brand)}
+table.attg td:first-child,table.attg th:first-child{padding-left:10px;min-width:104px;max-width:130px;overflow-wrap:break-word}table.attg td:last-child,table.attg th:last-child{padding-right:10px}
+table.attg .am{min-width:26px;height:26px;font-size:13px;border-radius:7px}table.attg .tiny{font-size:10.5px}
+.att-today{grid-template-columns:repeat(4,minmax(0,1fr))}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .nopcs .dp{display:none}.nopcs .drow{grid-template-columns:1fr auto}
 .three.sizes3{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.sizes3 .in{padding-left:10px;padding-right:6px}.sizes3 label{display:block}.sizes3 label>span{display:block;font-size:13.5px;font-weight:600;margin-bottom:3px}
 .in{width:100%;min-height:46px;padding:9px 12px;border:1.5px solid var(--line);border-radius:11px;background:var(--card);font-size:16px}
@@ -249,6 +264,7 @@ footer{text-align:center;color:var(--mut);font-size:12.5px;margin-top:18px}
   <a href="#/loads" data-nav="loads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 7h11v9H2zM13 10h4l3 3v3h-7z"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>Loads<span class="dot hidden" id="navDot"></span></a>
   <a href="#/updates" data-nav="updates" id="navUpdates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H8l-4 4z"/></svg>Updates</a>
   <a href="#/parties" data-nav="parties" id="navParties"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6"/></svg><span id="navPartiesLabel">Mills</span></a>
+  <a href="#/day" data-nav="day" id="navDay" class="hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M9 15l2 2 4-4"/></svg>My day</a>
   <a href="#/more" data-nav="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>More</a>
 </nav>
 <div id="toastHost"></div>
@@ -263,7 +279,7 @@ footer{text-align:center;color:var(--mut);font-size:12.5px;margin-top:18px}
 const CFG = window.ADITYA_CONFIG || {};
 const SUPABASE_URL = CFG.url || "https://yqcsmuycditxkhvdfwyz.supabase.co";
 const SUPABASE_KEY = CFG.key || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlxY3NtdXljZGl0eGtodmRmd3l6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzI3MzcsImV4cCI6MjExMTEwODczN30.qNVM2PJWVsK35nxS8da07YMh4xxrHpu4r2YNFpxSOJU";
-const APP_VERSION = "3.14 (3 Dec 2026)";
+const APP_VERSION = "3.15 (4 Dec 2026)";
 const JSPDF_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
 const AUTOTABLE_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js";
 const XLSX_URL = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
@@ -407,6 +423,7 @@ function sheet({title, intro = "", fields = [], ok = "Save", danger = null}){
       if (f.type === "details") return `<div class="f"><span>${esc(f.label)}</span><div id="sf_${f.id}_rows">${(f.value && f.value.length ? f.value : [{}]).map(detRow).join("")}</div><button type="button" class="btn sm" id="sf_${f.id}_add">+ Add description</button>${f.hint ? `<div class="hint">${esc(f.hint)}</div>` : ""}</div>`;
       if (f.type === "textarea") return `<label class="f"><span class="${req}">${esc(f.label)}</span><textarea class="in" id="sf_${f.id}" placeholder="${esc(f.placeholder || "")}">${esc(f.value ?? "")}</textarea>${f.hint ? `<div class="hint">${esc(f.hint)}</div>` : ""}</label>`;
       if (f.type === "file") return `<label class="f"><span>${esc(f.label)}</span><input class="in" id="sf_${f.id}" type="file" accept="image/*,application/pdf"></label>`;
+      if (f.type === "html") return `<div class="f">${f.html}</div>`;
       if (f.type === "choice") return `<div class="f"><span class="${req}">${esc(f.label)}</span><input type="hidden" id="sf_${f.id}" value="${esc(f.value ?? "")}"><div class="seg" role="group" aria-label="${esc(f.label)}">${f.options.map(([v, l]) => `<button type="button" class="segb" data-seg="${esc(f.id)}" data-v="${esc(v)}" aria-pressed="${String(v) === String(f.value ?? "")}">${esc(l)}</button>`).join("")}</div>${f.hint ? `<div class="hint">${esc(f.hint)}</div>` : ""}</div>`;
       if (f.type === "sizes") return `<div class="f"><span class="${req}">${esc(f.label)}</span><div class="three sizes3">${Object.entries(GRADES).map(([g, l], i) => `<label><span>${esc(l)}</span><input class="in" id="sf_${f.id}${i ? "_" + g : ""}" data-g="${g}" type="number" inputmode="decimal" step="any" min="0" value="${esc((f.value || {})[g] ?? "")}" aria-label="${esc(l)}"></label>`).join("")}</div>${f.hint ? `<div class="hint">${esc(f.hint)}</div>` : ""}</div>`;
       if (f.type === "check") return `<label class="row" style="margin-bottom:12px"><input type="checkbox" id="sf_${f.id}" ${f.value ? "checked" : ""} style="width:22px;height:22px"> <span>${esc(f.label)}</span></label>`;
@@ -444,6 +461,7 @@ function sheet({title, intro = "", fields = [], ok = "Save", danger = null}){
       e.preventDefault();
       const out = {};
       for (const f of fields) {
+        if (f.type === "html") continue;
         if (f.type === "details") {
           const rows = [...document.querySelectorAll(`#sf_${f.id}_rows .drow`)].map(r => ({de: r.querySelector(".dd"), pe: r.querySelector(".dp"), d: r.querySelector(".dd").value.trim(), pcs: r.querySelector(".dp").value.trim()}));
           const bad = rows.find(r => r.pcs !== "" && !/^\d+$/.test(r.pcs)) || rows.find(r => r.pe.validity && r.pe.validity.badInput);
@@ -538,6 +556,7 @@ async function afterLogin(){
   }
   $("navPartiesLabel").textContent = can("finance") ? "Parties" : "Mills";
   $("navUpdates").classList.toggle("hidden", !seesHistory());
+  $("navDay").classList.toggle("hidden", isOwner());
   $("navParties").href = can("finance") ? "#/parties" : "#/mills";
   await loadMasters();
   route();
@@ -608,6 +627,9 @@ async function route(soft){
   if (h === "#/parties") return isAdmin() ? renderParties() : (location.hash = "#/mills");
   if ((m = h.match(/^#\/party\/(buyer|mill|transporter)\/(\d+)$/))) return isAdmin() ? renderParty(m[1], Number(m[2])) : (location.hash = "#/");
   if (h === "#/more") return renderMore();
+  if (h === "#/day") return isOwner() ? (location.hash = "#/attendance") : renderMyDay();
+  if (h === "#/attendance") return isOwner() ? renderAttendance() : (location.hash = "#/day");
+  if ((m = h.match(/^#\/attendance\/([0-9a-f-]{36})$/))) return isOwner() ? renderPersonWeek(m[1]) : (location.hash = "#/day");
   if (h === "#/team") return can("people") ? renderTeam() : (location.hash = "#/");
   if (h === "#/settings") return can("people") ? renderSettings() : (location.hash = "#/");
   if (h === "#/export") return renderExport();
@@ -640,12 +662,13 @@ async function renderHome(){
   let h = "";
   if (!isOffice()) {
     const ul = L.filter(l => l.truck_stage === "under_loading"), ld = L.filter(l => shownStage(l.truck_stage) === "loaded");
-    h += `<a class="btn acc block big" href="#/register" style="margin-bottom:14px">+ Add Truck</a>
+    h += `<div id="attCard"></div><a class="btn acc block big" href="#/register" style="margin-bottom:14px">+ Add Truck</a>
       <div class="sect"><h3>Under loading</h3><span class="small mut">${ul.length}</span></div>${ul.length ? ul.map(loadCard).join("") : `<div class="empty">No truck is loading now.</div>`}
       <div class="sect" style="margin-top:14px"><h3>Loaded</h3><span class="small mut">last ${STAFF_DAYS} days · ${ld.length}</span></div>${ld.length ? ld.map(loadCard).join("") : `<div class="empty">No loaded trucks in the last ${STAFF_DAYS} days.</div>`}
       <footer>Version ${APP_VERSION}${S.loadedAt ? " · updated " + esc(dShort(S.loadedAt)) : ""}</footer>`;
     $("app").innerHTML = h;
     document.querySelectorAll("[data-load]").forEach(b => b.onclick = () => { location.hash = "#/load/" + b.dataset.load; });
+    homeAttCard();
     return;
   }
   // Quick actions: only what this person may use.
@@ -660,7 +683,7 @@ async function renderHome(){
   qa.push(qaItem("#/mills", "mill", "Mills", "#6d4220"));
   qa.push(qaItem("#/export", "sheet", "Excel", "#15803d"));
   if (can("people")) qa.push(qaItem("#/team", "people", "Team", "#475467"));
-  h += `<div class="qa" aria-label="Quick actions">${qa.join("")}</div>`;
+  h += `<div class="qa" aria-label="Quick actions">${qa.join("")}</div><div id="attCard"></div>`;
   const pending = can("people") ? Object.values(S.people).filter(p => !p.active).length : 0;
   if (pending) h += `<div class="banner amber"><span class="grow">${pending} ${pending === 1 ? "person is" : "people are"} waiting for approval.</span><a class="btn sm" href="#/team">Open team</a></div>`;
   if (toCheck.length) h += `<div class="banner red"><span class="grow"><b>${toCheck.length} load${toCheck.length > 1 ? "s" : ""} to check</b>${edited ? ` · ${edited} changed since you last looked` : ""}</span><button class="btn sm" data-goto="check">Show</button></div>`;
@@ -694,6 +717,7 @@ async function renderHome(){
   $("app").innerHTML = h;
   document.querySelectorAll("[data-goto]").forEach(b => b.onclick = () => { S.filter = b.dataset.goto; location.hash = "#/loads"; });
   wireUpSearch("homeSearch");
+  homeAttCard();
   if (seesHistory()) try {
     const acts = await q(sb.from("activity").select("*").eq("major", true).order("at", {ascending:false}).limit(12));
     const ctx = await feedCtx(acts);
@@ -2079,10 +2103,265 @@ async function renderRates(){
 /* =====================================================================
    More: team, settings, export, sign out
    ===================================================================== */
+/* =====================================================================
+   Attendance and daily updates (owner's answers 3 Dec 2026; decisions 4 Dec 2026)
+   - Everyone with a login (not the owner) marks their own day: Present, Half day or Absent,
+     adds the places they went and what they did, and a day-end note.
+   - They can change their own entry until midnight (India time). After that only the owner can (database rule),
+     and every change is kept in the history.
+   - The owner sees everyone's week (Sunday to Saturday), marks holidays and overtime, and writes weekly targets.
+   ===================================================================== */
+const MARK = {present:{l:"Present", s:"P"}, half:{l:"Half day", s:"½"}, absent:{l:"Absent", s:"A"}};
+const addDays = (s, n) => new Date(Date.parse(s + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+const weekStartOf = s => addDays(s, -new Date(s + "T00:00:00Z").getUTCDay());
+const weekDays = ws => [0, 1, 2, 3, 4, 5, 6].map(i => addDays(ws, i));
+const wdName = s => new Date(s + "T00:00:00Z").toLocaleDateString("en-IN", {weekday:"short", timeZone:"UTC"});
+const dNum = s => new Date(s + "T00:00:00Z").toLocaleDateString("en-IN", {day:"numeric", month:"short", timeZone:"UTC"});
+const dLong = s => new Date(s + "T00:00:00Z").toLocaleDateString("en-IN", {weekday:"long", day:"numeric", month:"short", timeZone:"UTC"});
+const weekLabel = ws => dNum(ws) + " – " + dNum(addDays(ws, 6));
+const hhmm = t => t ? new Date(t).toLocaleTimeString("en-IN", {hour:"numeric", minute:"2-digit", timeZone:"Asia/Kolkata"}) : "";
+const attPeople = () => Object.values(S.people).filter(p => p.active && p.role !== "owner").sort((a, b) => (a.full_name || "").localeCompare(b.full_name || ""));
+/* One day's cell: what it is and how it looks (present green, half day yellow, absent red, holiday blue, not marked grey) */
+function dayState(day, rec, hol, person){
+  const t = today();
+  if (rec) return {cls: "am-" + rec.mark, txt: MARK[rec.mark].s, label: MARK[rec.mark].l + (rec.overtime ? " + overtime" : "")};
+  if (hol) return {cls: "am-holiday", txt: "H", label: "Holiday: " + hol.name};
+  if (day > t) return {cls: "am-future", txt: "", label: "Not yet"};
+  if (person && person.created_at && day < String(person.created_at).slice(0, 10)) return {cls: "am-future", txt: "", label: "Before this login was made"};
+  return {cls: "am-none", txt: "–", label: "Not marked"};
+}
+const cellHtml = (st, rec, extra = "") => `<span class="am ${st.cls}" title="${esc(st.label)}"${extra}>${esc(st.txt)}${rec && rec.overtime ? '<sup class="ot">OT</sup>' : ""}</span>`;
+async function weekData(ws, personId){
+  const we = addDays(ws, 6);
+  const by = x => personId ? x.eq("person_id", personId) : x;
+  const [att, vis, hols, tg] = await Promise.all([
+    q(by(sb.from("attendance").select("*").gte("day", ws).lte("day", we))),
+    q(by(sb.from("day_visits").select("*").gte("day", ws).lte("day", we).order("created_at"))),
+    q(sb.from("holidays").select("*").gte("day", ws).lte("day", we)),
+    q(by(sb.from("weekly_targets").select("*").eq("week_start", ws)))
+  ]);
+  return {att, vis, hols: Object.fromEntries(hols.map(h => [h.day, h])), tg};
+}
+
+/* ---------- My day (everyone except the owner) ---------- */
+async function renderMyDay(){
+  const h0 = here(), t = today();
+  chrome("My day", {nav:"day", sub: dLong(t)});
+  $("app").innerHTML = `<div class="empty">Loading…</div>`;
+  const ws = S.myWeek || weekStartOf(t);
+  let W, mine;
+  try { [W, mine] = await Promise.all([weekData(ws, S.me.id), ws === weekStartOf(t) ? null : weekData(weekStartOf(t), S.me.id)]); }
+  catch(e) { if (here() === h0) $("app").innerHTML = `<div class="empty">${esc(errText(e))}</div>`; return; }
+  if (here() !== h0) return;
+  const T = mine || W;   // today's week
+  const rec = T.att.find(a => a.day === t), visits = T.vis.filter(v => v.day === t), hol = T.hols[t], target = T.tg[0];
+  let h = `<div class="card"><div class="sect" style="margin:0 0 8px"><h3>Attendance · today</h3>${rec ? `<span class="small mut">marked ${esc(hhmm(rec.marked_at))}</span>` : ""}</div>
+    ${hol ? `<div class="banner" style="margin-bottom:8px"><span class="grow">Holiday today: <b>${esc(hol.name)}</b>. Mark Present if you are working.</span></div>` : ""}
+    ${!rec && !hol ? `<p class="small" style="margin:0 0 8px;color:var(--mut)">Not marked yet. Please mark your attendance.</p>` : ""}
+    <div class="seg att3">${Object.entries(MARK).map(([k, m]) => `<button type="button" class="segb am-btn-${k}" data-mark="${k}" aria-pressed="${rec && rec.mark === k}">${m.l}</button>`).join("")}</div>
+    ${rec && rec.overtime ? `<p class="small" style="margin:8px 0 0"><b>Overtime</b> marked by the owner.</p>` : ""}
+    ${rec && rec.note ? `<p class="small" style="margin:8px 0 0">Reason: ${esc(rec.note)}</p>` : ""}
+    <p class="hint" style="margin-top:8px">You can change today's entry until midnight. For an earlier day, ask the owner.</p></div>`;
+  if (target) h += `<div class="card"><h3>This week's target</h3><p style="margin:6px 0 0;white-space:pre-wrap">${esc(target.target)}</p></div>`;
+  h += `<div class="card"><div class="sect" style="margin:0 0 6px"><h3>Where I went today</h3><button class="btn sm pri" id="addVisit">+ Add place</button></div>
+    ${visits.length ? visits.map(v => `<div class="line" style="padding:10px 0;border-top:1px solid var(--line)"><div class="h"><b class="grow">${esc(v.place)}</b><span class="small mut">${esc(hhmm(v.created_at))}</span><button class="btn sm" data-visit="${v.id}">Edit</button></div><div class="small" style="white-space:pre-wrap">${esc(v.work)}</div></div>`).join("") : `<p class="small mut" style="margin:0">No places added today.</p>`}</div>
+    <div class="card"><h3>Day-end note</h3><label class="f" style="margin-top:6px"><span class="sr">Day-end note</span><textarea class="in" id="dayNote" placeholder="What was done today, what is pending for tomorrow">${esc(rec?.day_note || "")}</textarea></label>
+      <button class="btn pri" id="saveNote">Save note</button></div>`;
+  const days = weekDays(ws);
+  h += `<div class="card"><div class="sect" style="margin:0 0 8px"><button class="btn sm" id="wkPrev" aria-label="Previous week">‹</button><h3 class="grow" style="text-align:center">My week · ${esc(weekLabel(ws))}</h3><button class="btn sm" id="wkNext" aria-label="Next week" ${ws >= weekStartOf(t) ? "disabled" : ""}>›</button></div>
+    <div class="wk">${days.map(d => { const r = W.att.find(a => a.day === d); return `<button type="button" class="wkd${d === t ? " today" : ""}" data-day="${d}"><span class="small mut">${esc(wdName(d))}</span>${cellHtml(dayState(d, r, W.hols[d], S.me), r)}<span class="tiny mut">${esc(dNum(d))}</span></button>`; }).join("")}</div>
+    ${attLegend()}</div>`;
+  $("app").innerHTML = h;
+  document.querySelectorAll("[data-mark]").forEach(b => b.onclick = () => markMine(b.dataset.mark, rec));
+  $("addVisit").onclick = () => visitForm(null);
+  document.querySelectorAll("[data-visit]").forEach(b => b.onclick = () => visitForm(visits.find(v => v.id === Number(b.dataset.visit))));
+  $("saveNote").onclick = async () => {
+    if (!rec) return toast("Mark your attendance first.", true);
+    try { await q(sb.from("attendance").update({day_note: $("dayNote").value.trim() || null}).eq("id", rec.id)); toast("Note saved."); renderMyDay(); } catch(e) { toast(errText(e), true); }
+  };
+  $("wkPrev").onclick = () => { S.myWeek = addDays(ws, -7); renderMyDay(); };
+  $("wkNext").onclick = () => { S.myWeek = addDays(ws, 7) >= weekStartOf(t) ? null : addDays(ws, 7); renderMyDay(); };
+  document.querySelectorAll("[data-day]").forEach(b => b.onclick = () => dayDetail(S.me, b.dataset.day, W));
+}
+async function markMine(mark, rec){
+  let note = rec?.note ?? null;
+  if (mark === "absent") {
+    const v = await sheet({title:"Absent today", fields:[{id:"note", label:"Reason (optional)", type:"text", value: rec?.note ?? "", placeholder:"e.g. fever, family function"}], ok:"Mark absent"});
+    if (!v) return; note = v.note.trim() || null;
+  } else if (rec && rec.mark === "absent") note = null;
+  try {
+    if (rec) await q(sb.from("attendance").update({mark, note}).eq("id", rec.id));
+    else await q(sb.from("attendance").insert({person_id: S.me.id, day: today(), mark, note}));
+    toast(MARK[mark].l + " marked."); renderMyDay();
+  } catch(e) { toast(errText(e), true); }
+}
+async function visitForm(v){
+  const names = [...new Set(S.sawmills.map(m => m.name))];
+  const r = await sheet({title: v ? "Edit place" : "Add place", fields:[
+    {id:"place", label:"Place", type:"text", list:names, value:v?.place ?? "", required:true, placeholder:"A mill name or any place", hint:"Pick a mill from the list or type the place."},
+    {id:"work", label:"What did you do there?", type:"textarea", value:v?.work ?? "", required:true, placeholder:"e.g. Checked 300 CFT teak; loading tomorrow"}
+  ], ok: v ? "Save" : "Add", danger: v ? "Remove" : null});
+  if (!r) return;
+  try {
+    if (r.__danger) { if (!confirm("Remove this place?")) return; await q(sb.from("day_visits").delete().eq("id", v.id)); toast("Removed."); return renderMyDay(); }
+    const place = r.place.trim().replace(/\s+/g, " "), mill = S.sawmills.find(m => m.name.toLowerCase() === place.toLowerCase());
+    const rec = {place: mill ? mill.name : place, sawmill_id: mill ? mill.id : null, work: r.work.trim()};
+    if (v) await q(sb.from("day_visits").update(rec).eq("id", v.id));
+    else await q(sb.from("day_visits").insert({...rec, person_id: S.me.id, day: today()}));
+    toast(v ? "Saved." : "Place added."); renderMyDay();
+  } catch(e) { toast(errText(e), true); }
+}
+const attLegend = () => `<div class="legend">${cellHtml({cls:"am-present", txt:"P", label:""})} Present ${cellHtml({cls:"am-half", txt:"½", label:""})} Half day ${cellHtml({cls:"am-absent", txt:"A", label:""})} Absent ${cellHtml({cls:"am-holiday", txt:"H", label:""})} Holiday ${cellHtml({cls:"am-none", txt:"–", label:""})} Not marked <span class="am am-present">P<sup class="ot">OT</sup></span> Overtime</div>`;
+/* One person's day, read-only (the owner gets Edit) */
+async function dayDetail(person, day, W){
+  const rec = W.att.find(a => a.person_id === person.id && a.day === day), vis = W.vis.filter(v => v.person_id === person.id && v.day === day), st = dayState(day, rec, W.hols[day], person);
+  const v = await sheet({title: (person.id === S.me.id ? "" : (person.full_name || "") + " · ") + dLong(day), intro: st.label + (rec ? " · marked " + hhmm(rec.marked_at) : ""), fields:[
+    {id:"info", label:"", type:"html", html: `${rec && rec.note ? `<p class="small"><b>Reason / note:</b> ${esc(rec.note)}</p>` : ""}
+      <p class="small"><b>Places:</b>${vis.length ? "" : " none"}</p>${vis.map(x => `<p class="small" style="margin:2px 0 6px"><b>${esc(x.place)}</b> · ${esc(hhmm(x.created_at))}<br>${esc(x.work)}</p>`).join("")}
+      <p class="small"><b>Day-end note:</b> ${esc(rec?.day_note || "none")}</p>`}
+  ], ok: isOwner() ? "Edit this day" : "Close"});
+  if (v && isOwner()) ownerEditDay(person, day, rec, W);
+}
+
+/* ---------- Owner: everyone's week ---------- */
+async function renderAttendance(){
+  const h0 = here(), t = today(), ws = S.attWeek || weekStartOf(t), days = weekDays(ws);
+  chrome("Attendance", {back:true, nav:"more", sub: weekLabel(ws)});
+  $("app").innerHTML = `<div class="empty">Loading…</div>`;
+  let W, upcoming = [];
+  try { [W, upcoming] = await Promise.all([weekData(ws), q(sb.from("holidays").select("*").gte("day", t).order("day").limit(20))]); }
+  catch(e) { if (here() === h0) $("app").innerHTML = `<div class="empty">${esc(errText(e))}</div>`; return; }
+  if (here() !== h0) return;
+  const ppl = attPeople(), recOf = (p, d) => W.att.find(a => a.person_id === p.id && a.day === d);
+  const sum = p => { let pr = 0, hf = 0, ab = 0, nm = 0, ot = 0; days.forEach(d => { const r = recOf(p, d), s = dayState(d, r, W.hols[d], p);
+    if (r) { r.mark === "present" ? pr++ : r.mark === "half" ? hf++ : ab++; if (r.overtime) ot++; } else if (s.cls === "am-none") nm++; }); return {pr, hf, ab, nm, ot, worked: pr + hf / 2}; };
+  const inWeek = t >= ws && t <= addDays(ws, 6);
+  let h = `<div class="card"><div class="sect" style="margin:0"><button class="btn sm" id="awPrev" aria-label="Previous week">‹</button><h3 class="grow" style="text-align:center">${esc(weekLabel(ws))}</h3><button class="btn sm" id="awNext" aria-label="Next week">›</button></div>
+    ${!inWeek ? `<div style="text-align:center;margin-top:6px"><button class="linkbtn" id="awNow">This week</button></div>` : ""}</div>`;
+  if (inWeek) {
+    const c = {present:0, half:0, absent:0, none:0}; ppl.forEach(p => { const r = recOf(p, t); if (r) c[r.mark]++; else if (dayState(t, null, W.hols[t], p).cls === "am-none") c.none++; });
+    h += `<div class="tiles att-today"><div class="tile"><div class="n num" style="color:#166534">${c.present}</div><div class="l">Present today</div></div><div class="tile"><div class="n num" style="color:#854d0e">${c.half}</div><div class="l">Half day</div></div>
+      <div class="tile"><div class="n num" style="color:#991b1b">${c.absent}</div><div class="l">Absent</div></div><div class="tile"><div class="n num" style="color:#667085">${c.none}</div><div class="l">Not marked</div></div></div>`;
+  }
+  h += `<div class="card flush" style="overflow-x:auto"><table class="t attg"><thead><tr><th>Name</th>${days.map(d => `<th class="c${d === t ? " today" : ""}">${esc(wdName(d).slice(0, 2))}<div class="tiny mut">${esc(dNum(d).split(" ")[0])}</div></th>`).join("")}</tr></thead><tbody>
+    ${ppl.length ? ppl.map(p => { const s = sum(p); return `<tr><td><a href="#/attendance/${p.id}"><b>${esc(p.full_name || p.email || "")}</b></a><div class="tiny mut"><b class="num" style="color:var(--ink)">${esc(String(s.worked).replace(".5", "½"))}</b> day${s.worked === 1 ? "" : "s"}${s.ab ? " · A " + s.ab : ""}${s.nm ? " · – " + s.nm : ""}${s.ot ? " · OT " + s.ot : ""}${p.role !== "staff" ? " · " + esc(ROLE_NAME[p.role] || p.role) : ""}${W.tg.some(x => x.person_id === p.id) ? " · target" : ""}</div></td>
+      ${days.map(d => { const r = recOf(p, d), n = W.vis.filter(v => v.person_id === p.id && v.day === d).length; return `<td class="c">${cellHtml(dayState(d, r, W.hols[d], p), r, ` data-cell="${p.id}|${d}" role="button" tabindex="0"`)}${n ? `<div class="tiny mut">${n} pl.</div>` : ""}</td>`; }).join("")}
+</tr>`; }).join("")
+      : `<tr><td colspan="8" class="mut">No staff or accountant logins yet. Add them in More → Team.</td></tr>`}</tbody></table></div>
+    ${attLegend()}
+    <p class="hint">Tap a day to see it or correct it. Tap a name for the week's places, notes and target. Under each name: days worked (a half day counts ½), A = absent, – = not marked, OT = overtime days.</p>
+    <div class="row" style="margin:10px 0"><button class="btn" id="awXlsx">Download week (Excel)</button></div>
+    <div class="card"><div class="sect" style="margin:0 0 6px"><h3>Holidays</h3><button class="btn sm pri" id="addHol">+ Add holiday</button></div>
+      ${upcoming.length || Object.keys(W.hols).length ? [...new Map([...Object.values(W.hols), ...upcoming].map(x => [x.day, x])).values()].sort((a, b) => a.day.localeCompare(b.day)).map(x => `<div class="line" style="padding:8px 0;border-top:1px solid var(--line)"><div class="h"><span class="grow"><b>${esc(dLong(x.day))}</b> · ${esc(x.name)}</span><button class="btn sm" data-delhol="${x.day}">Remove</button></div></div>`).join("") : `<p class="small mut" style="margin:0">No holidays marked. Festival or closed days you mark here are not counted as absences.</p>`}</div>`;
+  $("app").innerHTML = h;
+  $("awPrev").onclick = () => { S.attWeek = addDays(ws, -7); renderAttendance(); };
+  $("awNext").onclick = () => { S.attWeek = addDays(ws, 7); renderAttendance(); };
+  if ($("awNow")) $("awNow").onclick = () => { S.attWeek = null; renderAttendance(); };
+  document.querySelectorAll("[data-cell]").forEach(b => { const go = () => { const [pid, d] = b.dataset.cell.split("|"); dayDetail(S.people[pid], d, W); }; b.onclick = go; b.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }; });
+  $("addHol").onclick = async () => {
+    const v = await sheet({title:"Add holiday", fields:[{id:"day", label:"Date", type:"date", value:t, required:true}, {id:"name", label:"Name", type:"text", required:true, placeholder:"e.g. Sankranti, mill closed"}], ok:"Add holiday"});
+    if (!v) return;
+    try { await q(sb.from("holidays").upsert({day: v.day, name: v.name.trim()}, {onConflict:"day"})); toast("Holiday added."); renderAttendance(); } catch(e) { toast(errText(e), true); }
+  };
+  document.querySelectorAll("[data-delhol]").forEach(b => b.onclick = async () => { if (!confirm("Remove this holiday?")) return; try { await q(sb.from("holidays").delete().eq("day", b.dataset.delhol)); toast("Removed."); renderAttendance(); } catch(e) { toast(errText(e), true); } });
+  $("awXlsx").onclick = async () => {
+    try { await loadScript(XLSX_URL); } catch(e) { return toast("Could not load the Excel tool. Check the internet and try again.", true); }
+    const rows = ppl.map(p => { const s = sum(p), o = {"Name": p.full_name || p.email, "Role": ROLE_NAME[p.role] || p.role};
+      days.forEach(d => { const r = recOf(p, d), st = dayState(d, r, W.hols[d], p); o[wdName(d) + " " + dNum(d)] = st.cls === "am-future" ? "" : st.label; });
+      return {...o, "Days worked": s.worked, "Absent": s.ab, "Not marked": s.nm, "Overtime days": s.ot, "Target": (W.tg.find(x => x.person_id === p.id) || {}).target || ""}; });
+    const vis = W.vis.map(v => ({"Date": v.day, "Name": (S.people[v.person_id] || {}).full_name || "", "Place": v.place, "What was done": v.work, "Added at": hhmm(v.created_at)}));
+    const notes = W.att.filter(a => a.day_note || a.note).map(a => ({"Date": a.day, "Name": (S.people[a.person_id] || {}).full_name || "", "Mark": MARK[a.mark].l, "Reason / note": a.note || "", "Day-end note": a.day_note || ""}));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.length ? rows : [{"Name": ""}]), "Attendance");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(vis.length ? vis : [{"Date": ""}]), "Places");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(notes.length ? notes : [{"Date": ""}]), "Notes");
+    XLSX.writeFile(wb, "attendance_" + ws + ".xlsx");
+  };
+}
+async function ownerEditDay(person, day, rec, W){
+  const v = await sheet({title: (person.full_name || "") + " · " + dLong(day), intro: W.hols[day] ? "Holiday: " + W.hols[day].name : "", fields:[
+    {id:"mark", label:"Attendance", type:"choice", options:[["present", "Present"], ["half", "Half day"], ["absent", "Absent"]], value: rec?.mark ?? "", required:true, requiredMsg:"Choose Present, Half day or Absent."},
+    {id:"overtime", label:"Overtime", type:"check", value: !!rec?.overtime},
+    {id:"note", label:"Note (optional)", type:"text", value: rec?.note ?? ""}
+  ], ok:"Save", danger: rec ? "Clear this day" : null});
+  if (!v) return;
+  try {
+    if (v.__danger) { if (!confirm("Clear " + (person.full_name || "") + "'s mark for " + dLong(day) + "?")) return; await q(sb.from("attendance").delete().eq("id", rec.id)); }
+    else if (rec) await q(sb.from("attendance").update({mark: v.mark, overtime: !!v.overtime, note: v.note.trim() || null}).eq("id", rec.id));
+    else await q(sb.from("attendance").insert({person_id: person.id, day, mark: v.mark, overtime: !!v.overtime, note: v.note.trim() || null}));
+    toast("Saved."); route(true);
+  } catch(e) { toast(errText(e), true); }
+}
+/* One line for a change in attendance_history: what was changed, from what to what */
+function histText(x){
+  const o = x.old_row || {}, n = x.new_row || {}, on = dNum(x.day);
+  if (x.entity === "day_visits") return x.action === "delete" ? `removed the place "${o.place}" for ${on}` : `changed the place for ${on}: ${o.place === n.place ? n.place : o.place + " → " + n.place}${o.work !== n.work ? " (what was done)" : ""}`;
+  if (x.action === "delete") return `cleared the attendance for ${on} (was ${MARK[o.mark]?.l || o.mark})`;
+  const bits = [];
+  if (o.mark !== n.mark || o.overtime !== n.overtime) bits.push((MARK[o.mark]?.l || "") + (o.overtime ? " + overtime" : "") + " → " + (MARK[n.mark]?.l || "") + (n.overtime ? " + overtime" : ""));
+  if ((o.note || "") !== (n.note || "")) bits.push("note");
+  if ((o.day_note || "") !== (n.day_note || "")) bits.push("day-end note");
+  return `changed ${on}: ${bits.join(", ") || "details"}`;
+}
+/* Owner: one person's week (places, notes, target, history of changes) */
+async function renderPersonWeek(pid){
+  const h0 = here(), t = today(), ws = S.attWeek || weekStartOf(t), p = S.people[pid];
+  if (!p) { location.hash = "#/attendance"; return; }
+  chrome(p.full_name || "Person", {back:true, nav:"more", sub: "Week of " + weekLabel(ws)});
+  $("app").innerHTML = `<div class="empty">Loading…</div>`;
+  let W, hist = [];
+  try { [W, hist] = await Promise.all([weekData(ws, pid), q(sb.from("attendance_history").select("*").eq("person_id", pid).gte("day", ws).lte("day", addDays(ws, 6)).order("at", {ascending:false}))]); }
+  catch(e) { if (here() === h0) $("app").innerHTML = `<div class="empty">${esc(errText(e))}</div>`; return; }
+  if (here() !== h0) return;
+  const target = W.tg[0];
+  let h = `<div class="card"><div class="sect" style="margin:0"><button class="btn sm" id="pwPrev" aria-label="Previous week">‹</button><h3 class="grow" style="text-align:center">${esc(weekLabel(ws))}</h3><button class="btn sm" id="pwNext" aria-label="Next week">›</button></div></div>
+    <div class="card"><div class="sect" style="margin:0 0 6px"><h3>Target for this week</h3><button class="btn sm" id="editTarget">${target ? "Edit" : "+ Set target"}</button></div>${target ? `<p style="margin:0;white-space:pre-wrap">${esc(target.target)}</p>` : `<p class="small mut" style="margin:0">No target for this week.</p>`}</div>`;
+  h += weekDays(ws).map(d => { const r = W.att.find(a => a.day === d), vis = W.vis.filter(v => v.day === d), st = dayState(d, r, W.hols[d], p);
+    return `<div class="card"><div class="sect" style="margin:0 0 6px"><b class="grow" style="white-space:nowrap">${esc(dLong(d))}</b>${d <= t || r ? `<button class="btn sm" data-editday="${d}">Edit</button>` : ""}</div>
+      <div class="row" style="gap:8px;margin-bottom:4px;align-items:center">${cellHtml(st, r)}<span class="small mut">${esc(st.label)}${r ? " · marked " + esc(hhmm(r.marked_at)) : ""}</span></div>
+      ${r && r.note ? `<p class="small" style="margin:0 0 4px">Note: ${esc(r.note)}</p>` : ""}
+      ${vis.map(v => `<p class="small" style="margin:0 0 4px"><b>${esc(v.place)}</b> · ${esc(hhmm(v.created_at))} · ${esc(v.work)}</p>`).join("")}
+      ${r && r.day_note ? `<p class="small" style="margin:4px 0 0"><b>Day-end note:</b> ${esc(r.day_note)}</p>` : ""}</div>`; }).join("");
+  if (hist.length) h += `<div class="card"><h3>Changes this week</h3>${hist.map(x => `<p class="small" style="margin:6px 0 0">${esc(dShort(x.at))} · <b>${esc((S.people[x.actor] || {}).full_name || "someone")}</b> ${esc(histText(x))}</p>`).join("")}</div>`;
+  $("app").innerHTML = h;
+  $("pwPrev").onclick = () => { S.attWeek = addDays(ws, -7); renderPersonWeek(pid); };
+  $("pwNext").onclick = () => { S.attWeek = addDays(ws, 7); renderPersonWeek(pid); };
+  document.querySelectorAll("[data-editday]").forEach(b => b.onclick = () => ownerEditDay(p, b.dataset.editday, W.att.find(a => a.day === b.dataset.editday), W));
+  $("editTarget").onclick = async () => {
+    const v = await sheet({title:"Target · " + (p.full_name || "") + " · " + weekLabel(ws), fields:[{id:"target", label:"Target for this week", type:"textarea", value: target?.target ?? "", required:true, placeholder:"e.g. Visit 5 mills; get 3 trucks loaded"}], ok:"Save", danger: target ? "Remove target" : null});
+    if (!v) return;
+    try {
+      if (v.__danger) await q(sb.from("weekly_targets").delete().eq("person_id", pid).eq("week_start", ws));
+      else await q(sb.from("weekly_targets").upsert({person_id: pid, week_start: ws, target: v.target.trim()}, {onConflict:"person_id,week_start"}));
+      toast("Saved."); renderPersonWeek(pid);
+    } catch(e) { toast(errText(e), true); }
+  };
+}
+/* Home cards */
+async function homeAttCard(){
+  const box = $("attCard"); if (!box) return;
+  const t = today();
+  try {
+    if (isOwner()) {
+      const [att, hol] = await Promise.all([q(sb.from("attendance").select("person_id,mark").eq("day", t)), q(sb.from("holidays").select("*").eq("day", t))]);
+      if (!$("attCard")) return;
+      const ppl = attPeople(), c = {present:0, half:0, absent:0}; att.forEach(a => { if (c[a.mark] != null) c[a.mark]++; });
+      const none = hol.length ? 0 : ppl.filter(p => !att.some(a => a.person_id === p.id) && dayState(t, null, null, p).cls === "am-none").length;
+      box.innerHTML = `<a class="banner" href="#/attendance" style="text-decoration:none"><span class="grow"><b>Attendance today</b>${hol.length ? " · Holiday: " + esc(hol[0].name) : ""} · <span style="color:#166534">${c.present} present</span>${c.half ? ` · <span style="color:#854d0e">${c.half} half day</span>` : ""}${c.absent ? ` · <span style="color:#991b1b">${c.absent} absent</span>` : ""}${none ? ` · <span style="color:#667085">${none} not marked</span>` : ""}</span><span class="small">Open →</span></a>`;
+    } else {
+      const [att, hol] = await Promise.all([q(sb.from("attendance").select("*").eq("person_id", S.me.id).eq("day", t)), q(sb.from("holidays").select("*").eq("day", t))]);
+      if (!$("attCard")) return;
+      const r = att[0];
+      box.innerHTML = r ? `<a class="banner" href="#/day" style="text-decoration:none"><span class="grow">Today: ${cellHtml(dayState(t, r, null, S.me), r)} <b>${esc(MARK[r.mark].l)}</b> · marked ${esc(hhmm(r.marked_at))}</span><span class="small">My day →</span></a>`
+        : `<a class="banner" href="#/day" style="text-decoration:none;background:#f2f4f7;border-color:#d0d5dd"><span class="grow">${hol.length ? `Holiday today: <b>${esc(hol[0].name)}</b>. ` : ""}<b>Attendance not marked yet.</b> Tap to mark it.</span><span class="small">My day →</span></a>`;
+    }
+  } catch(e) { box.innerHTML = ""; }
+}
 function renderMore(){
   chrome("More", {nav:"more"});
   const item = (href, t, d) => `<a class="loadc" href="${href}"><div class="t1"><span class="no">${t}</span></div><div class="t2">${d}</div></a>`;
   $("app").innerHTML = `<div class="card row">${avatar(S.me.id, true)}<div class="grow"><b>${esc(S.me.full_name || "")}</b><div class="small mut">${esc(phoneOf(S.user.email) || S.user.email)} · ${esc(ROLE_NAME[S.me.role] || S.me.role)}</div></div></div>
+    ${isOwner() ? item("#/attendance", "Attendance and daily updates", "Everyone's week: present, half day, absent, overtime, places visited, notes, targets, holidays") : item("#/day", "My day", "Mark attendance, places you went, what you did, day-end note")}
     ${can("people") ? item("#/team", "Team and permissions", "Add logins, approve people, roles and permissions, reset passwords") : ""}
     ${canSeeExp() ? item("#/expenses", "Freight and expenses", "Truck freight, fuel, toll, hamali, weighbridge and other travel costs") : ""}
     ${canSeeRates() ? item("#/rates", "Sawmill rates", "Rates by wood, size and unit, with full history") : ""}

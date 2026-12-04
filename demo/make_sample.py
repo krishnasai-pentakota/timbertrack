@@ -270,8 +270,111 @@ for who, when in [("owner", "2026-11-25 20:30+05:30"), ("acc", "2026-11-25 19:00
     conn.execute("""insert into public.load_reviews (load_id, user_id, reviewed_at) select id, %s, %s from public.loads where created_at < %s
                     on conflict (load_id, user_id) do update set reviewed_at = greatest(public.load_reviews.reviewed_at, excluded.reviewed_at)""", (P[who], when, when))
 
+# ---------------------------------------------------------------- attendance and daily updates (3.15)
+# Staff and the accountant mark their own day (present / half day / absent), add the places they went and a day-end
+# note; the owner marks holidays, sets weekly targets and corrects marks (overtime is the owner's). Sample marks are
+# written straight into the tables with their own times (the live rule "today only" uses the real clock); the
+# owner's corrections go through the real triggers so the change history is the real one.
+DAY0, END_DAY = dt.date(2026, 11, 1), END.date()
+ist_day = lambda ts: ts.astimezone(IST).date()
+mills_by_id = dict(conn.execute("select id, name from public.sawmills").fetchall())
+markers = [k for k in P if k != "owner"]
+
+
+def at_time(d, h, m): return dt.datetime(d.year, d.month, d.day, h, m, tzinfo=IST)
+
+
+def raw(sql, params=()):
+    conn.execute("set session_replication_role = replica")
+    try: conn.execute(sql, params)
+    finally: conn.execute("set session_replication_role = origin")
+
+
+# places from the loads themselves: whoever added a sawmill to a truck was at that mill that day
+visits = {}
+for lid, mid, who, cat, done, veh in conn.execute("""select a.load_id, a.sawmill_id, a.created_by, a.created_at, a.loading_done_at, l.vehicle_no
+                                                     from public.load_allocations a join public.loads l on l.id = a.load_id order by a.created_at""").fetchall():
+    k = next((k for k, u in P.items() if u == str(who)), None)
+    if k not in [n.lower() for n in staff_names]: continue
+    d = ist_day(cat)
+    if d > END_DAY or (k == "ravi" and d == END_DAY): continue
+    work = f"Truck {veh}: started loading" + ("; loading finished, weigh slip uploaded" if done and ist_day(done) == d else "")
+    visits.setdefault((k, d), []).append((mid, mills_by_id[mid], work, cat))
+alloc_days = {}
+for (k, d) in visits: alloc_days[d] = alloc_days.get(d, 0) + 1
+weekdays = [DAY0 + dt.timedelta(days=i) for i in range(1, 21) if (DAY0 + dt.timedelta(days=i)).weekday() != 6]
+HOL = min(weekdays, key=lambda d: (alloc_days.get(d, 0), d))
+raw("insert into public.holidays (day, name, created_at, created_by) values (%s, 'Festival holiday', %s, %s)", (HOL, at_time(HOL - dt.timedelta(days=4), 18, 0), P["owner"]))
+
+OTHER = [("Office", "Tally sheets and truck photos checked"), ("Weighbridge", "Collected weigh slips"), (None, "Checked stock for the next truck")]
+HALF = ["Came after lunch", "Left early for bank work"]
+ABSENT = ["Leave: family function", "Leave", "Village festival"]
+DAYEND = ["Truck left at 6 pm", "Loading continues tomorrow", "All slips uploaded", "Waiting for the second mill"]
+rows = []
+d = DAY0
+while d <= END_DAY:
+    for k in markers:
+        has_v = (k, d) in visits
+        if d == END_DAY and k in ("ravi", "gopi"): continue          # not marked yet this morning
+        if d == HOL and not has_v: continue
+        if not has_v and d < END_DAY and random.random() < .012: continue   # a few days nobody marked (grey)
+        r = random.random()
+        mark = "present" if has_v or r < .84 else ("half" if r < .91 else "absent")
+        if d == END_DAY: mark = "present"
+        note = random.choice(HALF) if mark == "half" else (random.choice(ABSENT) if mark == "absent" else None)
+        t = at_time(d, 8, 25) + dt.timedelta(minutes=random.randint(0, 95))
+        if d == END_DAY: t = min(t, END - dt.timedelta(minutes=10))
+        dn = random.choice(DAYEND) if has_v and d < END_DAY and random.random() < .35 else None
+        rows.append((k, d, mark, note, dn, t))
+        vs = visits.get((k, d), [])
+        if not vs and mark != "absent" and k != "acc" and d < END_DAY and random.random() < .45:
+            place, work = random.choice(OTHER)
+            mid = None
+            if place is None: mid = random.choice(list(mills_by_id)); place = mills_by_id[mid]
+            vs = [(mid, place, work, at_time(d, 11, 0) + dt.timedelta(minutes=random.randint(0, 300)))]
+        for mid, place, work, vt in vs:
+            vt = max(vt, t + dt.timedelta(minutes=5))
+            if vt > END: vt = END - dt.timedelta(minutes=3)
+            raw("""insert into public.day_visits (person_id, day, sawmill_id, place, work, created_at, created_by, updated_at, updated_by)
+                   values (%s,%s,%s,%s,%s,%s,%s,%s,%s)""", (P[k], d, mid, place, work, vt, P[k], vt, P[k]))
+    d += dt.timedelta(days=1)
+for k, d, mark, note, dn, t in rows:
+    upd = at_time(d, 19, 30) if dn else t
+    raw("""insert into public.attendance (person_id, day, mark, note, day_note, marked_at, created_by, updated_at, updated_by)
+           values (%s,%s,%s,%s,%s,%s,%s,%s,%s)""", (P[k], d, mark, note, dn, t, P[k], upd, P[k]))
+
+# the owner's targets for this week and last week
+WS = END_DAY - dt.timedelta(days=(END_DAY.weekday() + 1) % 7)
+for ws, k, tg in [(WS, "ravi", "Load 3 trucks from the Peddapuram mills"), (WS, "suresh", "Every weigh slip uploaded the same day"),
+                  (WS, "prasad", "Visit Rajam mills and check stock"), (WS, "kiran", "Two trucks from Narsipatnam"),
+                  (WS - dt.timedelta(days=7), "ravi", "Finish the Rajanagaram truck"), (WS - dt.timedelta(days=7), "suresh", "Collect pending weigh slips")]:
+    raw("insert into public.weekly_targets (person_id, week_start, target, updated_at, updated_by) values (%s,%s,%s,%s,%s)",
+        (P[k], ws, tg, at_time(ws, 9, 15), P["owner"]))
+
+
+def owner_fix(sql, params, t):
+    """An owner correction through the real triggers, then moved to its sample time."""
+    run("owner", sql, params, t)
+    raw("update public.attendance set updated_at = %s where updated_at > now() - interval '10 minutes'", (t,))
+    raw("update public.attendance_history set at = %s where at > now() - interval '10 minutes'", (t,))
+
+
+present = [(k, d) for k, d, m, *_ in rows if m == "present" and k != "acc" and d < END_DAY]
+for k, d in random.sample([x for x in present if x[1] < WS], 5) + [("kiran", END_DAY - dt.timedelta(days=1))]:
+    if not any(r[0] == k and r[1] == d and r[2] == "present" for r in rows): continue
+    owner_fix("update public.attendance set overtime = true where person_id = %s and day = %s", (P[k], d), at_time(d, 21, 0))
+fixd = WS + dt.timedelta(days=1)                       # Monday: someone marked absent, came after lunch; the owner corrected it next morning
+fixk = next(k for k in ["suresh", "prasad", "naidu", "srinu", "raju"] if (k, fixd) not in visits and any(r[0] == k and r[1] == fixd for r in rows))
+raw("update public.attendance set mark = 'absent', note = null where person_id = %s and day = %s", (P[fixk], fixd))
+owner_fix("update public.attendance set mark = 'half', note = 'Came after lunch (owner corrected)' where person_id = %s and day = %s",
+          (P[fixk], fixd), at_time(fixd + dt.timedelta(days=1), 9, 30))
+print("attendance:", conn.execute("select mark, count(*) from public.attendance group by 1 order by 1").fetchall(),
+      "visits:", conn.execute("select count(*) from public.day_visits").fetchone()[0], "holiday:", HOL,
+      "history:", conn.execute("select count(*) from public.attendance_history").fetchone()[0])
+
 tables = ["profiles", "sawmills", "sawmill_contacts", "parties", "app_settings", "wood_types", "expense_categories", "loads", "load_allocations", "load_tallies", "load_lines", "line_prices", "load_costs",
-          "load_billing", "payments", "load_files", "sawmill_rates", "activity", "load_reviews"]
+          "load_billing", "payments", "load_files", "sawmill_rates", "activity", "load_reviews",
+          "attendance", "day_visits", "holidays", "weekly_targets", "attendance_history"]
 data = {"generated": dt.datetime.now(IST).isoformat(), "now": END.isoformat(), "people": P, "tables": {}}
 for t in tables:
     data["tables"][t] = conn.execute(f"select coalesce(json_agg(r order by 1), '[]') from (select * from public.{t}) r").fetchone()[0]

@@ -1,4 +1,4 @@
-# TimberTrack: design notes (version 3.14)
+# TimberTrack: design notes (version 3.15)
 
 ## People and permissions
 
@@ -74,6 +74,16 @@ The **piece tally** is for the office (owner or accountant), from the paper shee
 - **Labels (3.10):** every update starts with the truck number and the sawmill (party) it is about. An update about one sawmill (its wood-item rate, a charge linked to it, a payment to it, its rate card) names that sawmill; an update about the whole truck (freight, bill, a note, Completed) names every sawmill on the truck. Bills and buyer payments also name the buyer.
 - **Search (3.7):** the Updates screen searches by truck number (spaces and dashes ignored) or mill name. A truck number finds every major update on that truck's loads. A mill name finds the mill's rate cards and payments, its own wood-item rates and sawmill-linked charges, and the truck-level updates (freight, bills, notes, Completed) of the loads that went to that mill. Rate cards, which belong to no load, are headed with the sawmill's name and open the rates page at that sawmill.
 
+## Attendance and daily updates (3.15)
+
+The owner's answers (3 Dec) and decisions (4 Dec): same app, own screens; staff attendance first, the mill section next.
+
+- **My day** (menu bar, staff and accountant): Present, Half day or Absent; **Where I went today** (+ Add place: pick a saved mill or type any place, and what was done there); **Day-end note**; this week's target from the owner; **My week** (Sunday to Saturday). Home shows a grey reminder until today is marked; it never blocks work.
+- **Editing:** today only, until midnight (India time). An earlier day is corrected by the owner. Overtime is marked by the owner only.
+- **Owner** (More → Attendance and daily updates, or the Attendance today card on Home): one week per screen, one row per person (everyone except the owner login), totals for today, days worked under each name (a half day counts ½), absences and overtime days. Tap a day: places, notes, then Edit this day (mark, overtime, note). Tap a name: that person's week, target (Edit) and **Changes this week** (who, when, what). **+ Add holiday**: not counted as absences. **Download week (Excel)**: Attendance, Places and Notes sheets.
+- **Colours:** present green P, half day yellow ½, absent red A, holiday blue H, not marked grey –, overtime OT. No fixed weekly off: an unmarked day stays grey.
+- **Weekly summary:** the week grid is the summary; the owner checks it on Saturday evening.
+
 ## Loading PDF (staff)
 
 - **Title:** **TRUCK LOADING / DISPATCH DETAILS**, marked as an operational document, not a tax invoice.
@@ -122,6 +132,11 @@ Entered by the owner or accountant (staff do not see it). Size buttons above the
 | `wood_types`, `expense_categories`, `app_settings` | Saved lists and rules |
 | `activity` | Every change: before → after, person, exact time, note (the completion note, or an automatic description), stage, who may see it, and `major` (computed) |
 | `load_reviews` | Each person's "checked" time per load (the red flags) |
+| `attendance` | One mark per person per day (present, half, absent), overtime (owner only), note, day-end note, time marked (3.15) |
+| `day_visits` | Places a person went on a day (a saved mill or any place) and what they did there |
+| `holidays` | The owner's holidays (date and name) |
+| `weekly_targets` | The owner's target for one person for one week (week starts Sunday) |
+| `attendance_history` | Every change or removal of attendance and places: old and new values, who, when (owner reads; written only by the database) |
 
 - **Views:** `v_loads`, `v_allocations`, `v_lines` and `v_balances` run with the caller's rights, so staff get blank money columns.
 - **Trucks and drivers** are kept on the trip, so there are no extra screens to manage.
@@ -137,6 +152,7 @@ Entered by the owner or accountant (staff do not see it). Size buttons above the
 - **Loaded:** needs at least one item, all items done, and a weigh slip for every sawmill. After Loaded, sawmills, items and tallies are locked: move back to Under loading first.
 - **Same truck only:** a weigh slip or an expense can only point to a sawmill on the same truck.
 - **Money:** the money tables are not readable by staff, and expense receipts can't be opened by staff in storage. The anonymous key reaches no table at all.
+- **Attendance (3.15):** a person reads and writes only their own days; inserts only for today (`v2_today()`, India time), changes and removals only on today's rows; overtime only by the owner; holidays and weekly targets written by the owner; the change history read by the owner only and written by a trigger.
 - **History:** read only by the owner and the money logins; staff get none. Rate cards can't be edited or deleted, and nobody can edit or delete the history.
 
 ## Decisions

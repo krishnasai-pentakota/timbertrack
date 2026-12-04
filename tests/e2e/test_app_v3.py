@@ -521,6 +521,72 @@ try:
     check("T10 owner's list shows the truck flagged as changed", lambda: expect(o.locator(".loadc.edited", has_text="AP39TB5678")).to_be_visible())
     shot(o, "50_owner_home", True)
 
+    # ============================================================ 3.15: attendance and daily updates (owner's answers 3 Dec, decisions 4 Dec)
+    TODAY = db("select public.v2_today()::text")[0][0]
+    STAFF1 = db("select id::text from public.profiles where full_name='Staff 1'")[0][0]
+    s.goto(BASE + "#/"); s.reload(); s.wait_for_selector("#attCard .banner", timeout=8000)
+    check("3.15: staff home asks for today's attendance (grey, not blocking)", lambda: (expect(s.locator("#attCard")).to_contain_text("Attendance not marked yet"), expect(s.locator("main a.btn", has_text="+ Add Truck")).to_be_visible()))
+    check("3.15: staff and the accountant have 'My day' in the menu bar; the owner does not", lambda: (expect(s.locator("#navDay")).to_be_visible(), expect(a.locator("#navDay")).to_be_visible(), expect(o.locator("#navDay")).to_be_hidden()))
+    s.click("#navDay"); s.wait_for_selector("[data-mark=present]")
+    check("3.15: My day offers Present, Half day and Absent", lambda: truthy(s.locator("[data-mark]").all_inner_texts() == ["Present", "Half day", "Absent"]))
+    s.click("[data-mark=present]"); s.wait_for_selector("[data-mark=present][aria-pressed=true]", timeout=8000)
+    check("3.15: Present is saved for today, with the time", lambda: truthy(db("select mark, overtime from public.attendance where person_id=%s and day=%s", (STAFF1, TODAY)) == [("present", False)]))
+    s.click("#addVisit"); s.wait_for_selector("#sf_place")
+    check("3.15: Add place offers the saved mills", lambda: truthy(s.locator("#dl_place option, datalist option").count() >= 3 or s.evaluate("(document.getElementById('sf_place').list || {options: []}).options.length") >= 3))
+    sheet(s, {"place": "sawmill b", "work": "Checked 300 CFT teak; loading tomorrow"}); s.wait_for_selector("text=Checked 300 CFT teak", timeout=8000)
+    check("3.15: the place is saved, linked to the saved mill, with what was done", lambda: truthy(db("select v.place, m.name, v.work from public.day_visits v left join public.sawmills m on m.id=v.sawmill_id where v.person_id=%s", (STAFF1,)) == [("Sawmill B", "Sawmill B", "Checked 300 CFT teak; loading tomorrow")]))
+    s.click("#addVisit"); sheet(s, {"place": "Rajahmundry market", "work": "Asked acacia prices"}); s.wait_for_selector("text=Asked acacia prices", timeout=8000)
+    s.fill("#dayNote", "Two mills ready for Monday"); s.click("#saveNote"); s.wait_for_timeout(700)
+    check("3.15: the day-end note is saved", lambda: truthy(db("select day_note from public.attendance where person_id=%s and day=%s", (STAFF1, TODAY)) == [("Two mills ready for Monday",)]))
+    s.click("[data-mark=half]"); s.wait_for_selector("[data-mark=half][aria-pressed=true]", timeout=8000)
+    check("3.15: staff can change today's mark (Half day), and the change is kept in history", lambda: truthy(db("select mark from public.attendance where person_id=%s and day=%s", (STAFF1, TODAY)) == [("half",)]
+        and db("select old_row->>'mark', new_row->>'mark' from public.attendance_history where person_id=%s and entity='attendance' and action='update' and old_row->>'mark' is distinct from new_row->>'mark'", (STAFF1,)) == [("present", "half")]))
+    check("3.15: My week shows today as ½ (yellow)", lambda: expect(s.locator(f".wkd[data-day='{TODAY}'] .am.am-half")).to_have_text("½"))
+    shot(s, "60_staff_my_day", True)
+    probe = pr.evaluate("""async (d) => { const y = new Date(Date.parse(d + 'T00:00:00Z') - 864e5).toISOString().slice(0, 10);
+      const sb = window.supabase.createClient(location.origin, 'local-anon-key', {auth:{storageKey:'probe3'}});
+      await sb.auth.signInWithPassword({email:'9848000001@staff.adityatraders.in', password:'staff-test-pass-1'});
+      const me = (await sb.auth.getUser()).data.user.id;
+      const r1 = await sb.from('attendance').insert({person_id: me, day: y, mark: 'present'});
+      const r2 = await sb.from('attendance').select('person_id'); const r3 = await sb.from('attendance_history').select('*');
+      const r4 = await sb.from('attendance').update({overtime: true}).eq('person_id', me).eq('day', d);
+      return {past: r1.error ? r1.error.message : 'saved', ids: [...new Set((r2.data || []).map(x => x.person_id))], hist: (r3.data || []).length, ot: r4.error ? r4.error.message : 'saved'}; }""", TODAY)
+    check("3.15: through the API, staff cannot fill an earlier day, see others or the history, or mark overtime", lambda: truthy("only fill in today" in probe["past"] and probe["ids"] == [STAFF1] and probe["hist"] == 0 and "Only the owner marks overtime" in probe["ot"], probe))
+    # owner: everyone's week
+    o.goto(BASE + "#/"); o.reload(); o.wait_for_selector("#attCard .banner", timeout=8000)
+    check("3.15: the owner's home shows today's attendance", lambda: (expect(o.locator("#attCard")).to_contain_text("Attendance today"), expect(o.locator("#attCard")).to_contain_text("1 half day"), expect(o.locator("#attCard")).to_contain_text("10 not marked")))
+    o.click("#attCard a"); o.wait_for_selector("table.attg")
+    ravi = o.locator("table.attg tbody tr", has=o.locator(f"a[href='#/attendance/{STAFF1}']"))
+    check("3.15: the owner's week grid has everyone except the owner, Staff 1 half day today with 2 places", lambda: (truthy(o.locator("table.attg tbody tr").count() == 11, o.locator("table.attg tbody tr").count()),
+        expect(o.locator(f"[data-cell='{STAFF1}|{TODAY}']")).to_have_text("½"), expect(ravi).to_contain_text("2 pl."), expect(o.locator(".att-today")).to_contain_text("Not marked")))
+    tomorrow = db("select (public.v2_today() + 1)::text")[0][0]
+    o.click("#addHol"); sheet(o, {"day": tomorrow, "name": "Sankranti"}); o.wait_for_selector("text=Sankranti", timeout=8000)
+    check("3.15: the owner marks a holiday; staff see it too", lambda: truthy(db("select name from public.holidays where day=%s", (tomorrow,)) == [("Sankranti",)]))
+    o.locator(f"[data-cell='{STAFF1}|{TODAY}']").click(); o.wait_for_selector(".sheet")
+    check("3.15: tapping a day shows its places and day-end note", lambda: (expect(o.locator(".sheet")).to_contain_text("Sawmill B"), expect(o.locator(".sheet")).to_contain_text("Two mills ready for Monday")))
+    o.click("#sheetOk"); o.wait_for_selector("[data-seg=mark]")
+    o.click(".sheet [data-seg=mark][data-v=present]"); o.check("#sf_overtime"); o.fill("#sf_note", "Stayed for night loading"); o.click("#sheetOk"); o.wait_for_timeout(900)
+    check("3.15: the owner corrects the day: Present with overtime", lambda: (truthy(db("select mark, overtime, note from public.attendance where person_id=%s and day=%s", (STAFF1, TODAY)) == [("present", True, "Stayed for night loading")]),
+        expect(o.locator(f"[data-cell='{STAFF1}|{TODAY}'] sup.ot")).to_have_text("OT")))
+    shot(o, "61_owner_attendance_week", True)
+    with o.expect_download(timeout=20000) as dl3:
+        o.click("#awXlsx")
+    xp = os.path.join(SHOTS, "attendance_week.xlsx"); dl3.value.save_as(xp); wb = openpyxl.load_workbook(xp)
+    att_rows = [[c.value for c in r] for r in wb["Attendance"].iter_rows()]
+    check("3.15: the week downloads as Excel: attendance, places and notes", lambda: truthy(wb.sheetnames == ["Attendance", "Places", "Notes"] and any(r[0] == "Staff 1" and "Present + overtime" in r for r in att_rows)
+        and wb["Places"].max_row == 3, (wb.sheetnames, att_rows[:2])))
+    o.locator(f"table.attg a[href='#/attendance/{STAFF1}']").click(); o.wait_for_selector("#editTarget")
+    o.click("#editTarget"); sheet(o, {"target": "Visit 5 mills; 3 trucks loaded"}); o.wait_for_selector("text=Visit 5 mills; 3 trucks loaded", timeout=8000)
+    check("3.15: the owner sets Staff 1's target for the week", lambda: truthy(db("select target from public.weekly_targets where person_id=%s", (STAFF1,)) == [("Visit 5 mills; 3 trucks loaded",)]))
+    check("3.15: the person's week lists each change with who made it", lambda: (expect(o.locator(".card", has_text="Changes this week")).to_contain_text("Half day → Present + overtime, note"), expect(o.locator(".card", has_text="Changes this week")).to_contain_text("Owner"), expect(o.locator(".card", has_text="Changes this week")).to_contain_text("day-end note")))
+    shot(o, "62_owner_person_week", True)
+    s.goto(BASE + "#/day"); s.reload(); s.wait_for_selector("[data-mark]")
+    check("3.15: staff see their target and the owner's overtime", lambda: (expect(s.locator("main")).to_contain_text("Visit 5 mills; 3 trucks loaded"), expect(s.locator("main")).to_contain_text("Overtime")))
+    a.goto(BASE + "#/day"); a.wait_for_selector("[data-mark]")
+    check("3.15: the accountant marks their own day too, and sees nobody else's", lambda: (truthy(a.locator("table.attg").count() == 0), expect(a.locator("main")).not_to_contain_text("Staff 1")))
+    a.goto(BASE + "#/attendance"); a.wait_for_timeout(600)
+    check("3.15: only the owner opens everyone's attendance (others are sent to My day)", lambda: truthy(a.url.endswith("#/day"), a.url))
+
     bad = [e for e in console_errors if "ERR_INTERNET_DISCONNECTED" not in e and "Failed to fetch" not in e]
     check("no JavaScript errors in any session", lambda: truthy(not bad, bad[:3]))
 except Exception:
