@@ -1,4 +1,4 @@
--- TimberTrack (Aditya Traders): complete database for app version 3.16.
+-- TimberTrack (Aditya Traders): complete database for app version 3.16.1.
 --
 -- Builds everything from scratch on a new Supabase project:
 --   tables, views, row-level security, triggers, permission helpers,
@@ -137,6 +137,12 @@ CREATE FUNCTION public.v2_alloc_rules() RETURNS trigger
 declare st text; lid bigint := coalesce(new.load_id, old.load_id);
 begin
   select truck_stage into st from public.loads where id = lid;
+  if auth.uid() is not null and st in ('in_transit','delivered','completed') and not public.v2_office() then
+    raise exception 'This truck has left. Only the owner or accountant can change it now.' using errcode = 'P0001';
+  end if;
+  if auth.uid() is not null and st = 'cancelled' and not public.has_perm('plan') then
+    raise exception 'This load was cancelled by the owner. Only the owner can change it.' using errcode = 'P0001';
+  end if;
   if st in ('loaded','in_transit','delivered','completed') and tg_op in ('INSERT','DELETE') then
     raise exception 'This load is already %. Move it back to Under loading first to change its sawmills.', replace(st, '_', ' ') using errcode = 'P0001';
   end if;
@@ -325,6 +331,12 @@ CREATE FUNCTION public.v2_line_rules() RETURNS trigger
 declare st text;
 begin
   select truck_stage into st from public.loads where id = coalesce(new.load_id, old.load_id);
+  if auth.uid() is not null and st in ('in_transit','delivered','completed') and not public.v2_office() then
+    raise exception 'This truck has left. Only the owner or accountant can change it now.' using errcode = 'P0001';
+  end if;
+  if auth.uid() is not null and st = 'cancelled' and not public.has_perm('plan') then
+    raise exception 'This load was cancelled by the owner. Only the owner can change it.' using errcode = 'P0001';
+  end if;
   if st in ('loaded','in_transit','delivered','completed') then
     if tg_op = 'INSERT' or tg_op = 'DELETE' or new.line_status <> 'done' then
       raise exception 'This load is already %. Move it back to Under loading first to change its mill lines.', replace(st, '_', ' ')
@@ -556,6 +568,9 @@ begin
   moved := (tg_op = 'INSERT' or new.truck_stage is distinct from old.truck_stage);
   if tg_op = 'UPDATE' and old.truck_stage in ('in_transit','delivered','completed') and not public.v2_office() then
     raise exception 'This truck has left. Only the owner or accountant can change it now.' using errcode = 'P0001';
+  end if;
+  if tg_op = 'UPDATE' and old.truck_stage = 'cancelled' and not public.has_perm('plan') then
+    raise exception 'This load was cancelled by the owner. Only the owner can change it.' using errcode = 'P0001';
   end if;
   if moved and new.truck_stage in ('in_transit','delivered','completed') and not public.v2_office() then
     raise exception 'Staff stop at Loaded. The owner or accountant moves the truck after that.' using errcode = 'P0001';

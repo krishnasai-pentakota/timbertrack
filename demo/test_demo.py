@@ -490,6 +490,10 @@ try:
     ok("3.16: loads staff without Mill permissions see no Loads | Mill switch", lambda: expect(pg.locator(".appsw")).to_have_count(0))
     as_person("owner@adityatraders.demo")
 
+    # ================================================= 3.16.1: sign out
+    pg.goto(BASE + "#/more"); pg.wait_for_selector("#signOut"); pg.click("#signOut"); pg.wait_for_selector("#loginForm", timeout=10000); pg.wait_for_selector("[data-l]", timeout=5000)
+    ok("3.16.1: Sign out goes back to the login screen with the demo logins", lambda: (expect(pg.locator("#nav")).to_be_hidden(), truthy(pg.locator("[data-l]").count() == 7)))
+    as_person("owner@adityatraders.demo")
     # ================================================= reset
     pg.goto(BASE + "#/"); pg.wait_for_timeout(300)
     pg.click("#demoReset"); pg.wait_for_selector("#nav:not(.hidden)", timeout=10000); pg.wait_for_timeout(500)

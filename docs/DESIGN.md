@@ -1,4 +1,4 @@
-# TimberTrack: design notes (version 3.16)
+# TimberTrack: design notes (version 3.16.1)
 
 ## People and permissions
 
@@ -99,6 +99,10 @@ Krishna and the owner, 3–4 Dec: one app, two sides. Loads stays as it was; the
 - **Not yet:** incoming loads, outgoing loads and production from the mill register (needs the owner's 9×8 answer and the accountant's rates).
 - **Updates by itself:** when the app starts or comes back to the screen it checks the published version and reloads if a newer one is out (not while a form is open).
 
+## Sign out (3.16.1)
+
+Sign out signs out **this phone only** (the owner login is shared by two phones), and it always works: if the server cannot be reached or an old session can no longer be refreshed, the saved session is removed on the phone and the app starts again at the login.
+
 ## Loading PDF (staff)
 
 - **Title:** **TRUCK LOADING / DISPATCH DETAILS**, marked as an operational document, not a tax invoice.
@@ -175,6 +179,7 @@ Entered by the owner or accountant (staff do not see it). Size buttons above the
 - **Same truck only:** a weigh slip or an expense can only point to a sawmill on the same truck.
 - **Money:** the money tables are not readable by staff, and expense receipts can't be opened by staff in storage. The anonymous key reaches no table at all.
 - **Attendance (3.15):** a person reads and writes only their own days; inserts only for today (`v2_today()`, India time), changes and removals only on today's rows; overtime only by the owner; holidays and weekly targets written by the owner; the change history read by the owner only and written by a trigger.
+- **Truck that has left / cancelled load (3.16.1, 020):** staff cannot add, change or remove the sawmills or wood items of a truck that is In transit, Delivered or Completed (the owner and accountant can), and only the owner (Planning permission) can change a cancelled load or anything on it. Staff can still add photos.
 - **Mill side (3.16):** the supervisor, the vehicle's person and mill staff add and change only today's entries (`v2_mill_rules`); the owner changes any day; the office enters expenses for any date; vehicle fuel only by the owner; monthly expenses only by the owner or the office; mill staff read only their own expenses; only the supervisor and the owner read the workers and the sheet; vehicles and trips only for the office and that vehicle's person; who made an entry is set by the database.
 - **History:** read only by the owner and the money logins; staff get none. Rate cards can't be edited or deleted, and nobody can edit or delete the history.
 

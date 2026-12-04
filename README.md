@@ -140,11 +140,16 @@ All screenshots use the demo's sample data.
 
 | Suite | Checks | What it proves |
 |---|---:|---|
-| [tests/db/test_db_v3.py](tests/db/test_db_v3.py) | 161 | Each person's rights, run as that person (staff get no money, Planning or receipts), stage rules, driver photo, weigh slips, rate history, history and red flags |
+| [tests/db/test_db_v3.py](tests/db/test_db_v3.py) | 191 | Each person's rights, run as that person (staff get no money, Planning or receipts), stage rules, driver photo, weigh slips, rate history, history and red flags |
 | [tests/db/test_db_tally.py](tests/db/test_db_tally.py) | 52 | Piece tally against the owner's workbook counts (1,350.00 CFT), size bands, locks after Loaded, who can see tallies |
-| [tests/e2e/test_app_v3.py](tests/e2e/test_app_v3.py) | 109 | The real page in Chrome at phone size: the 10 acceptance tests of the requirements, the owner's 30 Nov changes, PDF text, an API leak probe as staff, two devices |
+| [tests/db/test_db_attendance.py](tests/db/test_db_attendance.py) | 47 | Staff attendance and daily updates: own day only, today only, overtime and holidays by the owner, change history |
+| [tests/db/test_db_mill.py](tests/db/test_db_mill.py) | 78 | The Mill side: the supervisor's sheet, vehicles and their keeper, fuel by the owner, mill staff see only their own expenses, history |
+| [tests/db/test_db_316.py](tests/db/test_db_316.py) | 18 | 3.16.1: a truck that has left and a cancelled load are locked for staff (sawmills and wood items too) |
+| [tests/e2e/test_app_v3.py](tests/e2e/test_app_v3.py) | 192 | The real page in Chrome at phone size: the 10 acceptance tests of the requirements, the owner's changes, PDF text, an API leak probe as staff, two devices, attendance, the Mill side, sign out |
 | [tests/e2e/test_app_tally.py](tests/e2e/test_app_tally.py) | 39 | Tally screen (office only), size picker, totals, PDF and Excel output, history wording |
-| [demo/test_demo.py](demo/test_demo.py) | 77 | The demo page, the screenshots above and the walkthrough |
+| [demo/test_demo.py](demo/test_demo.py) | 112 | The demo page, the screenshots above and the walkthrough |
+| [tests/e2e/qa_click_everything.py](tests/e2e/qa_click_everything.py) | all screens | Signs in as each kind of login (owner, accountant, staff, mill supervisor, van, mill staff) and taps every button on every screen they can reach: notes JavaScript errors, failed server calls, buttons that do nothing, forms that fail, "undefined"/"NaN" on screen, pages wider than the phone |
+| [tests/e2e/qa_numbers.py](tests/e2e/qa_numbers.py) | 20 | Every total on the owner's, accountant's and supervisor's screens compared with the same total worked out in the database |
 
 **Running the tests.** You need PostgreSQL 16, Python 3.11+, Google Chrome and Node (npm):
 
@@ -152,8 +157,9 @@ All screenshots use the demo's sample data.
 pip install -r tests/requirements.txt   # uses your installed Chrome (TT_CHROME to point at it)
 bash tests/fetch_vendor.sh            # browser libraries the app loads from its CDNs
 # Postgres on socket /tmp, port 54329 by default (PGHOST / PGPORT / TT_DSN to change)
-python tests/db/test_db_v3.py && python tests/db/test_db_tally.py
+for t in v3 tally attendance mill 316; do python tests/db/test_db_$t.py; done
 python tests/e2e/test_app_v3.py && python tests/e2e/test_app_tally.py
+python tests/e2e/qa_click_everything.py && python tests/e2e/qa_numbers.py   # the full click-through (about 35 minutes)
 ```
 
 Each suite rebuilds a local database from `supabase/schema.sql`, using a small stand-in for Supabase's `auth` and `storage` schemas ([tests/db/00_supabase_shim.sql](tests/db/00_supabase_shim.sql)).
@@ -179,6 +185,7 @@ Each suite rebuilds a local database from `supabase/schema.sql`, using a small s
 | 30 Nov | 3.4 | Simpler after the owner's review: Add Truck, nothing at the top right, no reason boxes (one completion note at the end), no CFT capacity, transporter on the owner login only, Add sawmill with just the party name and owner name, piece tally in the office with a size picker. |
 | 30 Nov | 3.5 | The owner's second review: no "Going to load" (a truck starts at Under loading), a Completed step for the owner with one note, a big next-step button for staff, a shorter wood item form, the loading PDF with the driver photo, sawmill-by-size rows, an on-screen preview and an owner copy with rates, and updates for the owner and accountant only, major changes only. |
 | 30 Nov | 3.6 | Updates list only money entries and messages: rates, freight and charges, bills, payments, staff updates and the Completed note. The size list gets "Other", which opens the box for the size or shape. |
+| 4 Dec | 3.16.1 | Full check of the app (every screen and button for every kind of login, every total against the database). Fixed: Sign out did nothing when the server could not sign out (and it signed out the other phone on the shared owner login); error messages covered buttons for 6 seconds; staff could still change the sawmills and wood items of a truck that had left, and bring back a cancelled load (now refused by the database, 020); double taps on attendance; clearer message when a login has ended. |
 | 4 Dec | 3.16 | The Mill side: our own mills, the supervisor's attendance sheet for mill workers, vans and lorries (trips, money to the driver, fuel), mill expenses, a weekly or monthly summary; the Loads / Mill switch; attendance exceptions in the owner's Updates; the app updates itself. Rules in the database (019). |
 | 4 Dec | 3.15.1 | The owner has **Attendance** in the menu bar, where staff have My day. |
 | 4 Dec | 3.15 | Attendance and daily updates: My day for staff and the accountant (mark, places visited, day-end note, today only); the owner's week grid with holidays, overtime, corrections, weekly targets, change history and an Excel download. Rules in the database. |
