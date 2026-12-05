@@ -6,14 +6,14 @@
 <meta name="theme-color" content="#f3eee4">
 <!-- Installable app (3.17): name, icons and offline start. On Android: Install app; on iPhone: Share → Add to Home Screen. -->
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="icons/logo-apple-180.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Aditya Traders"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <!-- Fonts: Fraunces (headings, numbers) + Outfit (text). If they do not load (weak signal), system fonts are used. -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Outfit:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
 <title>Aditya Traders</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"%3E%3Crect rx="115.2" fill="#1D3B2A"/%3E%3Cg transform="translate(66.56 70.3488) scale(1.8944)"%3E%3Ccircle cx="100" cy="66" r="44" fill="#C2652A"/%3E%3Cpath fill="#F7F2E8" fill-rule="evenodd" d="M92 16 L108 16 L194 184 L6 184 Z M58 116 L142 116 L142 138 L113 138 L113 184 L87 184 L87 138 L58 138 Z"/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='115.2' fill='%23FFFFFF'/%3E%3Cg transform='translate(51.2 56.3) scale(2.0480)'%3E%3Ccircle cx='100' cy='66' r='44' fill='%23C2652A'/%3E%3Cpath fill='%231D3B2A' fill-rule='evenodd' d='M92 16 L108 16 L194 184 L6 184 Z M58 116 L142 116 L142 138 L113 138 L113 184 L87 184 L87 138 L58 138 Z'/%3E%3Cpath fill='%23FFFFFF' d='M58 116 L142 116 L142 138 L113 138 L113 184 L87 184 L87 138 L58 138 Z'/%3E%3C/g%3E%3C/svg%3E">
 <style>
 /* Aditya Traders, version 2: one place for every load.
    Plain HTML/CSS/JS with system fonts, so it is fast on low-end Android over weak signal.
@@ -61,7 +61,7 @@ nav.bottom a .dot{position:absolute;top:6px;right:calc(50% - 20px);min-width:18p
 .btn.big{min-height:62px;font-size:18px;border-radius:16px}
 .linkbtn{background:none;border:0;color:var(--mut);text-decoration:underline;padding:6px 2px;cursor:pointer;font:inherit;font-size:14px}
 .docpv{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:12.5px;line-height:1.35;color:#1a1a1a;margin-bottom:12px}
-.docpv .pt{text-align:center;font-weight:800;font-size:14px;letter-spacing:.02em}.docpv .ps{text-align:center;color:#666;font-size:11px;margin-bottom:8px}
+.docpv .pt{text-align:center;font-weight:800;font-size:14px;letter-spacing:.02em}.docpv .plogo{float:left;width:44px;margin:-2px 8px 4px 0}.docpv .plogo svg{width:44px;height:auto;display:block}.docpv .ps{text-align:center;color:#666;font-size:11px;margin-bottom:8px}
 .docpv .ph{display:flex;gap:10px;align-items:flex-start;margin-bottom:8px}.docpv .ph img{width:110px;height:82px;object-fit:cover;border-radius:6px;border:1px solid #ccc;background:#eee;flex:none}
 .docpv .ph .nophoto{width:110px;height:82px;border:1px dashed #bbb;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#888;font-size:11px;text-align:center;flex:none}
 .docpv dl{display:grid;grid-template-columns:auto 1fr;gap:1px 8px;margin:0}.docpv dt{color:#666}.docpv dd{margin:0;font-weight:600}
@@ -229,8 +229,11 @@ textarea.in{min-height:76px}
 .file .cap{padding:6px 8px;font-size:13px}
 /* login */
 .login{max-width:420px;margin:7vh auto 0;padding:0 16px}
-.brandbox{background:var(--brand);color:#f4f7f4;border-radius:18px;padding:22px 20px;margin-bottom:14px}
-.brandbox b{display:block;font:600 28px/1.15 var(--serif);margin-bottom:4px}
+/* Logo (5 Dec 2026): the logo is the mark and the name only; "From sawmills to markets" is shown apart from it. */
+.brandcard{background:#fff;border:1px solid var(--line);border-radius:18px;padding:24px 20px 18px;margin-bottom:12px;text-align:center}
+.brandcard svg{display:block;width:142px;height:auto;margin:0 auto}
+.tagline{display:block;font:600 11.5px/1.3 "Outfit",system-ui,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#c2652a}
+.brandcard .tagline{margin-top:14px}
 table.t{width:100%;border-collapse:collapse;font-size:14.5px}
 table.t td,table.t th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
 table.t td.r,table.t th.r{text-align:right}
@@ -280,7 +283,8 @@ table.attg .wname b{color:var(--brand2);text-decoration:underline}
   nav.bottom a svg{width:22px;height:22px;flex:none}
   nav.bottom a .dot{position:static;margin-left:auto}
   .navbrand{display:block;padding:6px 12px 14px;margin-bottom:8px;border-bottom:1px solid var(--line)}
-  .navbrand b{display:block;font:600 21px/1.15 var(--serif);letter-spacing:-.01em;color:var(--brand)}
+  .navbrand b{display:block;font:600 15px/1.2 "Outfit",system-ui,sans-serif;letter-spacing:.1em;color:#1d3b2a}
+  .navfoot .tagline{font-size:10px;letter-spacing:.16em}
   .navbrand span{display:block;font-size:12.5px;color:var(--mut);margin-top:2px;overflow-wrap:anywhere}
   .navfoot{display:flex;flex-direction:column;gap:8px;margin-top:auto;padding:14px 4px 0}
   .savebar{left:var(--sideW)}
@@ -324,7 +328,7 @@ table.attg .wname b{color:var(--brand2);text-decoration:underline}
 <div class="net hidden" id="net"></div>
 <main id="app"><div class="empty">Loading…</div></main>
 <nav class="bottom hidden" id="nav" aria-label="Main">
-  <div class="navbrand"><div class="row" style="gap:10px;flex-wrap:nowrap"><svg class="brandmark" viewBox="0 0 200 200" width="34" height="34" aria-hidden="true"><circle cx="100" cy="66" r="44" fill="#c2652a"/><path fill="#1d3b2a" fill-rule="evenodd" d="M92 16 L108 16 L194 184 L6 184 Z M58 116 L142 116 L142 138 L113 138 L113 184 L87 184 L87 138 L58 138 Z"/></svg><b>Aditya Traders</b></div><span id="navWho"></span></div>
+  <div class="navbrand"><div class="row" style="gap:10px;flex-wrap:nowrap"><svg class="brandmark" viewBox="0 0 200 200" width="36" height="36" aria-hidden="true"><circle cx="100" cy="66" r="44" fill="#C2652A"/><path fill="#1D3B2A" fill-rule="evenodd" d="M92 16 L108 16 L194 184 L6 184 Z M58 116 L142 116 L142 138 L113 138 L113 184 L87 184 L87 138 L58 138 Z"/><path fill="#FFFFFF" d="M58 116 L142 116 L142 138 L113 138 L113 184 L87 184 L87 138 L58 138 Z"/></svg><b>ADITYA TRADERS</b></div><span id="navWho"></span></div>
   <a href="#/" data-nav="home" id="navHome"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
   <a href="#/loads" data-nav="loads" id="navLoads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 7h11v9H2zM13 10h4l3 3v3h-7z"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>Loads<span class="dot hidden" id="navDot"></span></a>
   <a href="#/updates" data-nav="updates" id="navUpdates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H8l-4 4z"/></svg>Updates</a>
@@ -335,7 +339,7 @@ table.attg .wname b{color:var(--brand2);text-decoration:underline}
   <a href="#/m/veh" data-nav="mveh" id="navMVeh" class="hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h11v9H2zM13 10h4l3 3v3h-7z"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>Vehicles</a>
   <a href="#/m/exp" data-nav="mexp" id="navMExp" class="hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5h10M7 9h10M9 5c4 0 6 1.5 6 4s-2 4-6 4H7l7 6"/></svg>Expenses</a>
   <a href="#/more" data-nav="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>More</a>
-  <div class="navfoot"><button type="button" class="btn sm block hidden" data-install>Install app</button><span class="tiny mut" id="navVer"></span></div>
+  <div class="navfoot"><button type="button" class="btn sm block hidden" data-install>Install app</button><span class="tagline">From sawmills to markets</span><span class="tiny mut" id="navVer"></span></div>
 </nav>
 <aside id="side" class="hidden" aria-label="Loads list"></aside>
 <div id="toastHost"></div>
@@ -350,7 +354,9 @@ table.attg .wname b{color:var(--brand2);text-decoration:underline}
 const CFG = window.ADITYA_CONFIG || {};
 const SUPABASE_URL = CFG.url || "https://yqcsmuycditxkhvdfwyz.supabase.co";
 const SUPABASE_KEY = CFG.key || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlxY3NtdXljZGl0eGtodmRmd3l6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzI3MzcsImV4cCI6MjExMTEwODczN30.qNVM2PJWVsK35nxS8da07YMh4xxrHpu4r2YNFpxSOJU";
-const APP_VERSION = "3.17 (5 Dec 2026)";
+const APP_VERSION = "3.17.1 (5 Dec 2026)";
+/* The Aditya Traders logo (5 Dec 2026): mark and name only. Its text is drawn as shapes, so it looks the same without fonts. */
+const LOGO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="6 16 188 203.1" role="img" aria-label="Aditya Traders"><circle cx="100" cy="66" r="44" fill="#C2652A"/><path fill="#1D3B2A" fill-rule="evenodd" d="M92 16 L108 16 L194 184 L6 184 Z M58 116 L142 116 L142 138 L113 138 L113 184 L87 184 L87 138 L58 138 Z"/><path fill="#FFFFFF" d="M58 116 L142 116 L142 138 L113 138 L113 184 L87 184 L87 138 L58 138 Z"/><path fill="#1D3B2A" d="M6.37 219.08 11.66 205.94H13.74L19 219.08H16.29L12.22 208.3H13.16L9.03 219.08ZM9.18 216.63V214.5H16.24V216.63ZM24.68 219.08V216.82H28.03Q29.3 216.82 30.25 216.29Q31.2 215.75 31.74 214.78Q32.27 213.81 32.27 212.48Q32.27 211.19 31.73 210.23Q31.19 209.27 30.23 208.74Q29.28 208.2 28.03 208.2H24.63V205.94H28.07Q29.52 205.94 30.77 206.43Q32.01 206.92 32.93 207.8Q33.86 208.69 34.37 209.89Q34.89 211.08 34.89 212.5Q34.89 213.92 34.37 215.13Q33.86 216.33 32.94 217.22Q32.03 218.11 30.78 218.59Q29.54 219.08 28.1 219.08ZM22.95 219.08V205.94H25.49V219.08ZM39.15 219.08V205.94H41.69V219.08ZM49.87 219.08V206.22H52.43V219.08ZM45.69 208.2V205.94H56.62V208.2ZM64.69 214.02 59.6 205.94H62.54L66.48 212.41H64.8L68.74 205.94H71.64L66.5 214.02ZM64.35 219.08V212.65H66.91V219.08ZM74.57 219.08 79.86 205.94H81.93L87.2 219.08H84.49L80.42 208.3H81.35L77.22 219.08ZM77.37 216.63V214.5H84.44V216.63ZM100.28 219.08V206.22H102.84V219.08ZM96.1 208.2V205.94H107.03V208.2ZM112.89 213.59V211.61H115.94Q116.87 211.61 117.39 211.13Q117.9 210.65 117.9 209.81Q117.9 209.05 117.39 208.53Q116.87 208.02 115.94 208.02H112.89V205.94H116.16Q117.43 205.94 118.39 206.44Q119.36 206.93 119.89 207.79Q120.42 208.65 120.42 209.77Q120.42 210.93 119.89 211.78Q119.36 212.63 118.39 213.11Q117.41 213.59 116.12 213.59ZM111.02 219.08V205.94H113.56V219.08ZM118.2 219.08 113.86 213.4 116.2 212.67 121.28 219.08ZM124.25 219.08 129.54 205.94H131.61L136.88 219.08H134.17L130.1 208.3H131.03L126.91 219.08ZM127.05 216.63V214.5H134.12V216.63ZM142.56 219.08V216.82H145.91Q147.18 216.82 148.13 216.29Q149.08 215.75 149.62 214.78Q150.15 213.81 150.15 212.48Q150.15 211.19 149.61 210.23Q149.06 209.27 148.11 208.74Q147.16 208.2 145.91 208.2H142.51V205.94H145.94Q147.4 205.94 148.64 206.43Q149.89 206.92 150.81 207.8Q151.74 208.69 152.25 209.89Q152.76 211.08 152.76 212.5Q152.76 213.92 152.25 215.13Q151.74 216.33 150.82 217.22Q149.91 218.11 148.66 218.59Q147.42 219.08 145.98 219.08ZM140.82 219.08V205.94H143.37V219.08ZM157.02 219.08V205.94H159.57V219.08ZM158.89 219.08V216.84H166.16V219.08ZM158.89 213.45V211.29H165.51V213.45ZM158.89 208.19V205.94H166.07V208.19ZM172.38 213.59V211.61H175.43Q176.36 211.61 176.88 211.13Q177.39 210.65 177.39 209.81Q177.39 209.05 176.88 208.53Q176.36 208.02 175.43 208.02H172.38V205.94H175.65Q176.92 205.94 177.88 206.44Q178.85 206.93 179.38 207.79Q179.91 208.65 179.91 209.77Q179.91 210.93 179.38 211.78Q178.85 212.63 177.88 213.11Q176.9 213.59 175.61 213.59ZM170.51 219.08V205.94H173.06V219.08ZM177.69 219.08 173.35 213.4 175.69 212.67 180.77 219.08ZM188.53 219.27Q186.94 219.27 185.81 218.72Q184.68 218.18 183.76 217.1L185.44 215.42Q186.02 216.18 186.79 216.6Q187.55 217.02 188.66 217.02Q189.65 217.02 190.24 216.63Q190.82 216.24 190.82 215.55Q190.82 214.95 190.49 214.58Q190.15 214.2 189.6 213.94Q189.05 213.68 188.39 213.46Q187.72 213.25 187.06 212.97Q186.4 212.69 185.84 212.27Q185.29 211.85 184.96 211.18Q184.62 210.52 184.62 209.51Q184.62 208.32 185.2 207.48Q185.78 206.64 186.79 206.19Q187.8 205.74 189.07 205.74Q190.41 205.74 191.5 206.24Q192.58 206.75 193.27 207.55L191.59 209.23Q191.01 208.6 190.4 208.3Q189.8 208 189.03 208Q188.15 208 187.65 208.34Q187.14 208.67 187.14 209.31Q187.14 209.85 187.48 210.19Q187.82 210.52 188.37 210.76Q188.92 211.01 189.58 211.23Q190.24 211.46 190.91 211.74Q191.57 212.02 192.12 212.46Q192.67 212.91 193.01 213.61Q193.35 214.31 193.35 215.34Q193.35 217.17 192.06 218.22Q190.77 219.27 188.53 219.27Z"/></svg>';
 const JSPDF_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
 const AUTOTABLE_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js";
 const XLSX_URL = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
@@ -607,7 +613,8 @@ async function signOutNow(btn){
 function showLogin(msg){
   chrome("Aditya Traders");
   $("app").innerHTML = `<div class="login">
-    <div class="brandbox"><div class="row" style="gap:14px;flex-wrap:nowrap"><svg class="brandmark" viewBox="0 0 200 200" width="58" height="58" aria-hidden="true"><circle cx="100" cy="66" r="44" fill="#c2652a"/><path fill="#f7f2e8" fill-rule="evenodd" d="M92 16 L108 16 L194 184 L6 184 Z M58 116 L142 116 L142 138 L113 138 L113 184 L87 184 L87 138 L58 138 Z"/></svg><div><b>Aditya Traders</b>Loads, mills, billing and updates in one place</div></div></div>
+    <div class="brandcard"><svg xmlns="http://www.w3.org/2000/svg" viewBox="6 16 188 203.1" role="img" aria-label="Aditya Traders"><circle cx="100" cy="66" r="44" fill="#C2652A"/><path fill="#1D3B2A" fill-rule="evenodd" d="M92 16 L108 16 L194 184 L6 184 Z M58 116 L142 116 L142 138 L113 138 L113 184 L87 184 L87 138 L58 138 Z"/><path fill="#FFFFFF" d="M58 116 L142 116 L142 138 L113 138 L113 184 L87 184 L87 138 L58 138 Z"/><path fill="#1D3B2A" d="M6.37 219.08 11.66 205.94H13.74L19 219.08H16.29L12.22 208.3H13.16L9.03 219.08ZM9.18 216.63V214.5H16.24V216.63ZM24.68 219.08V216.82H28.03Q29.3 216.82 30.25 216.29Q31.2 215.75 31.74 214.78Q32.27 213.81 32.27 212.48Q32.27 211.19 31.73 210.23Q31.19 209.27 30.23 208.74Q29.28 208.2 28.03 208.2H24.63V205.94H28.07Q29.52 205.94 30.77 206.43Q32.01 206.92 32.93 207.8Q33.86 208.69 34.37 209.89Q34.89 211.08 34.89 212.5Q34.89 213.92 34.37 215.13Q33.86 216.33 32.94 217.22Q32.03 218.11 30.78 218.59Q29.54 219.08 28.1 219.08ZM22.95 219.08V205.94H25.49V219.08ZM39.15 219.08V205.94H41.69V219.08ZM49.87 219.08V206.22H52.43V219.08ZM45.69 208.2V205.94H56.62V208.2ZM64.69 214.02 59.6 205.94H62.54L66.48 212.41H64.8L68.74 205.94H71.64L66.5 214.02ZM64.35 219.08V212.65H66.91V219.08ZM74.57 219.08 79.86 205.94H81.93L87.2 219.08H84.49L80.42 208.3H81.35L77.22 219.08ZM77.37 216.63V214.5H84.44V216.63ZM100.28 219.08V206.22H102.84V219.08ZM96.1 208.2V205.94H107.03V208.2ZM112.89 213.59V211.61H115.94Q116.87 211.61 117.39 211.13Q117.9 210.65 117.9 209.81Q117.9 209.05 117.39 208.53Q116.87 208.02 115.94 208.02H112.89V205.94H116.16Q117.43 205.94 118.39 206.44Q119.36 206.93 119.89 207.79Q120.42 208.65 120.42 209.77Q120.42 210.93 119.89 211.78Q119.36 212.63 118.39 213.11Q117.41 213.59 116.12 213.59ZM111.02 219.08V205.94H113.56V219.08ZM118.2 219.08 113.86 213.4 116.2 212.67 121.28 219.08ZM124.25 219.08 129.54 205.94H131.61L136.88 219.08H134.17L130.1 208.3H131.03L126.91 219.08ZM127.05 216.63V214.5H134.12V216.63ZM142.56 219.08V216.82H145.91Q147.18 216.82 148.13 216.29Q149.08 215.75 149.62 214.78Q150.15 213.81 150.15 212.48Q150.15 211.19 149.61 210.23Q149.06 209.27 148.11 208.74Q147.16 208.2 145.91 208.2H142.51V205.94H145.94Q147.4 205.94 148.64 206.43Q149.89 206.92 150.81 207.8Q151.74 208.69 152.25 209.89Q152.76 211.08 152.76 212.5Q152.76 213.92 152.25 215.13Q151.74 216.33 150.82 217.22Q149.91 218.11 148.66 218.59Q147.42 219.08 145.98 219.08ZM140.82 219.08V205.94H143.37V219.08ZM157.02 219.08V205.94H159.57V219.08ZM158.89 219.08V216.84H166.16V219.08ZM158.89 213.45V211.29H165.51V213.45ZM158.89 208.19V205.94H166.07V208.19ZM172.38 213.59V211.61H175.43Q176.36 211.61 176.88 211.13Q177.39 210.65 177.39 209.81Q177.39 209.05 176.88 208.53Q176.36 208.02 175.43 208.02H172.38V205.94H175.65Q176.92 205.94 177.88 206.44Q178.85 206.93 179.38 207.79Q179.91 208.65 179.91 209.77Q179.91 210.93 179.38 211.78Q178.85 212.63 177.88 213.11Q176.9 213.59 175.61 213.59ZM170.51 219.08V205.94H173.06V219.08ZM177.69 219.08 173.35 213.4 175.69 212.67 180.77 219.08ZM188.53 219.27Q186.94 219.27 185.81 218.72Q184.68 218.18 183.76 217.1L185.44 215.42Q186.02 216.18 186.79 216.6Q187.55 217.02 188.66 217.02Q189.65 217.02 190.24 216.63Q190.82 216.24 190.82 215.55Q190.82 214.95 190.49 214.58Q190.15 214.2 189.6 213.94Q189.05 213.68 188.39 213.46Q187.72 213.25 187.06 212.97Q186.4 212.69 185.84 212.27Q185.29 211.85 184.96 211.18Q184.62 210.52 184.62 209.51Q184.62 208.32 185.2 207.48Q185.78 206.64 186.79 206.19Q187.8 205.74 189.07 205.74Q190.41 205.74 191.5 206.24Q192.58 206.75 193.27 207.55L191.59 209.23Q191.01 208.6 190.4 208.3Q189.8 208 189.03 208Q188.15 208 187.65 208.34Q187.14 208.67 187.14 209.31Q187.14 209.85 187.48 210.19Q187.82 210.52 188.37 210.76Q188.92 211.01 189.58 211.23Q190.24 211.46 190.91 211.74Q191.57 212.02 192.12 212.46Q192.67 212.91 193.01 213.61Q193.35 214.31 193.35 215.34Q193.35 217.17 192.06 218.22Q190.77 219.27 188.53 219.27Z"/></svg><span class="tagline">From sawmills to markets</span></div>
+    <p class="small mut" style="text-align:center;margin:0 0 12px">Loads, mills, billing and updates in one place</p>
     <form id="loginForm" class="card" novalidate>
       <label class="f"><span>Phone number or email</span><input class="in" id="lUser" autocomplete="username" inputmode="email" required></label>
       <label class="f"><span>Password</span><input class="in" id="lPw" type="password" autocomplete="current-password" required></label>
@@ -1705,7 +1712,7 @@ function docPreview(L, allocs, lines, files){
   const head = [["Load", L.load_no], ["Date", dDay(L.load_date)], ["Truck", L.vehicle_no || "-"], ["Capacity", L.capacity_t ? Number(L.capacity_t) + " T" : "-"], ["Driver", L.driver_name || "-"]];
   const slipN = allocs.map(a => [a.sawmill_name, files.filter(f => f.kind === "Weigh slip" && f.allocation_id === a.id).length]);
   return `<div class="docpv" id="docPreview" aria-label="Preview of the loading document">
-    <div class="pt">TRUCK LOADING / DISPATCH DETAILS</div><div class="ps">Operational document – not a tax invoice</div>
+    <div class="plogo">${LOGO_SVG}</div><div class="pt">TRUCK LOADING / DISPATCH DETAILS</div><div class="ps">Operational document – not a tax invoice</div><div style="clear:both"></div>
     <div class="ph"><dl>${head.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl></div>
     <div class="tw"><table><colgroup><col style="width:7%"><col style="width:23%"><col style="width:24%"><col style="width:18%"><col style="width:13%"><col style="width:15%"></colgroup><thead><tr><th>Sl.</th><th>Saw Mill Name</th><th>Name of Product</th><th>Size</th><th class="r">Qty</th><th>Unit</th></tr></thead><tbody>
     ${d.rows.map(r => `<tr><td>${r.sl}</td>${r.first ? `<td rowspan="${r.span}"><b>${esc(r.mill)}</b>${r.millOwner ? `<div class="o">Owner: ${esc(r.millOwner)}</div>` : ""}</td>` : ""}<td>${esc(r.product).replace(/\n/g, "<br>")}</td><td>${esc(r.size)}</td><td class="r">${esc(r.qty)}</td><td>${esc(r.unit)}</td></tr>`).join("")}
@@ -1725,6 +1732,17 @@ async function photoData(path, maxSide = 900){
     return {data: c.toDataURL("image/jpeg", 0.82), w: c.width, h: c.height};
   } finally { URL.revokeObjectURL(src); }
 }
+/* The logo as a PNG for the PDF, drawn once from LOGO_SVG. */
+let logoPngP = null;
+function logoPng(){
+  return logoPngP = logoPngP || new Promise((ok, no) => {
+    const vb = LOGO_SVG.match(/viewBox="([^"]+)"/)[1].split(" ").map(Number), ratio = vb[2] / vb[3], w = 480, h = Math.round(w / ratio);
+    const img = new Image();
+    img.onload = () => { try { const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(img, 0, 0, w, h); ok({data: c.toDataURL("image/png"), ratio}); } catch(e) { logoPngP = null; no(e); } };
+    img.onerror = e => { logoPngP = null; no(e); };
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(LOGO_SVG.replace("<svg ", `<svg width="${w}" height="${h}" `));
+  });
+}
 async function exportStaffPdf(L, allocs, lines, files, {owner = false, finalSlips = false} = {}){
   owner = owner && canSeeRates();   // the money copy only for people who may see rates
   finalSlips = finalSlips && owner && can("finance");
@@ -1741,6 +1759,7 @@ async function exportStaffPdf(L, allocs, lines, files, {owner = false, finalSlip
   const loadedOn = lines.map(x => x.loaded_on).filter(Boolean).sort().pop();
   const grid = {theme:"grid", styles:{font:"helvetica", fontSize:9, cellPadding:1.8, lineColor:[60, 60, 60], lineWidth:0.2, textColor:[20, 20, 20]}, margin:{left:M, right:M}};
 
+  try { const lg = await logoPng(); doc.addImage(lg.data, "PNG", M, 5, 17 * lg.ratio, 17); } catch(e) { /* the document is fine without the logo */ }
   doc.setFont("helvetica", "bold"); doc.setFontSize(15);
   doc.text(owner ? "TRUCK LOADING DETAILS - OWNER COPY" : "TRUCK LOADING / DISPATCH DETAILS", 105, 15, {align:"center"});
   doc.setFont("helvetica", "normal"); doc.setFontSize(8.5);

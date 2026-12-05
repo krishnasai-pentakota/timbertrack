@@ -334,7 +334,7 @@ try:
     order = [text.find(t) for t in ["Saw Mill Name", "Prepared by", "Driver with truck - Sankar", "Weigh slip - Sawmill A (1 of 2)", "Weigh slip - Sawmill A (2 of 2)", "Weigh slip - Sawmill B", "Weigh slip - Sawmill C"]]
     check("3.12: footer 'Prepared by', then the driver photo, then every weigh slip sawmill by sawmill", lambda: truthy(all(x >= 0 for x in order) and order == sorted(order), order))
     draws = sum(pg.get_contents().get_data().count(b" Do") for pg in PdfReader(pdf_path).pages)
-    check("3.12: the PDF draws 5 photos (driver + 4 weigh slips), all after the item table", lambda: truthy(draws == 5, draws))
+    check("3.17.1: the PDF draws the logo, then 5 photos (driver + 4 weigh slips) after the item table", lambda: truthy(draws == 6, draws))
     check("T4 each sawmill once, its wood Small → Medium → Large (Sawmill A: Medium 200 before Large 700)", lambda: truthy(text.find("Medium 200") < text.find("Large 700"), text[:900]))
     check("3.8: the PDF lists each item description with its pieces under the wood", lambda: truthy("- 6 ft x 5 in - 20 pcs" in text and "- 4 ft round - 12 pcs" in text, text[:1500]))
     check("T4 Sawmill A appears on two rows (two wood items)", lambda: truthy(len(re.findall(r"\n\d+ Sawmill A", "\n" + text)) == 2 or text.count("Sawmill A") >= 3, text.count("Sawmill A")))
