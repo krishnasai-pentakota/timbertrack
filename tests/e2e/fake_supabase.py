@@ -173,6 +173,11 @@ class H(BaseHTTPRequestHandler):
                 cfg = f'<script>window.ADITYA_CONFIG={{url:location.origin,key:"local-anon-key"}};</script>\n<script src="https://cdn.jsdelivr.net'
                 html = html.replace('<script src="https://cdn.jsdelivr.net', cfg, 1)
                 return self.send(200, html.encode(), "text/html; charset=utf-8")
+            if path.startswith("/app/"):   # files next to the app page (manifest, icons, sw.js)
+                f = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(APP_FILE)), path[5:]))
+                if f.startswith(os.path.dirname(os.path.abspath(APP_FILE)) + os.sep) and os.path.isfile(f):
+                    ct = {".webmanifest": "application/manifest+json", ".png": "image/png", ".js": "application/javascript"}.get(os.path.splitext(f)[1], "application/octet-stream")
+                    return self.send(200, open(f, "rb").read(), ct)
             if path.startswith("/auth/v1/"):
                 return self.auth(method, path[9:], qs)
             if path.startswith("/rest/v1/rpc/"):
