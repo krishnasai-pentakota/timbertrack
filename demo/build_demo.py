@@ -2,7 +2,7 @@
 Adds: the in-browser demo backend, and a top bar to switch person
 (owner / accountant / staff) and reset the sample data.
 Output folder: demo2/out/  (index.html, demo_backend.js, sample_data.json)."""
-import json, os, shutil, sys
+import re, json, os, shutil, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 APP = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "app", "index.html")
@@ -63,6 +63,8 @@ BAR = f"""<div id="demoBar" title="Sample data. Changes stay on this phone only.
 
 html = open(APP, encoding="utf-8").read()
 html = html.replace("<title>Aditya Traders</title>", "<title>Aditya Traders · Demo</title>", 1)
+# The demo is not installable (3.17): no app manifest or home-screen icon, so it never looks like the real app on a phone.
+html = re.sub(r'<link rel="(manifest|apple-touch-icon)"[^>]*>\n?', "", html)
 html = html.replace('<meta name="viewport"', '<meta name="robots" content="noindex">\n<meta name="viewport"', 1)
 assert '<div class="top" id="top">' in html
 html = html.replace('<div class="top" id="top">', BAR + '<div class="top" id="top">', 1)

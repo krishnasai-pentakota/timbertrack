@@ -4,11 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f3eee4">
+<!-- Installable app (3.17): name, icons and offline start. On Android: Install app; on iPhone: Share → Add to Home Screen. -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Aditya Traders"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <!-- Fonts: Fraunces (headings, numbers) + Outfit (text). If they do not load (weak signal), system fonts are used. -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Outfit:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
 <title>Aditya Traders</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231b4332'/%3E%3Ctext x='16' y='22' font-family='Arial' font-weight='700' font-size='15' text-anchor='middle' fill='%23f3b733'%3EAT%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"%3E%3Crect rx="115.2" fill="#1D3B2A"/%3E%3Cg transform="translate(66.56 70.3488) scale(1.8944)"%3E%3Ccircle cx="100" cy="66" r="44" fill="#C2652A"/%3E%3Cpath fill="#F7F2E8" fill-rule="evenodd" d="M92 16 L108 16 L194 184 L6 184 Z M58 116 L142 116 L142 138 L113 138 L113 184 L87 184 L87 138 L58 138 Z"/%3E%3C/g%3E%3C/svg%3E">
 <style>
 /* Aditya Traders, version 2: one place for every load.
    Plain HTML/CSS/JS with system fonts, so it is fast on low-end Android over weak signal.
@@ -257,6 +262,58 @@ footer{text-align:center;color:var(--mut);font-size:12.5px;margin-top:18px}
 table.attg .wname b{color:var(--brand2);text-decoration:underline}
 .wseg{flex:none;gap:4px;flex-wrap:nowrap}.wseg button{flex:none;min-width:42px;min-height:40px;padding:0 6px;font-size:15px}
 .pill.ot{background:#7c3aed;color:#fff;font-size:11px;padding:1px 6px}.pill.grey{background:#eaecf0;color:#475467}
+/* Laptop and tablet (3.17). Phones are unchanged; wider screens get more columns, a side menu and the loads list beside the open load. */
+.navbrand,.navfoot{display:none}
+#side{display:none}
+@media(hover:hover){.loadc:hover,.tile:hover{border-color:#cdb99f}.qa a:hover i{filter:brightness(1.08)}nav.bottom a:hover{color:var(--ink)}}
+@media(min-width:760px){
+  .qa{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+  .lgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;align-items:start}
+}
+@media(min-width:1024px){
+  :root{--sideW:236px}
+  body.hasnav{padding-left:var(--sideW)}
+  main{max-width:1180px;padding:18px 28px 72px}
+  .top{padding-left:20px;padding-right:20px}
+  nav.bottom{top:0;right:auto;width:var(--sideW);display:flex;flex-direction:column;gap:2px;padding:14px 12px calc(14px + env(safe-area-inset-bottom));border-top:0;border-right:1px solid var(--line);overflow-y:auto}
+  nav.bottom a{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;min-height:46px;padding:0 14px;font-size:15px;border-radius:12px}
+  nav.bottom a svg{width:22px;height:22px;flex:none}
+  nav.bottom a .dot{position:static;margin-left:auto}
+  .navbrand{display:block;padding:6px 12px 14px;margin-bottom:8px;border-bottom:1px solid var(--line)}
+  .navbrand b{display:block;font:600 21px/1.15 var(--serif);letter-spacing:-.01em;color:var(--brand)}
+  .navbrand span{display:block;font-size:12.5px;color:var(--mut);margin-top:2px;overflow-wrap:anywhere}
+  .navfoot{display:flex;flex-direction:column;gap:8px;margin-top:auto;padding:14px 4px 0}
+  .savebar{left:var(--sideW)}
+  .savebar .in2{max-width:760px}
+  .toast{left:calc(50% + var(--sideW) / 2);bottom:28px}
+  .tqa{bottom:16px}
+  body[data-r=form] main{max-width:808px}
+  body[data-r=load] main{max-width:940px}
+  .sheet{max-width:620px}
+  .homegrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:0 22px;align-items:start}
+  .homegrid .hside{position:sticky;top:72px}
+}
+@media(min-width:1200px){
+  :root{--listW:360px}
+  body.split{padding-left:calc(var(--sideW) + var(--listW))}
+  body.split #side{display:block;position:fixed;top:0;bottom:0;left:var(--sideW);width:var(--listW);overflow-y:auto;background:var(--soft);border-right:1px solid var(--line);padding:12px 12px 28px;z-index:25}
+  body.split .toast{left:calc(50% + (var(--sideW) + var(--listW)) / 2)}
+  #side .sidehd{display:flex;align-items:center;gap:8px;margin:2px 2px 10px}
+  #side .sidehd b{font:600 19px/1.2 var(--serif);flex:1}
+  #side .sidehd select{min-height:38px;padding:4px 8px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);font-size:14px;max-width:200px}
+  #side .search{min-height:42px;margin-bottom:10px}
+  #side .loadc{padding:10px 12px;margin-bottom:8px}
+  #side .loadc .no{font-size:16px}
+  #side .loadc .t3{font-size:13.5px}
+  #side .loadc .t4{display:none}
+  #side .loadc.cur{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand) inset;background:#fff}
+  .lgrid{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
+}
+@media(min-width:1600px){
+  :root{--sideW:256px;--listW:420px}
+  main{max-width:1340px}
+  body[data-r=load] main{max-width:1000px}
+}
 </style>
 </head>
 <body>
@@ -267,6 +324,7 @@ table.attg .wname b{color:var(--brand2);text-decoration:underline}
 <div class="net hidden" id="net"></div>
 <main id="app"><div class="empty">Loading…</div></main>
 <nav class="bottom hidden" id="nav" aria-label="Main">
+  <div class="navbrand"><div class="row" style="gap:10px;flex-wrap:nowrap"><svg class="brandmark" viewBox="0 0 200 200" width="34" height="34" aria-hidden="true"><circle cx="100" cy="66" r="44" fill="#c2652a"/><path fill="#1d3b2a" fill-rule="evenodd" d="M92 16 L108 16 L194 184 L6 184 Z M58 116 L142 116 L142 138 L113 138 L113 184 L87 184 L87 138 L58 138 Z"/></svg><b>Aditya Traders</b></div><span id="navWho"></span></div>
   <a href="#/" data-nav="home" id="navHome"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
   <a href="#/loads" data-nav="loads" id="navLoads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 7h11v9H2zM13 10h4l3 3v3h-7z"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>Loads<span class="dot hidden" id="navDot"></span></a>
   <a href="#/updates" data-nav="updates" id="navUpdates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H8l-4 4z"/></svg>Updates</a>
@@ -277,7 +335,9 @@ table.attg .wname b{color:var(--brand2);text-decoration:underline}
   <a href="#/m/veh" data-nav="mveh" id="navMVeh" class="hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h11v9H2zM13 10h4l3 3v3h-7z"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>Vehicles</a>
   <a href="#/m/exp" data-nav="mexp" id="navMExp" class="hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5h10M7 9h10M9 5c4 0 6 1.5 6 4s-2 4-6 4H7l7 6"/></svg>Expenses</a>
   <a href="#/more" data-nav="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>More</a>
+  <div class="navfoot"><button type="button" class="btn sm block hidden" data-install>Install app</button><span class="tiny mut" id="navVer"></span></div>
 </nav>
+<aside id="side" class="hidden" aria-label="Loads list"></aside>
 <div id="toastHost"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -290,7 +350,7 @@ table.attg .wname b{color:var(--brand2);text-decoration:underline}
 const CFG = window.ADITYA_CONFIG || {};
 const SUPABASE_URL = CFG.url || "https://yqcsmuycditxkhvdfwyz.supabase.co";
 const SUPABASE_KEY = CFG.key || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlxY3NtdXljZGl0eGtodmRmd3l6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzI3MzcsImV4cCI6MjExMTEwODczN30.qNVM2PJWVsK35nxS8da07YMh4xxrHpu4r2YNFpxSOJU";
-const APP_VERSION = "3.16.1 (4 Dec 2026)";
+const APP_VERSION = "3.17 (5 Dec 2026)";
 const JSPDF_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
 const AUTOTABLE_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js";
 const XLSX_URL = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
@@ -516,7 +576,7 @@ function chrome(title, {back = false, nav = null, sub = ""} = {}){
   $("title").innerHTML = esc(title) + (sub ? `<span class="sub">${esc(sub)}</span>` : "");
   $("backBtn").classList.toggle("hidden", !back);
   const showNav = !!(S.me && S.me.active);
-  $("nav").classList.toggle("hidden", !showNav);
+  $("nav").classList.toggle("hidden", !showNav); document.body.classList.toggle("hasnav", showNav);
   document.querySelectorAll("[data-nav]").forEach(a => a.dataset.nav === nav ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   window.scrollTo(0, 0);
 }
@@ -547,14 +607,14 @@ async function signOutNow(btn){
 function showLogin(msg){
   chrome("Aditya Traders");
   $("app").innerHTML = `<div class="login">
-    <div class="brandbox"><b>Aditya Traders</b>Loads, mills, billing and updates in one place</div>
+    <div class="brandbox"><div class="row" style="gap:14px;flex-wrap:nowrap"><svg class="brandmark" viewBox="0 0 200 200" width="58" height="58" aria-hidden="true"><circle cx="100" cy="66" r="44" fill="#c2652a"/><path fill="#f7f2e8" fill-rule="evenodd" d="M92 16 L108 16 L194 184 L6 184 Z M58 116 L142 116 L142 138 L113 138 L113 184 L87 184 L87 138 L58 138 Z"/></svg><div><b>Aditya Traders</b>Loads, mills, billing and updates in one place</div></div></div>
     <form id="loginForm" class="card" novalidate>
       <label class="f"><span>Phone number or email</span><input class="in" id="lUser" autocomplete="username" inputmode="email" required></label>
       <label class="f"><span>Password</span><input class="in" id="lPw" type="password" autocomplete="current-password" required></label>
       <p class="small" id="lMsg" style="color:var(--red);min-height:1em">${esc(msg || "")}</p>
       <button class="btn pri block" id="lBtn">Sign in</button>
       <p class="small mut">No login yet, or forgot your password? Ask the owner or accountant.</p>
-    </form></div>`;
+    </form>${installCard(true)}</div>`;
   $("loginForm").onsubmit = async e => {
     e.preventDefault();
     const b = $("lBtn"); b.disabled = true; b.textContent = "Signing in…";
@@ -589,6 +649,9 @@ function setNav(){
   /* Staff and the accountant: My day (their own attendance). Owner (4 Dec 2026): Attendance (everyone's week) in the same place. */
   show("navDay", !mill); $("navDay").href = isOwner() ? "#/attendance" : "#/day"; $("navDayLabel").textContent = isOwner() ? "Attendance" : "My day";
   show("navMHome", mill); show("navMAtt", mill && can("mill_att")); show("navMVeh", mill && seesVehicles()); show("navMExp", mill && doesMillExp());
+  const rn = ROLE_NAME[S.me.role] || S.me.role;
+  $("navWho").textContent = [S.me.full_name, (S.me.full_name || "").toLowerCase().startsWith(String(rn).toLowerCase()) ? "" : rn].filter(Boolean).join(" · ");
+  $("navVer").textContent = "Version " + APP_VERSION;
 }
 
 /* Mill phone numbers and owner names live in sawmill_contacts, which only the office can read (owner, 3 Dec 2026). */
@@ -629,6 +692,7 @@ async function loadLoads(silent){
   setNet();
   const dot = $("navDot"), n = seesHistory() ? S.loads.filter(l => l.my_flag !== "ok").length : 0;
   dot.textContent = n > 99 ? "99+" : n; dot.classList.toggle("hidden", !n);
+  updateSide();
 }
 async function refresh(silent){ await loadMasters(); await loadLoads(silent); route(true); }
 
@@ -642,6 +706,7 @@ async function route(soft){
   const h = location.hash || "#/"; let m;
   if (soft && /^#\/(new|register|edit\/|tally\/)/.test(h)) return;          // never wipe a form being typed
   lastHash = h;
+  document.body.dataset.r = /^#\/(new|register|edit\/)/.test(h) ? "form" : /^#\/load\/\d+$/.test(h) ? "load" : /^#\/tally\//.test(h) ? "tally" : "page";
   /* Two sides (3.16): a Mill screen puts the app on the Mill side, a Loads screen on the Loads side. More and Team belong to both. */
   if (MILL_ROUTE.test(h)) { if (!hasMill()) { location.hash = "#/"; return; } useApp("mill"); }
   else if (h !== "#/" && !/^#\/(more|team)$/.test(h)) { if (!hasLoads()) { location.hash = "#/m"; return; } useApp("loads"); }
@@ -655,7 +720,7 @@ async function route(soft){
   if (h === "#/m/setup") return isOwner() ? renderMillSetup() : (location.hash = "#/m");
   if (h === "#/") { if (!S.loadedAt || !soft) await loadLoads(true); return here() === h ? renderHome() : undefined; }
   if (h === "#/loads") { if (!S.loadedAt || !soft) await loadLoads(true); return here() === h ? renderLoads() : undefined; }
-  if ((m = h.match(/^#\/load\/(\d+)$/))) return renderLoad(Number(m[1]));
+  if ((m = h.match(/^#\/load\/(\d+)$/))) { if (!S.loadedAt && WIDE.matches) await loadLoads(true); updateSide(); return renderLoad(Number(m[1])); }
   if ((m = h.match(/^#\/tally\/(\d+)\/(\d+|new)$/))) return !canTally() ? (location.hash = "#/") : renderTally(Number(m[1]), m[2] === "new" ? null : Number(m[2]));
   if (h === "#/new") return can("plan") ? renderLoadForm(null) : (location.hash = "#/register");
   if (h === "#/register") return renderLoadForm(null, true);
@@ -676,7 +741,36 @@ async function route(soft){
   if (h === "#/export") return renderExport();
   location.hash = "#/";
 }
-window.addEventListener("hashchange", () => { if (S.me && S.me.active) route(); });
+window.addEventListener("hashchange", () => { if (S.me && S.me.active) { if (!/^#\/load\/\d+$/.test(here())) updateSide(); route(); } });
+
+/* Laptop (3.17): with an open load, the loads list stays on the left; tap another load to open it. Phones and tablets: unchanged. */
+const WIDE = matchMedia("(min-width:1200px)");
+function updateSide(){
+  const el = $("side"), m = here().match(/^#\/load\/(\d+)$/);
+  const on = !!(m && WIDE.matches && S.me && S.me.active && S.app !== "mill");
+  document.body.classList.toggle("split", on); el.classList.toggle("hidden", !on);
+  if (!on) return;
+  const id = Number(m[1]);
+  if (el._loads !== S.loads || el._f !== S.filter || el._q !== S.q || !el.firstChild) {
+    const {filters, match} = loadFilters(), L = S.loads;
+    el.innerHTML = `<div class="sidehd"><b>Loads</b><select id="sideF" aria-label="Show">${filters.map(([k, n]) => `<option value="${esc(k)}" ${S.filter === k ? "selected" : ""}>${esc(n)} (${L.filter(l => match(l, k)).length})</option>`).join("")}</select></div>
+      <input class="search" id="sideQ" type="search" placeholder="Search" value="${esc(S.q)}" aria-label="Search loads"><div id="sideList"></div>`;
+    el._loads = S.loads; el._f = S.filter; el._q = S.q;
+    sideList();
+    $("sideF").onchange = () => { S.filter = $("sideF").value; el._f = S.filter; sideList(); };
+    $("sideQ").oninput = () => { S.q = $("sideQ").value; el._q = S.q; sideList(); };
+  }
+  el.querySelectorAll("[data-load]").forEach(b => { const cur = Number(b.dataset.load) === id; b.classList.toggle("cur", cur); cur ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); });
+  const cur = el.querySelector(".loadc.cur");
+  if (cur) { const r = cur.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) cur.scrollIntoView({block:"center"}); }
+}
+function sideList(){
+  const {match} = loadFilters(), qq = S.q.trim().toLowerCase(), id = Number((here().match(/^#\/load\/(\d+)$/) || [])[1]);
+  const rows = loadSearch(S.loads.filter(l => match(l, S.filter)), qq);
+  $("sideList").innerHTML = rows.length ? rows.map(loadCard).join("") : `<div class="empty">No loads match.</div>`;
+  $("sideList").querySelectorAll("[data-load]").forEach(b => { if (Number(b.dataset.load) === id) { b.classList.add("cur"); b.setAttribute("aria-current", "page"); } b.onclick = () => { location.hash = "#/load/" + b.dataset.load; }; });
+}
+WIDE.addEventListener("change", () => updateSide());
 
 /* =====================================================================
    Home
@@ -703,9 +797,9 @@ async function renderHome(){
   let h = "";
   if (!isOffice()) {
     const ul = L.filter(l => l.truck_stage === "under_loading"), ld = L.filter(l => shownStage(l.truck_stage) === "loaded");
-    h += appSwitch() + `<div id="attCard"></div><a class="btn acc block big" href="#/register" style="margin-bottom:14px">+ Add Truck</a>
-      <div class="sect"><h3>Under loading</h3><span class="small mut">${ul.length}</span></div>${ul.length ? ul.map(loadCard).join("") : `<div class="empty">No truck is loading now.</div>`}
-      <div class="sect" style="margin-top:14px"><h3>Loaded</h3><span class="small mut">last ${STAFF_DAYS} days · ${ld.length}</span></div>${ld.length ? ld.map(loadCard).join("") : `<div class="empty">No loaded trucks in the last ${STAFF_DAYS} days.</div>`}
+    h += appSwitch() + installBanner() + `<div id="attCard"></div><a class="btn acc block big" href="#/register" style="margin-bottom:14px">+ Add Truck</a>
+      <div class="sect"><h3>Under loading</h3><span class="small mut">${ul.length}</span></div>${ul.length ? `<div class="lgrid">${ul.map(loadCard).join("")}</div>` : `<div class="empty">No truck is loading now.</div>`}
+      <div class="sect" style="margin-top:14px"><h3>Loaded</h3><span class="small mut">last ${STAFF_DAYS} days · ${ld.length}</span></div>${ld.length ? `<div class="lgrid">${ld.map(loadCard).join("")}</div>` : `<div class="empty">No loaded trucks in the last ${STAFF_DAYS} days.</div>`}
       <footer>Version ${APP_VERSION}${S.loadedAt ? " · updated " + esc(dShort(S.loadedAt)) : ""}</footer>`;
     $("app").innerHTML = h; wireSwitch();
     document.querySelectorAll("[data-load]").forEach(b => b.onclick = () => { location.hash = "#/load/" + b.dataset.load; });
@@ -724,7 +818,7 @@ async function renderHome(){
   qa.push(qaItem("#/mills", "mill", "Mills", "#6d4220"));
   qa.push(qaItem("#/export", "sheet", "Excel", "#15803d"));
   if (can("people")) qa.push(qaItem("#/team", "people", "Team", "#475467"));
-  h += appSwitch() + `<div class="qa" aria-label="Quick actions">${qa.join("")}</div><div id="attCard"></div>`;
+  h += appSwitch() + installBanner() + `<div class="homegrid"><div class="hmain"><div class="qa" aria-label="Quick actions">${qa.join("")}</div><div id="attCard"></div>`;
   const pending = can("people") ? Object.values(S.people).filter(p => !p.active).length : 0;
   if (pending) h += `<div class="banner amber"><span class="grow">${pending} ${pending === 1 ? "person is" : "people are"} waiting for approval.</span><a class="btn sm" href="#/team">Open team</a></div>`;
   if (toCheck.length) h += `<div class="banner red"><span class="grow"><b>${toCheck.length} load${toCheck.length > 1 ? "s" : ""} to check</b>${edited ? ` · ${edited} changed since you last looked` : ""}</span><button class="btn sm" data-goto="check">Show</button></div>`;
@@ -753,8 +847,9 @@ async function renderHome(){
         <button class="tile ${overdue ? "alert" : ""}" data-goto="payment_pending"><div class="n num">${overdue}</div><div class="l">Payment pending</div></button>
       </div>`;
   }
+  h += `</div><div class="hside">`;
   if (seesHistory()) h += `<div class="sect"><h3>Latest updates</h3><a class="small" href="#/updates">All →</a></div>${upSearchBox("homeSearch")}<div id="homeFeed" class="card"><p class="mut small">Loading…</p></div>`;
-  h += `<a class="btn acc block" href="${can("plan") ? "#/new" : "#/register"}">${can("plan") ? "+ New load" : "+ Add Truck"}</a><footer>Version ${APP_VERSION}${S.loadedAt ? " · updated " + esc(dShort(S.loadedAt)) : ""}</footer>`;
+  h += `</div></div><a class="btn acc block" href="${can("plan") ? "#/new" : "#/register"}">${can("plan") ? "+ New load" : "+ Add Truck"}</a><footer>Version ${APP_VERSION}${S.loadedAt ? " · updated " + esc(dShort(S.loadedAt)) : ""}</footer>`;
   $("app").innerHTML = h; wireSwitch();
   document.querySelectorAll("[data-goto]").forEach(b => b.onclick = () => { S.filter = b.dataset.goto; location.hash = "#/loads"; });
   wireUpSearch("homeSearch");
@@ -769,21 +864,25 @@ async function renderHome(){
 /* =====================================================================
    Loads list
    ===================================================================== */
-function renderLoads(){
-  chrome("Loads", {nav:"loads"});
-  const L = S.loads;
+function loadFilters(){
   const filters = [["all","All"], ...(seesHistory() ? [["check","To check"]] : []), ...(isOffice() ? [["docs","Pending documents"]] : []), ...visibleStages()];
   if (!isOffice() && S.filter === "docs") S.filter = "all";
   if (can("plan")) filters.push(["cancelled","Cancelled"]);
   if (can("finance")) filters.push(["ready_to_bill","Ready to bill"],["billed","Billed"],["payment_pending","Payment pending"],["paid","Paid"]);
   const match = (l, f) => f === "all" ? l.truck_stage !== "cancelled" : f === "check" ? l.my_flag !== "ok" : f === "docs" ? docsPending(l) : (BILL[f] ? l.bill_stage === f : shownStage(l.truck_stage) === f);
+  return {filters, match};
+}
+const loadSearch = (rows, qq) => qq ? rows.filter(l => [l.load_no, l.vehicle_no, l.driver_name, l.driver_phone, l.party_name, l.party_city, l.destination, l.transporter_name, l.eway_bill_no, l.invoice_no, l.qty_summary].join(" ").toLowerCase().includes(qq)) : rows;
+function renderLoads(){
+  chrome("Loads", {nav:"loads"});
+  const L = S.loads;
+  const {filters, match} = loadFilters();
   const qq = S.q.trim().toLowerCase();
-  let rows = L.filter(l => match(l, S.filter));
-  if (qq) rows = rows.filter(l => [l.load_no, l.vehicle_no, l.driver_name, l.driver_phone, l.party_name, l.party_city, l.destination, l.transporter_name, l.eway_bill_no, l.invoice_no, l.qty_summary].join(" ").toLowerCase().includes(qq));
+  let rows = loadSearch(L.filter(l => match(l, S.filter)), qq);
   let h = `<div class="chips" role="group" aria-label="Filter">${filters.map(([k, n]) => `<button class="chip" data-f="${k}" aria-pressed="${S.filter === k}">${esc(n)}<span class="c">${L.filter(l => match(l, k)).length}</span></button>`).join("")}</div>
     <input class="search" id="search" type="search" placeholder="${isOffice() ? "Search load, truck, driver, buyer, invoice" : "Search load, truck, driver"}" value="${esc(S.q)}" aria-label="Search">`;
   if (S.filter === "check" && rows.length) h += `<div class="row" style="margin-bottom:10px"><span class="grow small mut">Open each load to see what changed, or</span><button class="btn sm" id="markAll">Mark all ${rows.length} checked</button></div>`;
-  h += rows.length ? rows.map(loadCard).join("") : `<div class="empty">${L.length ? "No loads match." : "No loads yet."}</div>`;
+  h += rows.length ? `<div class="lgrid">${rows.map(loadCard).join("")}</div>` : `<div class="empty">${L.length ? "No loads match." : "No loads yet."}</div>`;
   h += `<a class="btn acc block" href="${can("plan") ? "#/new" : "#/register"}" style="margin-top:6px">${can("plan") ? "+ New load" : "+ Add Truck"}</a>`;
   $("app").innerHTML = h;
   document.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { S.filter = b.dataset.f; renderLoads(); });
@@ -2607,7 +2706,7 @@ async function renderMillHome(){
     ]);
   } catch(e) { if (here() === h0) { $("app").innerHTML = appSwitch() + `<div class="empty">${esc(errText(e))}</div>`; wireSwitch(); } return; }
   if (here() !== h0) return;
-  let h = appSwitch();
+  let h = appSwitch() + installBanner();
   if (isOwner() && !S.units.length) h += `<div class="banner amber"><span class="grow"><b>Add your mill first.</b> Then add the workers, the vehicles and who updates each one.</span><a class="btn sm" href="#/m/setup">Our mills</a></div>`;
   if (doAtt) {
     const recOf = w => att.find(a => a.worker_id === w.id), c = {present:0, half:0, absent:0}; att.forEach(a => { if (workers.some(w => w.id === a.worker_id)) c[a.mark]++; });
@@ -2893,6 +2992,49 @@ async function attExceptionsCard(){
 }
 
 /* ---------- A newer version on the server: load it (closing and reopening the app is no longer needed) ---------- */
+/* =====================================================================
+   Install as an app (3.17). Android and laptops (Chrome, Edge): the Install app button. iPhone: Share → Add to Home Screen.
+   Once installed it opens full screen from its own icon; without signal it still opens and shows the last saved data.
+   ===================================================================== */
+let installEvt = null;
+const isInstalled = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+function showInstall(){
+  document.querySelectorAll("[data-install]").forEach(b => b.classList.toggle("hidden", !installEvt));
+  document.querySelectorAll("[data-installcard]").forEach(c => { const k = c.dataset.installcard; c.outerHTML = k === "banner" ? installBanner() : installCard(k === "small"); });
+}
+async function doInstall(){
+  if (!installEvt) return;
+  const e = installEvt; installEvt = null; showInstall();
+  try { e.prompt(); const r = await e.userChoice; if (r && r.outcome !== "accepted") { installEvt = e; } } catch(err) {}
+  showInstall();
+}
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; showInstall(); });
+window.addEventListener("appinstalled", () => { installEvt = null; showInstall(); toast("Installed. Open Aditya Traders from its icon."); });
+document.addEventListener("click", e => {
+  if (e.target.closest("[data-install]")) doInstall();
+  if (e.target.closest("[data-installno]")) { lsSet("tt_install_later", Date.now()); const b = e.target.closest(".banner"); if (b) b.remove(); }
+});
+/* More (and the login page, small): how to install on this phone or laptop. Nothing once it is installed. */
+function installCard(small){
+  if (isInstalled()) return "";
+  const tag = `data-installcard="${small ? "small" : "full"}"`;
+  if (installEvt) return small ? `<div ${tag} style="text-align:center;margin-top:6px"><button type="button" class="btn" data-install>Install the app</button></div>`
+    : `<div class="card row" ${tag}><div class="grow"><b>Install the app</b><div class="small mut">Opens from its own icon, full screen, and works on weak signal.</div></div><button type="button" class="btn pri" data-install>Install app</button></div>`;
+  if (isIOS()) return `<div class="${small ? "small mut" : "card small"}" ${tag} style="${small ? "text-align:center;margin-top:6px" : ""}">${small ? "" : "<b>Install the app on this iPhone</b><br>"}In Safari, tap <b>Share</b> (the square with the arrow), then <b>Add to Home Screen</b>.</div>`;
+  return small ? `<span ${tag}></span>` : `<div class="card small" ${tag}><b>Install the app</b><br>Open this page in Chrome, then use the menu (⋮) → <b>Install app</b> or <b>Add to Home screen</b>.</div>`;
+}
+/* Home: one line offering the install, until it is installed or dismissed for 14 days. */
+function installBanner(){
+  const later = lsGet("tt_install_later");
+  if (isInstalled() || (later && Date.now() - later < 14 * 864e5)) return "";
+  if (!installEvt) return `<span data-installcard="banner"></span>`;   // filled in if the browser offers the install a moment later
+  return `<div class="banner green" data-installcard="banner"><span class="grow"><b>Install the app</b> on this ${matchMedia("(min-width:1024px)").matches ? "computer" : "phone"}: opens from its own icon.</span><button type="button" class="btn sm" data-installno>Later</button><button type="button" class="btn sm acc" data-install>Install</button></div>`;
+}
+/* The app is kept on the phone by sw.js (not in the demo or the tests, which set ADITYA_CONFIG). */
+if ("serviceWorker" in navigator && !window.ADITYA_CONFIG && (location.protocol === "https:" || location.hostname === "localhost"))
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+
 async function checkVersion(){
   try {
     const r = await fetch(location.pathname + "?v=" + Date.now(), {cache:"no-store"}); if (!r.ok) return;
@@ -2915,7 +3057,7 @@ function renderMore(){
     ${doesMillExp() ? item("#/m/exp", isOffice() ? "Mill expenses" : "My expenses", "By week or month") : ""}
     ${isOwner() ? item("#/m/setup", "Our mills", "Our own saw mills") : ""}
     ${can("people") ? item("#/team", "Team and permissions", "Add logins, Mill permissions, reset passwords") : ""}
-    <button class="btn block red" id="signOut" style="margin-top:6px">Sign out</button><footer>Version ${APP_VERSION}</footer>`;
+    ${installCard()}<button class="btn block red" id="signOut" style="margin-top:6px">Sign out</button><footer>Version ${APP_VERSION}</footer>`;
     wireSwitch();
     $("signOut").onclick = () => signOutNow($("signOut"));
     return;
@@ -2929,7 +3071,7 @@ function renderMore(){
     ${item("#/mills", "Sawmills", isOffice() ? "Sawmill list, owners, phone numbers, loads by date" : "Sawmill names and villages")}
     ${item("#/export", "Excel export", can("finance") ? "Loads, sawmills, items, prices, expenses, billing, payments, history" : canSeeExp() ? "Loads, sawmills, items, expenses, history" : "Loads, sawmills, wood items, history")}
     ${can("people") ? item("#/settings", "Settings", "Loading rules, size grades, wood types, expense categories") : ""}
-    <button class="btn block red" id="signOut" style="margin-top:6px">Sign out</button><footer>Version ${APP_VERSION}</footer>`;
+    ${installCard()}<button class="btn block red" id="signOut" style="margin-top:6px">Sign out</button><footer>Version ${APP_VERSION}</footer>`;
   wireSwitch();
   $("signOut").onclick = () => signOutNow($("signOut"));
 }
