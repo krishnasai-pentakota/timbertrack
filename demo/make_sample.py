@@ -452,8 +452,9 @@ print("mill:", conn.execute("select count(*) from public.mill_attendance").fetch
 # checked by the database for real entries; the sample is written with its own dates and times.
 brnd = random.Random(318)
 WAGE = {"Sawyer": (700, 150), "Machine operator": (650, 150), "Loader": (550, 100), "Helper": (450, 100)}
+GRP = {"Sawyer": "Saw", "Machine operator": "Saw", "Loader": "Loading", "Helper": "Loading"}   # 3.19: pay-sheet groups (sample names)
 for n, w in WORKERS:
-    conn.execute("update public.mill_workers set daily_wage=%s, ot_amount=%s where id=%s", (*WAGE[w], wid[n]))
+    conn.execute("update public.mill_workers set daily_wage=%s, ot_amount=%s, grp=%s where id=%s", (*WAGE[w], GRP[w], wid[n]))
 W2 = [("Sattibabu", "Sawyer"), ("Kanaka Rao", "Machine operator"), ("Mangamma", "Helper"), ("Yesu", "Loader"), ("Polaiah", "Helper")]
 for n, w in W2:
     wid[n] = conn.execute("""insert into public.mill_workers (unit_id, name, work, daily_wage, ot_amount, created_at, created_by, updated_at, updated_by)
@@ -513,19 +514,28 @@ for u, B in BOOK.items():
         parts = {"prod": 0, "in": 0, "out": 0, "cash": 0}
         for item, lo, hi, qu in ([("Planks 3 × 2", 80, 160, "CFT"), ("Battens 2 × 1", 30, 80, "CFT")] if u == unit else [("Planks 4 × 2", 60, 120, "CFT"), ("Rafters", 20, 60, "CFT")])[:1 if today_ else 2]:
             bins("mill_production", ["unit_id", "day", "item", "qty", "qty_unit"], [u, d, item, brnd.randint(lo, hi), qu], k, at_time(d, 17, 30) if not today_ else END - dt.timedelta(minutes=10)); parts["prod"] += 1
+        if u == unit and not today_ and d.weekday() in (1, 4):   # 3.19: palaks as the register writes them: size, lengths × pieces, CFT (sample numbers, typed, not worked out)
+            p6, p7, p8 = brnd.randint(50, 80), brnd.randint(50, 80), brnd.randint(40, 70)
+            bins("mill_production", ["unit_id", "day", "item", "size", "lengths", "qty", "qty_unit"], [u, d, "Palaks", "2×2", json.dumps([{"d": "6 ft", "pcs": p6}, {"d": "7 ft", "pcs": p7}, {"d": "8 ft", "pcs": p8}]), None if d.weekday() == 1 else round(brnd.uniform(30, 45), 3), "CFT"], k, at_time(d, 17, 40))
         if not today_:
             for _ in range(brnd.choice([0, 1, 1, 2])):
                 s_ = brnd.choice(sups); qty = brnd.randint(30, 90) * 100
-                bins("mill_incoming", ["unit_id", "day", "vehicle_no", "supplier_id", "wood", "qty", "qty_unit", "rate"], [u, d, f"AP{brnd.randint(30, 39)}T{brnd.choice('ABCU')}{brnd.randint(1000, 9999)}", sid[s_], brnd.choice(WOODS), qty, "Kg", brnd.choice([5, 5.5, 6, 6.5])], k, at_time(d, 11, brnd.randint(0, 59))); parts["in"] += 1
+                bins("mill_incoming", ["unit_id", "day", "vehicle_no", "supplier_id", "wood", "qty", "qty_unit", "rate", "permit_no"], [u, d, f"AP{brnd.randint(30, 39)}T{brnd.choice('ABCU')}{brnd.randint(1000, 9999)}", sid[s_], brnd.choice(WOODS), qty, "Kg",
+                     None if d == END_DAY - dt.timedelta(days=2) else brnd.choice([5, 5.5, 6, 6.5]), brnd.choice([None, f"TP {brnd.randint(1000, 9999)}"])], k, at_time(d, 11, brnd.randint(0, 59))); parts["in"] += 1
             if brnd.random() < .5:
                 tons = brnd.randint(2, 6)
                 bins("mill_outgoing", ["unit_id", "day", "vehicle_no", "buyer", "item", "qty", "qty_unit", "amount_received"], [u, d, None, brnd.choice(["Village hotel", "Brick kiln", "Satyam (local)"]), "Firewood", tons, "Tons", tons * 2000], k, at_time(d, 15, 20)); parts["out"] += 1
-            for item, amt in brnd.sample([("Rope", 100), ("Diesel for the saw engine", 950), ("Tea and snacks", 120), ("Saw blade sharpening", 450), ("Grease", 180)], brnd.randint(1, 2)):
-                bins("mill_cash", ["unit_id", "day", "direction", "amount", "category", "description"], [u, d, "out", amt, "Expense", item], k, at_time(d, 13, brnd.randint(0, 59))); parts["cash"] += 1
+            if d.weekday() in (2, 5):   # 3.19: sawn sizes sold by the lorry, at the owner's sale rate (sample rate)
+                cft = round(brnd.uniform(90, 150), 4)
+                bins("mill_outgoing", ["unit_id", "day", "vehicle_no", "buyer", "item", "qty", "qty_unit", "rate", "permit_no", "amount_received"], [u, d, f"OD10AD{brnd.randint(1000, 9999)}", "Odisha buyer", "Palaks" if u == unit else "Planks 4 × 2", cft, "CFT",
+                     None if d == END_DAY - dt.timedelta(days=1) else 1100, f"B-{brnd.randint(100, 999)}", 0], k, at_time(d, 14, 40)); parts["out"] += 1
+            for item, qty_, qu_, amt in brnd.sample([("Rope", 1, "Nos", 100), ("Diesel", 10, "L", 950), ("Engine oil", 2, "L", 230), ("Blade sharpening", None, None, 450), ("Grease", 1, "Kg", 180)], brnd.randint(1, 2)):
+                bins("mill_cash", ["unit_id", "day", "direction", "amount", "category", "item", "qty", "qty_unit"], [u, d, "out", amt, "Expense", item, qty_, qu_], k, at_time(d, 13, brnd.randint(0, 59))); parts["cash"] += 1
+            bins("mill_cash", ["unit_id", "day", "direction", "amount", "category", "description"], [u, d, "out", brnd.choice([60, 80, 100]), "Tea", None], k, at_time(d, 10, 30))
             if brnd.random() < .25:
-                men = brnd.randint(2, 4)
-                bins("mill_labour", ["unit_id", "day", "men", "work", "amount"], [u, d, men, "Unloading logs", men * 400], k, at_time(d, 16, 0))
-                bins("mill_cash", ["unit_id", "day", "direction", "amount", "category", "description"], [u, d, "out", men * 400, "Outside labour", f"{men} men · Unloading logs"], k, at_time(d, 16, 1))
+                men, women = brnd.randint(2, 6), brnd.choice([0, 0, 1, 2])
+                bins("mill_labour", ["unit_id", "day", "men", "women", "rate_men", "rate_women", "work", "amount"], [u, d, men, women, 600, 350 if women else None, "Unloading logs", men * 600 + women * 350], k, at_time(d, 16, 0))
+                bins("mill_cash", ["unit_id", "day", "direction", "amount", "category", "description"], [u, d, "out", men * 600 + women * 350, "Outside labour", f"{men} men × ₹600" + (f" · {women} women × ₹350" if women else "") + " · Unloading logs"], k, at_time(d, 16, 1))
             if brnd.random() < .2:
                 bins("mill_cash", ["unit_id", "day", "direction", "amount", "category", "supplier_id", "description"], [u, d, "out", brnd.choice([5000, 10000]), "Advance to supplier", sid[brnd.choice(sups)], "Advance"], k, at_time(d, 12, 10))
             if d.weekday() == 5:   # Saturday: the week's wages from the cash (half day = half, OT fixed)
@@ -539,6 +549,11 @@ for u, B in BOOK.items():
                 note = brnd.choice([None, "Went to Anakapalli for saw blades", "Two loads came in; checked the weights", "Saw engine serviced", None])
                 bins("mill_days", ["unit_id", "day", "holiday", "in_none", "out_none", "note"], [u, d, False, parts["in"] == 0, parts["out"] == 0, note], k, at_time(d, 18, 30))
         d += dt.timedelta(days=1)
+# 3.19: the owner's stock values for the profit after stock (sample values)
+for u, (v0, v1) in {unit: (240000, 265000), unit2: (180000, 172000)}.items():
+    last_sat = END_DAY - dt.timedelta(days=(END_DAY.weekday() - 5) % 7 or 7)   # the last Saturday before the sample's last day
+    for day_, val in [(last_sat - dt.timedelta(days=7), v0), (last_sat, v1)]:
+        raw("insert into public.mill_stock (unit_id, day, value, note, created_by, updated_by) values (%s,%s,%s,%s,%s,%s)", (u, day_, val, "Logs and sawn sizes in the yard (owner's count)", P["owner"], P["owner"]))
 # sawmills that give GST bills (owner only): one sample sawmill with CGST + SGST 18% on its last items
 gm = conn.execute("select sawmill_id from public.load_lines group by 1 order by count(*) desc limit 1").fetchone()[0]
 raw("insert into public.sawmill_tax (sawmill_id, gst_mode, gst_rate, updated_by) values (%s, 'cgst_sgst', 18, %s)", (gm, P["owner"]))
@@ -562,7 +577,7 @@ tables = ["profiles", "sawmills", "sawmill_contacts", "parties", "app_settings",
           "load_billing", "payments", "load_files", "sawmill_rates", "activity", "load_reviews",
           "attendance", "day_visits", "holidays", "weekly_targets", "attendance_history",
           "mill_units", "mill_workers", "mill_attendance", "vehicles", "vehicle_runs", "mill_expenses", "mill_history",
-          "mill_suppliers", "mill_production", "mill_incoming", "mill_outgoing", "mill_cash", "mill_labour", "mill_days", "sawmill_tax"]
+          "mill_suppliers", "mill_production", "mill_incoming", "mill_outgoing", "mill_cash", "mill_labour", "mill_days", "sawmill_tax", "mill_stock"]
 data = {"generated": dt.datetime.now(IST).isoformat(), "now": END.isoformat(), "people": P, "tables": {}}
 for t in tables:
     data["tables"][t] = conn.execute(f"select coalesce(json_agg(r order by 1), '[]') from (select * from public.{t}) r").fetchone()[0]

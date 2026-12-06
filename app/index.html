@@ -279,6 +279,15 @@ footer{text-align:center;color:var(--mut);font-size:12.5px;margin-top:18px}
 .wrow{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line)}
 .wname{background:none;border:0;padding:2px 0;text-align:left;font:inherit;color:var(--ink);cursor:pointer;min-width:0;overflow-wrap:anywhere}
 table.attg .wname b{color:var(--brand2);text-decoration:underline}
+.gc{background:none;border:0;padding:3px;margin:0;cursor:pointer;min-width:34px;min-height:34px;font:inherit}.gc:disabled{opacity:.5}
+.gh{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--brand2);cursor:pointer;text-decoration:underline dotted}
+tr.grp td{background:#f7f3ee;font-weight:700;font-size:12.5px}tr.sub td{font-weight:700;border-top:1px solid var(--line)}
+.abs .tot span:first-child{flex:1}
+details.plsec{border-top:1px solid var(--line);padding:6px 0}details.plsec summary{display:flex;gap:8px;align-items:center;cursor:pointer;list-style:none;padding:4px 0}details.plsec summary::-webkit-details-marker{display:none}
+details.plsec summary::before{content:"›";color:var(--mut);transition:transform .15s}details.plsec[open] summary::before{transform:rotate(90deg)}details.plsec .tot{padding-left:14px}
+ul.why{margin:4px 0 0;padding-left:18px}ul.why li{margin:3px 0;font-size:14px}
+.plres{border-radius:var(--r);padding:14px;margin-bottom:12px;color:#fff}.plres.gain{background:var(--brand)}.plres.loss{background:#9b2c22}.plres .big{font-size:26px;font-weight:800;margin-top:2px}.plres .small{color:#f1e9e4}
+.tot>span:first-child{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}.tot>.num:last-child{flex:none;white-space:nowrap}
 .wseg{flex:none;gap:4px;flex-wrap:nowrap}.wseg button{flex:none;min-width:42px;min-height:40px;padding:0 6px;font-size:15px}
 .pill.ot{background:#7c3aed;color:#fff;font-size:11px;padding:1px 6px}.pill.grey{background:#eaecf0;color:#475467}
 /* Mills App day book (3.18) */
@@ -397,7 +406,7 @@ table.attg .wname b{color:var(--brand2);text-decoration:underline}
 const CFG = window.ADITYA_CONFIG || {};
 const SUPABASE_URL = CFG.url || "https://yqcsmuycditxkhvdfwyz.supabase.co";
 const SUPABASE_KEY = CFG.key || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlxY3NtdXljZGl0eGtodmRmd3l6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzI3MzcsImV4cCI6MjExMTEwODczN30.qNVM2PJWVsK35nxS8da07YMh4xxrHpu4r2YNFpxSOJU";
-const APP_VERSION = "3.18.1 (6 Dec 2026)";
+const APP_VERSION = "3.19 (6 Dec 2026)";
 /* The Aditya Traders logo (5 Dec 2026): mark and name only. Its text is drawn as shapes, so it looks the same without fonts. */
 const LORRY_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 150" role="img" aria-label="A 16-tyre lorry loaded with wood"><rect x="0" y="134" width="320" height="16" fill="#E4D9C5"/><rect x="0" y="133" width="320" height="2" fill="#CDBE9F"/><path d="M14 120 V66 Q14 52 28 50 L64 48 Q74 48 76 58 L80 120 Z" fill="#1D3B2A"/><path d="M22 60 Q22 56 27 56 L58 55 Q64 55 65 61 L67 82 L22 82 Z" fill="#CFE3EA"/><circle cx="45" cy="66" r="6" fill="#7A4A2A"/><path d="M36 82 Q36 72 45 72 Q54 72 54 82 Z" fill="#C2652A"/><rect x="64" y="92" width="10" height="4" rx="2" fill="#F3B733"/><rect x="12" y="112" width="296" height="10" rx="3" fill="#2A2A2A"/><rect x="84" y="58" width="222" height="56" rx="3" fill="#2F5D46"/><g stroke="#8A3E14" stroke-width="1.2"><rect x="90" y="40" width="68" height="16" rx="2" fill="#D98A4E"/><rect x="160" y="40" width="68" height="16" rx="2" fill="#C2652A"/><rect x="230" y="40" width="70" height="16" rx="2" fill="#D98A4E"/><rect x="90" y="57" width="52" height="16" rx="2" fill="#C2652A"/><rect x="144" y="57" width="52" height="16" rx="2" fill="#E3A066"/><rect x="198" y="57" width="52" height="16" rx="2" fill="#C2652A"/><rect x="252" y="57" width="48" height="16" rx="2" fill="#D98A4E"/><rect x="90" y="74" width="68" height="16" rx="2" fill="#E3A066"/><rect x="160" y="74" width="68" height="16" rx="2" fill="#D98A4E"/><rect x="230" y="74" width="70" height="16" rx="2" fill="#C2652A"/><rect x="90" y="91" width="52" height="16" rx="2" fill="#D98A4E"/><rect x="144" y="91" width="52" height="16" rx="2" fill="#C2652A"/><rect x="198" y="91" width="52" height="16" rx="2" fill="#E3A066"/><rect x="252" y="91" width="48" height="16" rx="2" fill="#C2652A"/></g><path d="M88 40 V108 M302 40 V108" stroke="#1D3B2A" stroke-width="3"/><path d="M88 66 H302 M88 84 H302" stroke="#F3EEE4" stroke-width="1.5" stroke-dasharray="4 3" opacity=".8"/><g fill="#1F1F1F"><circle cx="36" cy="124" r="11"/><circle cx="64" cy="124" r="11"/><circle cx="130" cy="124" r="11"/><circle cx="156" cy="124" r="11"/><circle cx="226" cy="124" r="11"/><circle cx="252" cy="124" r="11"/><circle cx="278" cy="124" r="11"/><circle cx="104" cy="124" r="11"/></g><g fill="#9A9A9A"><circle cx="36" cy="124" r="4"/><circle cx="64" cy="124" r="4"/><circle cx="104" cy="124" r="4"/><circle cx="130" cy="124" r="4"/><circle cx="156" cy="124" r="4"/><circle cx="226" cy="124" r="4"/><circle cx="252" cy="124" r="4"/><circle cx="278" cy="124" r="4"/></g></svg>';
 const SAWMILL_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 150" role="img" aria-label="A saw mill with people cutting wood"><rect x="0" y="134" width="320" height="16" fill="#E4D9C5"/><rect x="0" y="133" width="320" height="2" fill="#CDBE9F"/><path d="M10 52 L160 14 L310 52 Z" fill="#1D3B2A"/><rect x="18" y="52" width="284" height="6" fill="#2F5D46"/><rect x="24" y="58" width="8" height="76" fill="#2F5D46"/><rect x="288" y="58" width="8" height="76" fill="#2F5D46"/><rect x="32" y="58" width="256" height="76" fill="#F7F2E8"/><g stroke="#8A3E14" stroke-width="1.2"><rect x="232" y="112" width="52" height="7" rx="2" fill="#D98A4E"/><rect x="232" y="104" width="52" height="7" rx="2" fill="#E3A066"/><rect x="232" y="96" width="52" height="7" rx="2" fill="#C2652A"/><rect x="236" y="88" width="44" height="7" rx="2" fill="#D98A4E"/><rect x="232" y="120" width="52" height="7" rx="2" fill="#C2652A"/></g><rect x="78" y="100" width="124" height="8" rx="2" fill="#5B5246"/><rect x="86" y="108" width="8" height="26" fill="#5B5246"/><rect x="186" y="108" width="8" height="26" fill="#5B5246"/><g transform="translate(140 92)"><path fill="#9AA5A8" d="M0-26 L4-20 L10-24 L12-17 L19-18 L18-11 L25-9 L21-3 L26 2 L20 6 L23 12 L16 13 L16 20 L9 18 L6 25 L0 20 L-6 25 L-9 18 L-16 20 L-16 13 L-23 12 L-20 6 L-26 2 L-21-3 L-25-9 L-18-11 L-19-18 L-12-17 L-10-24 L-4-20 Z"/><circle r="5" fill="#5B5246"/></g><rect x="66" y="88" width="62" height="12" rx="6" fill="#C2652A" stroke="#8A3E14" stroke-width="1.2"/><circle cx="72" cy="94" r="4" fill="#E3A066" stroke="#8A3E14"/><rect x="152" y="91" width="40" height="9" rx="2" fill="#E3A066" stroke="#8A3E14" stroke-width="1.2"/><g fill="#C2652A" opacity=".6"><circle cx="152" cy="84" r="1.4"/><circle cx="158" cy="80" r="1.1"/><circle cx="163" cy="86" r="1.3"/><circle cx="149" cy="78" r="1"/></g><g><circle cx="50" cy="70" r="7" fill="#7A4A2A"/><path d="M41 100 Q41 80 50 80 Q59 80 59 100 Z" fill="#1D3B2A"/><path d="M57 86 L70 92" stroke="#7A4A2A" stroke-width="4" stroke-linecap="round"/><rect x="43" y="100" width="5" height="34" fill="#3A3A3A"/><rect x="52" y="100" width="5" height="34" fill="#3A3A3A"/><path d="M42 66 Q50 58 58 66 Z" fill="#F3B733"/></g><g><circle cx="214" cy="72" r="7" fill="#7A4A2A"/><path d="M205 102 Q205 82 214 82 Q223 82 223 102 Z" fill="#C2652A"/><path d="M206 88 L193 94" stroke="#7A4A2A" stroke-width="4" stroke-linecap="round"/><rect x="207" y="102" width="5" height="32" fill="#3A3A3A"/><rect x="216" y="102" width="5" height="32" fill="#3A3A3A"/><path d="M206 68 Q214 60 222 68 Z" fill="#F3B733"/></g></svg>';
@@ -541,11 +550,11 @@ function sheet({title, intro = "", fields = [], ok = "Save", danger = null}){
   fields = fields.filter(Boolean);   // a field can be switched off (e.g. the old reason box)
   return new Promise(resolve => {
     const bg = document.createElement("div"); bg.className = "sheetbg";
-    const detRow = r => `<div class="drow"><input class="in dd" type="text" placeholder="e.g. 6 ft × 5 in" value="${esc(r.d ?? "")}"><input class="in dp" type="number" inputmode="numeric" min="0" step="1" placeholder="Pieces" value="${esc(r.pcs ?? "")}"><button type="button" class="btn sm dx" aria-label="Remove this description">×</button></div>`;
+    const detRow = (r, ph) => `<div class="drow"><input class="in dd" type="text" placeholder="${esc(ph || "e.g. 6 ft × 5 in")}" value="${esc(r.d ?? "")}"><input class="in dp" type="number" inputmode="numeric" min="0" step="1" placeholder="Pieces" value="${esc(r.pcs ?? "")}"><button type="button" class="btn sm dx" aria-label="Remove this description">×</button></div>`;
     const field = f => {
       const req = f.required ? " req" : "";
       if (f.type === "select") return `<label class="f"><span class="${req}">${esc(f.label)}</span><select class="in" id="sf_${f.id}">${f.options.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(f.value ?? "") ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>${f.hint ? `<div class="hint">${esc(f.hint)}</div>` : ""}</label>`;
-      if (f.type === "details") return `<div class="f"><span>${esc(f.label)}</span><div id="sf_${f.id}_rows">${(f.value && f.value.length ? f.value : [{}]).map(detRow).join("")}</div><button type="button" class="btn sm" id="sf_${f.id}_add">+ Add description</button>${f.hint ? `<div class="hint">${esc(f.hint)}</div>` : ""}</div>`;
+      if (f.type === "details") return `<div class="f"><span>${esc(f.label)}</span><div id="sf_${f.id}_rows">${(f.value && f.value.length ? f.value : [{}]).map(r => detRow(r, f.placeholder)).join("")}</div><button type="button" class="btn sm" id="sf_${f.id}_add">${esc(f.addLabel || "+ Add description")}</button>${f.hint ? `<div class="hint">${esc(f.hint)}</div>` : ""}</div>`;
       if (f.type === "textarea") return `<label class="f"><span class="${req}">${esc(f.label)}</span><textarea class="in" id="sf_${f.id}" placeholder="${esc(f.placeholder || "")}">${esc(f.value ?? "")}</textarea>${f.hint ? `<div class="hint">${esc(f.hint)}</div>` : ""}</label>`;
       if (f.type === "file") return `<label class="f"><span>${esc(f.label)}</span><input class="in" id="sf_${f.id}" type="file" accept="image/*,application/pdf"></label>`;
       if (f.type === "html") return `<div class="f">${f.html}</div>`;
@@ -572,8 +581,8 @@ function sheet({title, intro = "", fields = [], ok = "Save", danger = null}){
       const fix = () => { const rows = [...box.querySelectorAll(".drow")];
         rows.forEach((r, i) => { const d = r.querySelector(".dd"); if (i) d.removeAttribute("id"); else d.id = "sf_" + f.id; d.setAttribute("aria-label", f.label + " " + (i + 1)); r.querySelector(".dp").setAttribute("aria-label", "Pieces " + (i + 1)); });
         add.disabled = rows.length >= 50; };
-      box.addEventListener("click", e => { const x = e.target.closest(".dx"); if (!x) return; x.closest(".drow").remove(); if (!box.querySelector(".drow")) box.insertAdjacentHTML("beforeend", detRow({})); fix(); });
-      add.onclick = () => { box.insertAdjacentHTML("beforeend", detRow({})); fix(); box.lastElementChild.querySelector(".dd").focus(); };
+      box.addEventListener("click", e => { const x = e.target.closest(".dx"); if (!x) return; x.closest(".drow").remove(); if (!box.querySelector(".drow")) box.insertAdjacentHTML("beforeend", detRow({}, f.placeholder)); fix(); });
+      add.onclick = () => { box.insertAdjacentHTML("beforeend", detRow({}, f.placeholder)); fix(); box.lastElementChild.querySelector(".dd").focus(); };
       fix();
     });
     fields.filter(f => f.requiredIf).forEach(f => $("sf_" + f.requiredIf[0]).addEventListener("change", e => { if (e.target.value === f.requiredIf[1]) $("sf_" + f.id).focus(); }));
@@ -878,6 +887,7 @@ async function route(soft){
   if ((m = h.match(/^#\/m\/u\/(\d+)\/sup$/))) return renderMillSuppliers(Number(m[1]));
   if ((m = h.match(/^#\/m\/u\/(\d+)\/sup\/(\d+)$/))) return renderMillSupplier(Number(m[1]), Number(m[2]));
   if ((m = h.match(/^#\/m\/u\/(\d+)\/cash$/))) return renderMillCash(Number(m[1]));
+  if ((m = h.match(/^#\/m\/u\/(\d+)\/pl$/))) return canSeeMillPL() ? renderMillPL(Number(m[1])) : (location.hash = mbHref(m[1]));
   if (h === "#/m/att") return can("mill_att") ? renderMillSheet() : (location.hash = "#/m");
   if (h === "#/m/veh") return seesVehicles() ? renderVehicles() : (location.hash = "#/m");
   if ((m = h.match(/^#\/m\/veh\/(\d+)$/))) return seesVehicles() ? renderVehicle(Number(m[1])) : (location.hash = "#/m");
@@ -2910,8 +2920,9 @@ async function tripForm(veh, r){
   } catch(e) { toast(errText(e), true); return false; }
 }
 /* One worker's day on the sheet */
-function workerState(day, rec, hol, w){
+function workerState(day, rec, hol, w, editable = false){
   if (rec) return {cls: "am-" + rec.mark, txt: MARK[rec.mark].s, label: MARK[rec.mark].l + (rec.overtime ? " + overtime" : "")};
+  if (editable && !hol) return {cls: "am-none", txt: "–", label: "Not marked"};
   if (hol) return {cls: "am-holiday", txt: "H", label: "Holiday: " + hol.name};
   if (day > today() || day < String(w.created_at).slice(0, 10)) return {cls: "am-future", txt: "", label: day > today() ? "Not yet" : "Not on the sheet yet"};
   return {cls: "am-none", txt: "–", label: "Not marked"};
@@ -2924,7 +2935,7 @@ async function markWorker(w, day, rec, mark){
   } catch(e) { toast(errText(e), true); return false; }
 }
 async function workerDayForm(w, day, rec){
-  if (!isOwner() && day !== today()) { toast("Only today can be marked. Ask the owner to correct an earlier day.", true); return false; }
+  if (!canBookDay(day)) { toast("This day can no longer be changed. Ask the owner.", true); return false; }
   const v = await sheet({title: w.name + " · " + dLong(day), intro: w.work || "", fields:[
     {id:"mark", label:"Attendance", type:"choice", options:[["present", "Present"], ["half", "Half day"], ["absent", "Absent"]], value: rec?.mark ?? "", required:true, requiredMsg:"Choose Present, Half day or Absent."},
     {id:"overtime", label:"Overtime (OT)", type:"check", value: !!rec?.overtime},
@@ -2947,12 +2958,13 @@ async function workerForm(w, unitId = null){
     {id:"work", label:"Work (optional)", type:"text", value: w?.work ?? "", placeholder:"e.g. Sawyer, helper, loader"},
     {id:"daily_wage", label:"Daily wage (₹)", type:"number", min:0, value: w?.daily_wage ?? "", hint:"Set by the owner or the mill supervisor."},
     {id:"ot_amount", label:"Overtime amount for one OT day (₹)", type:"number", min:0, value: w?.ot_amount ?? ""},
+    {id:"grp", label:"Group on the pay sheet (optional)", type:"text", value: w?.grp ?? "", list: [...new Set(Object.values(S.workerGroups || {}).flat())], placeholder:"e.g. Saw, Loading", hint:"The weekly pay sheet shows a subtotal for each group, as in the register."},
     ...(units.length > 1 && !unitId ? [{id:"unit_id", label:"Mill", type:"select", value: u0, options: units.map(u => [u.id, u.name])}] : []),
     ...(w ? [{id:"active", label:"Still working here", type:"check", value: w.active}] : [])
   ], ok: w ? "Save" : "Add worker"});
   if (!v) return false;
   const rec = {name: v.name.replace(/\s+/g, " "), work: v.work || null, unit_id: v.unit_id ? Number(v.unit_id) : u0,
-    daily_wage: v.daily_wage === "" ? null : Number(v.daily_wage), ot_amount: v.ot_amount === "" ? null : Number(v.ot_amount)};
+    daily_wage: v.daily_wage === "" ? null : Number(v.daily_wage), ot_amount: v.ot_amount === "" ? null : Number(v.ot_amount), grp: v.grp ? v.grp.replace(/\s+/g, " ") : null};
   if (w) rec.active = !!v.active;
   try { if (w) await q(sb.from("mill_workers").update(rec).eq("id", w.id)); else await q(sb.from("mill_workers").insert(rec)); toast(w ? "Saved." : "Worker added."); return true; }
   catch(e) { toast(/duplicate/.test(errText(e)) ? "A worker with this name is already on the sheet." : errText(e), true); return false; }
@@ -2987,18 +2999,34 @@ const canEditRun = (r, veh) => isOwner() || (veh.keeper_id === S.me.id && r.day 
    Each mill keeps a book. Pick a date in the month, then fill five parts in order:
    1 Attendance (workers P / ½ / A and OT; outside labourers) → 2 Production → 3 Incoming loads → 4 Outgoing loads → 5 Cash book.
    A part with nothing that day is marked "No data"; a closed mill is a Holiday. "Save the day" works only when all five are done,
-   and the database checks the same (021). A mill login sees only its own mill. Earlier days: only the owner changes them.
+   and the database checks the same (021). A mill login sees only its own mill.
    Weekly pay (Sunday to Saturday): daily wage × days (a half day is half) + a fixed amount for each OT day.
+   3.19 (the paper register, week 29 Nov – 5 Dec): the supervisor writes on paper and types it in later, so mill staff can fill or
+   correct an earlier day that is not saved yet, up to "mill_days_back" days (owner setting, 7 to start; 023 checks the same).
+   A saved day stays locked except today; the owner reopens. The paper's parts: NMR men/women × rate, Expenditure (item, qty,
+   amount), Tea, wages by group and the weekly abstract (wages + NMR + expenses + tea).
    ===================================================================== */
 const MB_STEPS = [["att", "Attendance"], ["prod", "Production"], ["in", "Incoming"], ["out", "Outgoing"], ["cash", "Cash book"]];
 const MB_UNITS = {prod:["CFT", "Pieces", "Tons", "Kg", "RFT", "SFT", "CBM"], in:["Kg", "Tons", "CFT", "Pieces", "RFT", "SFT", "CBM"], out:["Tons", "Kg", "CFT", "Pieces", "RFT", "SFT", "CBM"]};
 const CASH_IN = ["From owner", "Other"];
-const CASH_OUT = ["Expense", "Advance to supplier", "Wages", "Outside labour", "Other"];
+const CASH_OUT = ["Expense", "Tea", "Advance to supplier", "Wages", "Outside labour", "Other"];
+const EXP_ITEMS = ["Rope", "Diesel", "Petrol", "Engine oil", "Waste oil", "Grease", "Blade sharpening", "Food", "Labour food", "Xerox"];   // the paper's Expenditure list; past items are added
+const EXP_UNITS = [["", "—"], ["L", "L"], ["Kg", "Kg"], ["Nos", "Nos"], ["Mtr", "Mtr"], ["Pkt", "Pkt"]];
 const myUnit = () => S.me && S.me.mill_unit_id ? Number(S.me.mill_unit_id) : null;
 const curUnit = () => myUnit() || S.curUnit || ((S.units || []).find(u => u.active) || {}).id || null;
-const canBookDay = d => isOwner() || d === today();   // the database: everyone else changes only today's entries
-const canDropEntry = (x, d) => isOwner() || (x.created_by === S.me.id && d === today());
-const qn = v => Number(v || 0).toLocaleString("en-IN", {maximumFractionDigits:3});
+const millBack = () => Math.max(0, Math.min(31, Number((S.settings || {}).mill_days_back ?? 7)));
+const inMillWindow = d => d <= today() && d >= addDays(today(), -millBack());
+// The database (023): mill staff fill today, or an earlier day that is not saved yet, up to millBack() days back. The owner: any day.
+const canBookDay = (d, saved = false) => isOwner() || d === today() || (inMillWindow(d) && !saved);
+const canDropEntry = (x, d) => isOwner() || (x.created_by === S.me.id && canBookDay(d));
+const qn = v => Number(v || 0).toLocaleString("en-IN", {maximumFractionDigits:4});
+const plural = (n, one, many) => n + " " + (Number(n) === 1 ? one : many);
+// Outside labour (NMR) as on the paper: "Men 6 × ₹600 · Women 1 × ₹350"
+const nmrText = l => [Number(l.men) ? plural(l.men, "man", "men") + (l.rate_men != null ? " × " + inr(l.rate_men) : "") : "",
+  Number(l.women) ? plural(l.women, "woman", "women") + (l.rate_women != null ? " × " + inr(l.rate_women) : "") : ""].filter(Boolean).join(" · ");
+// Production length lines as on the paper: "6 ft – 70 · 7 ft – 67 · 8 ft – 60 (197 pcs)"
+const lenText = x => { const L = Array.isArray(x.lengths) ? x.lengths.filter(r => r && r.d) : []; if (!L.length) return "";
+  const n = L.reduce((a, r) => a + Number(r.pcs || 0), 0); return L.map(r => r.d + (r.pcs != null ? " – " + r.pcs : "")).join(" · ") + (n ? " (" + n + " pcs)" : ""); };
 const ndKey = (u, d) => "tt_nd_" + u + "_" + d;   // "No data" marks and the note, kept on this phone until the day is saved
 const monthEnd = mo => { const [y, m] = mo.split("-").map(Number); return mo + "-" + String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, "0"); };
 const monthName = mo => new Date(mo + "-01T00:00:00Z").toLocaleDateString("en-IN", {month:"long", year:"numeric", timeZone:"UTC"});
@@ -3018,8 +3046,33 @@ function weekPay(workers, att, labour, days){
     return {w, pr, hf, ab, ot, worked: pr + hf / 2, days: Math.round((pr * wage + hf * wage / 2) * 100) / 100, otPay: Math.round(ot * ota * 100) / 100,
       pay: Math.round((pr * wage + hf * wage / 2 + ot * ota) * 100) / 100, noWage: w.daily_wage == null && (pr + hf) > 0};
   });
-  const lab = labour.reduce((a, l) => a + Number(l.amount || 0), 0), men = labour.reduce((a, l) => a + Number(l.men || 0), 0), wk = rows.reduce((a, r) => a + r.pay, 0);
-  return {rows, workers: Math.round(wk * 100) / 100, lab, men, total: Math.round((wk + lab) * 100) / 100, missingWage: rows.filter(r => r.noWage).map(r => r.w.name)};
+  rows.sort((a, b) => (a.w.grp || "~").localeCompare(b.w.grp || "~") || a.w.name.localeCompare(b.w.name));
+  const lab = Math.round(labour.reduce((a, l) => a + Number(l.amount || 0), 0) * 100) / 100, men = labour.reduce((a, l) => a + Number(l.men || 0), 0), women = labour.reduce((a, l) => a + Number(l.women || 0), 0), wk = rows.reduce((a, r) => a + r.pay, 0);
+  return {rows, workers: Math.round(wk * 100) / 100, lab, men, women, total: Math.round((wk + lab) * 100) / 100, missingWage: rows.filter(r => r.noWage).map(r => r.w.name)};
+}
+const r2 = n => Math.round(Number(n || 0) * 100) / 100;
+const sumOf = (xs, f = x => x.amount) => r2(xs.reduce((a, x) => a + Number(f(x) || 0), 0));
+/* Pay-sheet groups (the register shows a subtotal per group). Workers without a group: "Others" (or "Workers" when nobody has one). */
+function payGroups(rows){
+  const names = [...new Set(rows.map(r => r.w.grp || ""))], any = names.some(Boolean);
+  return names.map(n => { const rs = rows.filter(r => (r.w.grp || "") === n); return {name: n || (any ? "Others" : "Workers"), rows: rs, total: sumOf(rs, r => r.pay)}; });
+}
+/* NMR as on the paper: "Men 6 × ₹600 = ₹3,600 · Women 1 × ₹350 = ₹350"; entries without a rate are listed with their total. */
+function nmrLines(labour){
+  const g = {}, other = [];
+  labour.forEach(l => {
+    if (l.rate_men == null && l.rate_women == null) { other.push({txt: nmrText(l) + (l.work ? " · " + l.work : "") + " (" + dNum(l.day) + ")", amt: Number(l.amount || 0)}); return; }
+    [["Men", l.men, l.rate_men], ["Women", l.women, l.rate_women]].forEach(([k, n, r]) => { if (!Number(n)) return; const key = k + "|" + r; g[key] = g[key] || {k, r: Number(r), n: 0}; g[key].n += Number(n); });
+  });
+  return [...Object.values(g).sort((a, b) => a.k.localeCompare(b.k) || a.r - b.r).map(x => ({txt: x.k + " " + x.n + " × " + inr(x.r), amt: r2(x.n * x.r)})), ...other];
+}
+/* The register's weekly abstract: wages (by group) + NMR + expenses + tea. Other cash payments are shown apart, not added. */
+function weekAbstract(P, cash){
+  const outs = cash.filter(x => x.direction === "out" && x.source !== "sale" && !x.by_owner);
+  const exp = outs.filter(x => x.category === "Expense"), tea = outs.filter(x => x.category === "Tea"), other = outs.filter(x => x.category === "Other");
+  const groups = payGroups(P.rows);
+  const lines = [...groups.map(g => [groups.length > 1 ? "Wages · " + g.name : "Wages", g.total]), ["NMR (outside labour)", P.lab], ["Expenses", sumOf(exp)], ["Tea", sumOf(tea)]];
+  return {groups, exp, tea, other, lines, otherSum: sumOf(other), total: r2(lines.reduce((a, l) => a + l[1], 0))};
 }
 
 /* ---------- Owner and office: the mills (sketch: Sabbavaram Mill, Ramachandrapuram Mill, + Add New Mill) ---------- */
@@ -3035,13 +3088,15 @@ async function millCardsHtml(){
       q(sb.from("mill_labour").select("unit_id,day,men,amount").gte("day", ws).lte("day", addDays(ws, 6))),
       q(sb.from("v_mill_cash").select("unit_id,direction,amount,by_owner"))]);
   } catch(e) { /* a mill card without numbers is still useful */ }
+  const PL = {};
+  if (canSeeMillPL()) await Promise.all(units.map(async u => { try { PL[u.id] = millPL(await loadPLData(u.id, ws, t), ws, addDays(ws, 6)); } catch(e) { /* leave it out */ } }));
   return `<div class="sect"><h3>Our mills</h3>${isOwner() ? `<button class="btn sm" data-addmill>+ Add New Mill</button>` : ""}</div><div class="millcards">` + units.map(u => {
     const ws_ = workers.filter(w => w.unit_id === u.id), wp = weekPay(ws_.filter(w => w.active || att.some(a => a.worker_id === w.id)), att, labour.filter(l => l.unit_id === u.id), days);
     const td = closed.find(x => x.unit_id === u.id && x.day === t), here = att.filter(a => a.day === t && ws_.some(w => w.id === a.worker_id) && a.mark !== "absent").length;
     const missed = [1, 2, 3, 4, 5, 6].map(i => addDays(t, -i)).filter(d => d >= String(u.created_at).slice(0, 10) && !isSunday(d) && !closed.some(x => x.unit_id === u.id && x.day === d)).length;
     return `<a class="millcard" href="${mbHref(u.id)}"><div class="row"><b class="grow mname">${esc(u.name)}</b>${td ? `<span class="pill ${td.holiday ? "grey" : "l-done"}">${td.holiday ? "Holiday" : "Today saved"}</span>` : `<span class="pill l-loading">Today open</span>`}</div>
       ${u.place ? `<div class="small mut">${esc(u.place)}</div>` : ""}
-      <div class="mstats">${can("mill_att") ? `<span><b class="num">${here}</b> of ${ws_.filter(w => w.active).length} at work</span><span>Week's pay <b class="num">${inr(wp.total)}</b></span>` : ""}<span>Cash in hand <b class="num">${inr(cashBal(cash.filter(x => x.unit_id === u.id)))}</b></span></div>
+      <div class="mstats">${can("mill_att") ? `<span><b class="num">${here}</b> of ${ws_.filter(w => w.active).length} at work</span><span>Week's pay <b class="num">${inr(wp.total)}</b></span>` : ""}<span>Cash in hand <b class="num">${inr(cashBal(cash.filter(x => x.unit_id === u.id)))}</b></span>${PL[u.id] ? `<span>This week <b class="num" style="color:${PL[u.id].profit >= 0 ? "var(--green)" : "var(--red)"}">${PL[u.id].profit >= 0 ? "profit" : "loss"} ${inr(Math.abs(PL[u.id].profit))}</b></span>` : ""}</div>
       ${missed ? `<div class="small" style="color:var(--red);margin-top:4px">${missed} day${missed > 1 ? "s" : ""} not saved in the last 6 days</div>` : ""}</a>`;
   }).join("") + `</div>`;
 }
@@ -3064,7 +3119,7 @@ async function renderMillUnit(uid){
   if (S.curUnit !== uid) { S.curUnit = uid; setNav(); }
   chrome(U.name, {back: isOffice(), nav:"mhome", sub: U.place || ""});
   const mo = (S.mbMonth && S.mbMonth[uid]) || t.slice(0, 7), first = mo + "-01", last = monthEnd(mo), ws = weekStartOf(t), wdays = weekDays(ws);
-  let mdays = [], hols = [], used = [], workers = [], att = [], labour = [], cash = [];
+  let mdays = [], hols = [], used = [], workers = [], att = [], labour = [], cash = [], recent = [];
   try {
     const dayCol = tb => q(sb.from(tb).select("day").eq("unit_id", uid).gte("day", first).lte("day", last));
     let p, i, o, c, l;
@@ -3074,6 +3129,7 @@ async function renderMillUnit(uid){
       dayCol("mill_production"), dayCol("mill_incoming"), dayCol("mill_outgoing"), dayCol("mill_cash"), dayCol("mill_labour"),
       can("mill_att") ? q(sb.from("mill_workers").select("*").eq("unit_id", uid).order("name")) : [],
       q(sb.from("v_mill_cash").select("direction,amount,by_owner").eq("unit_id", uid))]);
+    recent = await q(sb.from("mill_days").select("day").eq("unit_id", uid).gte("day", addDays(t, -millBack())).lte("day", t));
     used = [...p, ...i, ...o, ...c, ...l].map(x => x.day);
     const wid = workers.map(w => w.id);
     [att, labour] = await Promise.all([
@@ -3099,14 +3155,16 @@ async function renderMillUnit(uid){
   const cnt = cls => [...Array(n)].map((_, k) => mo + "-" + String(k + 1).padStart(2, "0")).filter(d => stateOf(d).cls === cls).length;
   const wp = weekPay(workers.filter(w => w.active || att.some(a => a.worker_id === w.id && a.day >= ws)), att.filter(a => a.day >= ws && a.day <= addDays(ws, 6)), labour, wdays);
   const todayDone = D[t] && t.slice(0, 7) === mo ? D[t] : null;
+  const toFill = [...Array(millBack())].map((_, i) => addDays(t, -(millBack() - i))).filter(d => d >= start && !recent.some(x => x.day === d) && (!isSunday(d) || used.includes(d)));
   let h = (myUnit() ? installBanner() + `<div id="pwHelp"></div>` : "") + `<a class="btn ${todayDone ? "" : "pri"} block bigday" href="${mbHref(uid, "/d/" + t)}">${todayDone ? "Today's book ✓ saved" : "Fill today's book"}<span class="tiny">${esc(dLong(t))}</span></a>
+    ${toFill.length ? `<div class="banner amber" style="display:block"><b>Not saved yet:</b> ${toFill.map(d => `<a class="btn sm" style="margin:4px 4px 0 0" href="${mbHref(uid, "/d/" + d)}">${esc(wdName(d) + " " + dNum(d))}</a>`).join("")}<div class="tiny" style="margin-top:6px">Fill these from the register and save each day. Days older than ${millBack()} days can only be filled by the owner.</div></div>` : ""}
     <div class="card"><div class="sect" style="margin:0 0 8px"><button class="btn sm" id="moPrev" aria-label="Previous month">‹</button><h3 class="grow" style="text-align:center">${esc(monthName(mo))}</h3><button class="btn sm" id="moNext" aria-label="Next month" ${mo >= t.slice(0, 7) ? "disabled" : ""}>›</button></div>
       <div class="mcal">${["S", "M", "T", "W", "T", "F", "S"].map((x, i) => `<span class="mch${i === 0 ? " sun" : ""}">${x}</span>`).join("")}${cells.join("")}</div>
       <div class="legend"><span class="mc mc-done sm"><i>✓</i></span> Saved <span class="mc mc-hol sm"><i>H</i></span> Holiday <span class="mc mc-part sm"><i>…</i></span> Started <span class="mc mc-miss sm"><i>!</i></span> Not filled <span class="mc mc-sun sm"></span> Sunday</div>
       <p class="small" style="margin:6px 0 0"><b>${cnt("mc-done")}</b> saved · <b>${cnt("mc-hol")}</b> holiday${cnt("mc-miss") + cnt("mc-part") ? ` · <b style="color:var(--red)">${cnt("mc-miss") + cnt("mc-part")}</b> not saved` : ""}</p></div>`;
   h += `<div class="tiles">${can("mill_att") ? `<a class="tile money" href="${mbHref(uid, "/week")}"><div class="n num">${inr(wp.total)}</div><div class="l">Pay this week so far · ${esc(weekLabel(ws))}</div></a>` : ""}
     <a class="tile money" href="${mbHref(uid, "/cash")}"><div class="n num">${inr(cashBal(cash))}</div><div class="l">Cash in hand</div></a></div>`;
-  h += `<div class="qa">${can("mill_att") ? qaItem(mbHref(uid, "/week"), "people", "Workers and pay", "#166534") : ""}${qaItem(mbHref(uid, "/sup"), "truck", "Wood suppliers", "#8a4a12")}${qaItem(mbHref(uid, "/cash"), "rupee", "Cash book", "#1d4ed8")}${myVehicles().length ? qaItem("#/m/veh", "truck", "My vehicle", "#6d4220") : ""}</div>`;
+  h += `<div class="qa">${can("mill_att") ? qaItem(mbHref(uid, "/week"), "people", "Workers and pay", "#166534") : ""}${qaItem(mbHref(uid, "/sup"), "truck", "Wood suppliers", "#8a4a12")}${qaItem(mbHref(uid, "/cash"), "rupee", "Cash book", "#1d4ed8")}${canSeeMillPL() ? qaItem(mbHref(uid, "/pl"), "rate", "Profit or loss", "#7a4fb0") : ""}${myVehicles().length ? qaItem("#/m/veh", "truck", "My vehicle", "#6d4220") : ""}</div>`;
   if (isMillRole() && !can("mill_att")) h += `<p class="small mut">Attendance is kept by the mill's supervisor.</p>`;
   h += `<footer>Version ${APP_VERSION}</footer>`;
   $("app").innerHTML = h; if (myUnit()) fillPwHelp();
@@ -3141,7 +3199,8 @@ async function renderMillDay(uid, day){
     if (workers.length) att = await q(sb.from("mill_attendance").select("*").in("worker_id", workers.map(w => w.id)).eq("day", day));
   } catch(e) { if (here() === h0) $("app").innerHTML = `<div class="empty">${esc(errText(e))}</div>`; return; }
   if (here() !== h0) return;
-  const edit = canBookDay(day), again = () => { if (here() === h0) renderMillDay(uid, day); };
+  S.workerGroups = {...(S.workerGroups || {}), [uid]: [...new Set(workers.map(w => w.grp).filter(Boolean))]};
+  const edit = canBookDay(day, !!md), again = () => { if (here() === h0) renderMillDay(uid, day); };
   const draft = lsGet(ndKey(uid, day)) || {}, nd = k => md ? !!md[k + "_none"] : !!draft[k];
   const shownW = workers.filter(w => w.active || att.some(a => a.worker_id === w.id));
   const activeW = workers.filter(w => w.active);
@@ -3156,16 +3215,20 @@ async function renderMillDay(uid, day){
   S.mbStep = {...(S.mbStep || {}), [uid + day]: stepKey};   // stay on this part while entries are added (a re-draw must not jump ahead)
   const si = MB_STEPS.findIndex(([k]) => k === stepKey);
   const supName = id => (sups.find(s => s.id === id) || {}).name || "Supplier";
-  const ndBtn = k => !edit ? "" : `<label class="ndrow"><input type="checkbox" data-nd="${k}" ${nd(k) ? "checked" : ""}> No data today (nothing to enter)</label>`;
+  const ndBtn = k => !edit ? "" : `<label class="ndrow"><input type="checkbox" data-nd="${k}" ${nd(k) ? "checked" : ""}> No data ${day === t ? "today" : "this day"} (nothing to enter)</label>`;
   const editBtn = (x, kind) => edit ? `<button class="btn sm" data-ed="${kind}|${x.id}">Edit</button>` : "";
 
   let h = `<div class="daynav"><a class="btn sm" href="${mbHref(uid, "/d/" + addDays(day, -1))}" aria-label="Previous day">‹</a><a class="grow small" href="${mbHref(uid)}" style="text-align:center">${esc(dLong(day))}${day === t ? " · today" : ""}<br><span class="tiny mut">Month view</span></a>${day < t ? `<a class="btn sm" href="${mbHref(uid, "/d/" + addDays(day, 1))}" aria-label="Next day">›</a>` : `<span class="btn sm" aria-hidden="true" style="visibility:hidden">›</span>`}</div>`;
-  if (md) h += md.holiday ? `<div class="banner blue"><span class="grow"><b>Holiday.</b> Saved by ${esc(personName(md.created_by) || "someone")} at ${esc(hhmm(md.created_at))}.</span>${isOwner() || (md.created_by === S.me.id && day === t) ? `<button class="btn sm" id="dayOpen">Not a holiday</button>` : ""}</div>`
-    : `<div class="banner green"><span class="grow"><b>Day saved ✓</b> by ${esc(personName(md.created_by) || "someone")} at ${esc(hhmm(md.created_at))}.${edit ? " You can still add or correct entries." : ""}</span>${isOwner() ? `<button class="btn sm" id="dayOpen">Reopen</button>` : ""}</div>`;
-  else if (!edit) h += `<div class="banner red"><span class="grow"><b>Not saved.</b> Only the owner can fill or correct an earlier day.</span></div>`;
-  else if (isSunday(day) || hol.length) h += `<div class="banner amber"><span class="grow">${hol.length ? "Holiday: <b>" + esc(hol[0].name) + "</b>." : "Sunday."} Is the mill closed today?</span><button class="btn sm" id="dayHol">Mark holiday</button></div>`;
-  if (!md || !md.holiday) {
-    h += `<label class="f" style="margin-bottom:10px"><span>Supervisor's note: what you did today and where you went</span><textarea class="in" id="dayNote" ${edit ? "" : "disabled"} placeholder="e.g. Went to Anakapalli for blades; two loads came from Ramu">${esc(md ? md.note || "" : draft.note || "")}</textarea></label>`;
+  const back = millBack(), savedBy = md ? `${esc(personName(md.created_by) || "someone")} on ${esc(dDay(String(md.created_at).slice(0, 10)))} at ${esc(hhmm(md.created_at))}` : "";
+  if (md) h += md.holiday ? `<div class="banner blue"><span class="grow"><b>Holiday</b> (mill closed). Saved by ${savedBy}.${edit ? " Anything that still happened (cash, a load) can be added below." : ""}</span>${isOwner() || (md.created_by === S.me.id && inMillWindow(day)) ? `<button class="btn sm" id="dayOpen">Not a holiday</button>` : ""}</div>`
+    : `<div class="banner green"><span class="grow"><b>Day saved ✓</b> by ${savedBy}.${edit ? (isOwner() && day !== t ? " As the owner you can still correct it." : " You can still add or correct entries today.") : " To correct it, ask the owner to reopen it."}</span>${isOwner() ? `<button class="btn sm" id="dayOpen">Reopen</button>` : ""}</div>`;
+  else if (!edit) h += `<div class="banner red"><span class="grow"><b>Not saved.</b> ${back ? `Mill staff can fill a day up to ${back} day${back > 1 ? "s" : ""} back. This day is older, so only the owner can fill it now.` : "Mill staff fill only today (owner's setting). Only the owner can fill an earlier day."}</span></div>`;
+  else {
+    if (day < t) h += `<div class="banner amber"><span class="grow"><b>Filling an earlier day</b> from the register. Enter each part, then <b>Save the day</b>. After saving, only the owner can change it.</span></div>`;
+    if (isSunday(day) || hol.length) h += `<div class="banner amber"><span class="grow">${hol.length ? "Holiday: <b>" + esc(hol[0].name) + "</b>." : "Sunday."} Was the mill closed${day === t ? " today" : ""}?</span><button class="btn sm" id="dayHol">Mark holiday</button></div>`;
+  }
+  {
+    h += `<label class="f" style="margin-bottom:10px"><span>Supervisor's note: what you did ${day === t ? "today" : "that day"} and where you went</span><textarea class="in" id="dayNote" ${edit ? "" : "disabled"} placeholder="e.g. Went to Anakapalli for blades; two loads came from Ramu">${esc(md ? md.note || "" : draft.note || "")}</textarea></label>`;
     h += `<div class="steps" role="tablist">${MB_STEPS.map(([k, l], i) => `<button type="button" role="tab" class="step${k === stepKey ? " on" : ""}${done[k] ? " ok" : ""}" data-step="${k}" aria-selected="${k === stepKey}"><i>${done[k] ? "✓" : i + 1}</i><span>${l}</span></button>${i < 4 ? `<span class="arr" aria-hidden="true">›</span>` : ""}`).join("")}</div>`;
     h += `<div class="card steppane">`;
     if (stepKey === "att") {
@@ -3177,24 +3240,24 @@ async function renderMillDay(uid, day){
       else h += `<p class="small" style="margin:0 0 6px"><b>${att.length}</b> of ${shownW.length} marked${att.length ? ` · <span style="color:#166534">P ${c.present}</span>${c.half ? ` · <span style="color:#854d0e">½ ${c.half}</span>` : ""}${c.absent ? ` · <span style="color:#991b1b">A ${c.absent}</span>` : ""}` : ""}</p>
         ${shownW.length ? shownW.map(row).join("") : `<p class="small mut">No workers yet.</p>`}
         ${edit ? `<div class="row" style="margin-top:8px"><button class="btn sm" id="addWorker">+ Add worker</button><span class="tiny mut grow">Tap P, ½ or A. Tap a name for OT or a note.</span></div>` : ""}`;
-      h += `<div class="sect" style="margin:14px 0 4px"><h3 style="font-size:16px">Outside labourers</h3>${edit ? `<button class="btn sm" id="addLab">+ Labourers</button>` : ""}</div>
-        ${labour.length ? labour.map(l => `<div class="eline"><span class="grow"><b>${esc(l.men)} ${l.men === 1 ? "man" : "men"}</b>${l.work ? " · " + esc(l.work) : ""}${l.note ? `<span class="tiny mut" style="display:block">${esc(l.note)}</span>` : ""}</span>${l.amount != null ? `<b class="num">${inr(l.amount)}</b>` : ""}${editBtn(l, "lab")}</div>`).join("") : `<p class="small mut" style="margin:0">None today.</p>`}`;
+      h += `<div class="sect" style="margin:14px 0 4px"><h3 style="font-size:16px">Outside labour (NMR)</h3>${edit ? `<button class="btn sm" id="addLab">+ Labourers</button>` : ""}</div>
+        ${labour.length ? labour.map(l => `<div class="eline"><span class="grow"><b>${esc(nmrText(l))}</b>${l.work ? " · " + esc(l.work) : ""}${l.note ? `<span class="tiny mut" style="display:block">${esc(l.note)}</span>` : ""}</span>${l.amount != null ? `<b class="num">${inr(l.amount)}</b>` : ""}${editBtn(l, "lab")}</div>`).join("") : `<p class="small mut" style="margin:0">None ${day === t ? "today" : "this day"}.</p>`}`;
     } else if (stepKey === "prod") {
-      h += `<div class="sect" style="margin:0 0 4px"><h3>2 · Production</h3>${edit ? `<button class="btn sm pri" id="addProd">+ Production</button>` : ""}</div><p class="tiny mut" style="margin:0 0 6px">What the mill cut today and how much.</p>
-        ${prod.length ? prod.map(x => `<div class="eline"><span class="grow"><b>${esc(x.item)}</b>${x.note ? `<span class="tiny mut" style="display:block">${esc(x.note)}</span>` : ""}</span><b class="num">${esc(qn(x.qty))} ${esc(x.qty_unit)}</b>${editBtn(x, "prod")}</div>`).join("") : `<p class="small mut" style="margin:0">Nothing entered.</p>`}`;
+      h += `<div class="sect" style="margin:0 0 4px"><h3>2 · Production</h3>${edit ? `<button class="btn sm pri" id="addProd">+ Production</button>` : ""}</div><p class="tiny mut" style="margin:0 0 6px">What the mill cut and how much (as in the register: cutting, size, lengths × pieces, CFT).</p>
+        ${prod.length ? prod.map(x => `<div class="eline"><span class="grow"><b>${esc(x.item)}</b>${x.size ? " · " + esc(x.size) : ""}${lenText(x) ? `<span class="tiny" style="display:block">${esc(lenText(x))}</span>` : ""}${x.note ? `<span class="tiny mut" style="display:block">${esc(x.note)}</span>` : ""}</span>${x.qty != null ? `<b class="num">${esc(qn(x.qty))} ${esc(x.qty_unit)}</b>` : `<span class="small" style="color:var(--amber)">not measured</span>`}${editBtn(x, "prod")}</div>`).join("") : `<p class="small mut" style="margin:0">Nothing entered.</p>`}`;
     } else if (stepKey === "in") {
       const tot = inc.reduce((a, x) => a + Number(x.amount || 0), 0);
       h += `<div class="sect" style="margin:0 0 4px"><h3>3 · Incoming loads</h3>${edit ? `<button class="btn sm pri" id="addIn">+ Incoming load</button>` : ""}</div><p class="tiny mut" style="margin:0 0 6px">Wood brought into the mill: from whom, how much, the rate.</p>
-        ${inc.length ? inc.map(x => `<div class="eline"><span class="grow"><b>${esc(x.wood)}</b> · ${esc(qn(x.qty))} ${esc(x.qty_unit)}<span class="tiny mut" style="display:block">${esc([x.supplier_id ? supName(x.supplier_id) : x.from_name, x.vehicle_no, x.rate != null ? "@ " + inr(x.rate) + "/" + x.qty_unit : "rate not set", x.note].filter(Boolean).join(" · "))}</span></span>${x.amount != null ? `<b class="num">${inr(x.amount)}</b>` : ""}${editBtn(x, "in")}</div>`).join("") + (tot ? `<div class="tot"><span>Total</span><b class="num">${inr(tot)}</b></div>` : "") : `<p class="small mut" style="margin:0">No loads came in.</p>`}`;
+        ${inc.length ? inc.map(x => `<div class="eline"><span class="grow"><b>${esc(x.wood)}</b> · ${esc(qn(x.qty))} ${esc(x.qty_unit)}<span class="tiny mut" style="display:block">${esc([x.supplier_id ? supName(x.supplier_id) : x.from_name, x.vehicle_no, x.permit_no ? "Permit/bill " + x.permit_no : "", x.rate != null ? "@ " + inr(x.rate) + "/" + x.qty_unit : "rate not set", x.note].filter(Boolean).join(" · "))}</span></span>${x.amount != null ? `<b class="num">${inr(x.amount)}</b>` : ""}${editBtn(x, "in")}</div>`).join("") + (tot ? `<div class="tot"><span>Total</span><b class="num">${inr(tot)}</b></div>` : "") : `<p class="small mut" style="margin:0">No loads came in.</p>`}`;
     } else if (stepKey === "out") {
       const rec = out.reduce((a, x) => a + Number(x.amount_received || 0), 0);
-      h += `<div class="sect" style="margin:0 0 4px"><h3>4 · Outgoing loads</h3>${edit ? `<button class="btn sm pri" id="addOut">+ Outgoing load</button>` : ""}</div><p class="tiny mut" style="margin:0 0 6px">What left the mill and the money received (it goes into the cash book).</p>
-        ${out.length ? out.map(x => `<div class="eline"><span class="grow"><b>${esc(x.item)}</b> · ${esc(qn(x.qty))} ${esc(x.qty_unit)}<span class="tiny mut" style="display:block">${esc([x.buyer ? "to " + x.buyer : "", x.vehicle_no, x.note].filter(Boolean).join(" · "))}</span></span>${Number(x.amount_received) ? `<b class="num">${inr(x.amount_received)}</b>` : `<span class="small mut">no money</span>`}${editBtn(x, "out")}</div>`).join("") + (rec ? `<div class="tot"><span>Money received</span><b class="num">${inr(rec)}</b></div>` : "") : `<p class="small mut" style="margin:0">Nothing went out.</p>`}`;
+      h += `<div class="sect" style="margin:0 0 4px"><h3>4 · Outgoing loads</h3>${edit ? `<button class="btn sm pri" id="addOut">+ Outgoing load</button>` : ""}</div><p class="tiny mut" style="margin:0 0 6px">What left the mill: vehicle, item, CFT or weight. Cash received goes into the cash book.</p>
+        ${out.length ? out.map(x => `<div class="eline"><span class="grow"><b>${esc(x.item)}</b> · ${esc(qn(x.qty))} ${esc(x.qty_unit)}<span class="tiny mut" style="display:block">${esc([x.buyer ? "to " + x.buyer : "", x.vehicle_no, x.permit_no ? "Bill/permit " + x.permit_no : "", x.rate != null ? "@ " + inr(x.rate) + "/" + x.qty_unit + " = " + inr(x.sale_value) : "", x.note].filter(Boolean).join(" · "))}</span></span>${Number(x.amount_received) ? `<b class="num">${inr(x.amount_received)}</b>` : `<span class="small mut">no cash</span>`}${editBtn(x, "out")}</div>`).join("") + (rec ? `<div class="tot"><span>Cash received</span><b class="num">${inr(rec)}</b></div>` : "") : `<p class="small mut" style="margin:0">Nothing went out.</p>`}`;
     } else {
       const open = cashBal(before), inT = todayCash.filter(x => x.direction === "in").reduce((a, x) => a + Number(x.amount), 0), outT = todayCash.filter(x => x.direction === "out" && !x.by_owner).reduce((a, x) => a + Number(x.amount), 0);
       h += `<div class="sect" style="margin:0 0 4px"><h3>5 · Cash book</h3><a class="small" href="${mbHref(uid, "/cash")}">All days →</a></div>
         <div class="tot"><span>Cash in hand at the start of the day</span><b class="num">${inr(open)}</b></div>
-        ${todayCash.length ? todayCash.map(x => `<div class="eline"><span class="grow"><b>${esc(x.category)}</b>${x.supplier_id ? " · " + esc(supName(x.supplier_id)) : ""}${x.by_owner ? ' <span class="pill grey">paid by owner</span>' : ""}<span class="tiny mut" style="display:block">${esc(x.description || "")}${x.source === "sale" ? " (from Outgoing)" : ""}</span></span><b class="num" style="color:${x.direction === "in" ? "var(--green)" : "var(--red)"}">${x.direction === "in" ? "+" : "−"}${inr(x.amount)}</b>${x.source === "cash" ? editBtn(x, "cash") : ""}</div>`).join("") : `<p class="small mut" style="margin:6px 0">No money in or out.</p>`}
+        ${todayCash.length ? todayCash.map(x => `<div class="eline"><span class="grow"><b>${esc(x.item ? x.item : x.category)}</b>${x.item && x.qty != null ? ` <span class="small">${esc(qn(x.qty))}${x.qty_unit ? " " + esc(x.qty_unit) : ""}</span>` : ""}${x.item ? ` <span class="tiny mut">${esc(x.category)}</span>` : ""}${x.supplier_id ? " · " + esc(supName(x.supplier_id)) : ""}${x.by_owner ? ' <span class="pill grey">paid by owner</span>' : ""}<span class="tiny mut" style="display:block">${esc(x.description || "")}${x.source === "sale" ? " (from Outgoing)" : ""}</span></span><b class="num" style="color:${x.direction === "in" ? "var(--green)" : "var(--red)"}">${x.direction === "in" ? "+" : "−"}${inr(x.amount)}</b>${x.source === "cash" ? editBtn(x, "cash") : ""}</div>`).join("") : `<p class="small mut" style="margin:6px 0">No money in or out.</p>`}
         <div class="tot"><span>In today</span><span class="num" style="color:var(--green)">+${inr(inT)}</span></div><div class="tot"><span>Out today</span><span class="num" style="color:var(--red)">−${inr(outT)}</span></div>
         <div class="tot big"><span>Cash in hand at the end of the day</span><span class="num">${inr(Math.round((open + inT - outT) * 100) / 100)}</span></div>
         ${edit ? `<div class="row" style="margin-top:10px"><button class="btn pri grow" id="cashIn">+ Cash in</button><button class="btn grow" id="cashOut">+ Cash out</button></div>` : ""}
@@ -3202,8 +3265,8 @@ async function renderMillDay(uid, day){
     }
     if (stepKey !== "att" || can("mill_att")) h += ndBtn(stepKey);
     h += `<div class="row" style="margin-top:12px">${si > 0 ? `<button class="btn" data-step="${MB_STEPS[si - 1][0]}">‹ ${MB_STEPS[si - 1][1]}</button>` : ""}<span class="grow"></span>${si < 4 ? `<button class="btn ${done[stepKey] ? "pri" : ""}" data-step="${MB_STEPS[si + 1][0]}">${MB_STEPS[si + 1][1]} ›</button>` : ""}</div></div>`;
-    if (edit && !md) h += `<button class="btn ${left.length ? "" : "pri"} block" id="daySave" style="margin-top:4px">Save the day</button><p class="tiny mut" style="text-align:center;margin:6px 0 0">${left.length ? "Still to do: " + esc(left.join(", ")) + ". Fill each part or tick “No data today”." : "All five parts are done."}</p>${isSunday(day) || hol.length ? "" : `<p style="text-align:center;margin:6px 0 0"><button type="button" class="linkbtn" id="dayHol">Mill closed this day? Save it as a holiday</button></p>`}`;
-    else if (md && edit) h += `<button class="btn block" id="dayUpdate" style="margin-top:4px">Save the note and “No data” marks</button>`;
+    if (edit && !md) h += `<button class="btn ${left.length ? "" : "pri"} block" id="daySave" style="margin-top:4px">Save the day${day < t ? " · " + esc(dDay(day)) : ""}</button><p class="tiny mut" style="text-align:center;margin:6px 0 0">${left.length ? "Still to do: " + esc(left.join(", ")) + ". Fill each part or tick “No data”." : "All five parts are done."}</p>${isSunday(day) || hol.length ? "" : `<p style="text-align:center;margin:6px 0 0"><button type="button" class="linkbtn" id="dayHol">Mill closed this day? Save it as a holiday</button></p>`}`;
+    else if (md && edit && !md.holiday) h += `<button class="btn block" id="dayUpdate" style="margin-top:4px">Save the note</button>`;
   }
   $("app").innerHTML = h;
 
@@ -3225,7 +3288,7 @@ async function renderMillDay(uid, day){
     catch(e) { toast(errText(e), true); }
   };
   if ($("daySave")) $("daySave").onclick = () => { if (left.length) return toast("Still to do: " + left.join(", ") + ".", true); close(false); };
-  if ($("dayHol")) $("dayHol").onclick = () => { if (confirm("Save " + dLong(day) + " as a holiday (mill closed)?")) close(true); };
+  document.querySelectorAll("#dayHol").forEach(b => b.onclick = () => { if (confirm("Save " + dLong(day) + " as a holiday (mill closed)?")) close(true); });
   if ($("dayUpdate")) $("dayUpdate").onclick = async () => { try { await q(sb.from("mill_days").update({note: note.value.trim() || null}).eq("id", md.id)); toast("Saved."); again(); } catch(e) { toast(errText(e), true); } };
   if ($("dayOpen")) $("dayOpen").onclick = async () => { if (!confirm(md.holiday ? "This day is not a holiday? It opens again for filling." : "Reopen this day? Its entries stay; it can be saved again.")) return;
     try { await q(sb.from("mill_days").delete().eq("id", md.id)); lsSet(ndKey(uid, day), {att: md.att_none, prod: md.prod_none, in: md.in_none, out: md.out_none, cash: md.cash_none, note: md.note}); toast("Opened."); again(); } catch(e) { toast(errText(e), true); } };
@@ -3261,31 +3324,48 @@ async function saveRow(table, x, rec, msg){
 }
 const posNum = (v, label) => { const n = Number(v); if (!(n > 0)) { toast("Enter " + label + " (more than 0).", true); return null; } return n; };
 async function labourForm(uid, day, x){
-  const v = await sheet({title: x ? "Edit outside labourers" : "Outside labourers", intro:"People called for the day, not on the attendance sheet.", fields:[
-    {id:"men", label:"How many", type:"number", step:"1", min:1, value: x?.men ?? "", required:true},
+  const byRate = !x || x.rate_men != null || x.rate_women != null;
+  const pr = sheet({title: x ? "Edit outside labour" : "Outside labour (NMR)", intro:"Day labourers called in, not on the attendance sheet. With a rate per head the amount is men × rate + women × rate, as in the register.", fields:[
+    {id:"men", label:"Men", type:"number", step:"1", min:0, value: x ? x.men : ""},
+    {id:"rate_men", label:"Rate for one man (₹)", type:"number", min:0, value: x?.rate_men ?? ""},
+    {id:"women", label:"Women", type:"number", step:"1", min:0, value: x ? (x.women || "") : ""},
+    {id:"rate_women", label:"Rate for one woman (₹)", type:"number", min:0, value: x?.rate_women ?? ""},
+    {id:"calc", type:"html", html:`<div id="labCalc"></div>`},
+    {id:"amount", label:"No rate per head? Total paid (₹, optional)", type:"number", min:0, value: !byRate ? x.amount ?? "" : ""},
     {id:"work", label:"Work", type:"text", value: x?.work ?? "", placeholder:"e.g. Loading logs, unloading planks"},
-    {id:"amount", label:"Paid to them (₹, optional)", type:"number", min:0, value: x?.amount ?? ""},
     ...(x ? [] : [{id:"fromCash", label:"Paid now from the mill cash (adds it to Cash out)", type:"check", value:true}]),
     {id:"note", label:"Note (optional)", type:"text", value: x?.note ?? ""}], ok:"Save", danger: x && canDropEntry(x, day) ? "Remove" : null});
+  liveCalc("labCalc", ["men", "women", "rate_men", "rate_women"], () => { const m = Number(sv("men") || 0), w = Number(sv("women") || 0), rm = sv("rate_men"), rw = sv("rate_women");
+    if (rm === "" && rw === "") return ""; return calcRows([m && rm !== "" ? ["Men " + m + " × " + inr(rm), m * Number(rm)] : null, w && rw !== "" ? ["Women " + w + " × " + inr(rw), w * Number(rw)] : null,
+      ["Amount", Math.round((m * Number(rm || 0) + w * Number(rw || 0)) * 100) / 100, true]]); });
+  const v = await pr;
   if (!v) return false;
   if (v.__danger) return dropRow("mill_labour", x, "entry");
-  const men = Number(v.men); if (!(men >= 1 && Number.isInteger(men))) { toast("Enter how many (a whole number).", true); return false; }
-  const rec = {unit_id: uid, day, men, work: v.work || null, amount: v.amount === "" ? null : Number(v.amount), note: v.note || null};
+  const men = v.men === "" ? 0 : Number(v.men), women = v.women === "" ? 0 : Number(v.women);
+  if (!Number.isInteger(men) || !Number.isInteger(women) || men < 0 || women < 0) { toast("Men and women: whole numbers.", true); return false; }
+  if (men + women < 1) { toast("Enter how many men or women.", true); return false; }
+  const rm = v.rate_men === "" ? null : Number(v.rate_men), rw = v.rate_women === "" ? null : Number(v.rate_women), rated = rm != null || rw != null;
+  if (rated && ((men && rm == null) || (women && rw == null))) { toast("Give the rate for " + (men && rm == null ? "the men" : "the women") + " too, or leave both rates empty and type the total.", true); return false; }
+  const amount = rated ? Math.round((men * (rm || 0) + women * (rw || 0)) * 100) / 100 : v.amount === "" ? null : Number(v.amount);
+  const rec = {unit_id: uid, day, men, women, rate_men: rated ? rm : null, rate_women: rated ? rw : null, work: v.work || null, amount, note: v.note || null};
   if (!await saveRow("mill_labour", x, rec, "Saved.")) return false;
-  if (!x && v.fromCash && rec.amount > 0) await saveRow("mill_cash", null, {unit_id: uid, day, direction:"out", amount: rec.amount, category:"Outside labour", description: men + (men === 1 ? " man" : " men") + (rec.work ? " · " + rec.work : "")}, "Saved, and added to Cash out.");
+  if (!x && v.fromCash && rec.amount > 0) await saveRow("mill_cash", null, {unit_id: uid, day, direction:"out", amount: rec.amount, category:"Outside labour", description: nmrText(rec) + (rec.work ? " · " + rec.work : "")}, "Saved, and added to Cash out.");
   return true;
 }
 async function prodForm(uid, day, x){
-  const items = await pastWords("mill_production", "item", uid);
-  const v = await sheet({title: x ? "Edit production" : "Production", fields:[
-    {id:"item", label:"What was cut", type:"text", value: x?.item ?? "", required:true, list: items, placeholder:"e.g. Planks 3 × 2, battens, firewood"},
-    {id:"qty", label:"How much", type:"number", min:0, value: x?.qty ?? "", required:true},
+  const items = await pastWords("mill_production", "item", uid), sizes = await pastWords("mill_production", "size", uid);
+  const v = await sheet({title: x ? "Edit production" : "Production", intro:"As in the register: what was cut, the size, the lengths with pieces, and the CFT when it is counted. The app does not work out the CFT.", fields:[
+    {id:"item", label:"Cutting (what was cut)", type:"text", value: x?.item ?? "", required:true, list: [...new Set([...items, "Palaks", "Firewood", "Rump loading"])], placeholder:"e.g. Palaks, 3×2, firewood"},
+    {id:"size", label:"Size (optional)", type:"text", value: x?.size ?? "", list: [...new Set([...sizes, "2×2", "3×2", "4×3", "4.5×2", "3.5×3.5"])], placeholder:"e.g. 2×2"},
+    {id:"lengths", label:"Lengths and pieces (optional)", type:"details", value: x && Array.isArray(x.lengths) ? x.lengths : [], placeholder:"Length, e.g. 6 ft", addLabel:"+ Add length", hint:"One line for each length: 6 ft – 70 pieces, 7 ft – 67 pieces…"},
+    {id:"qty", label:"How much (leave empty if not counted yet)", type:"number", min:0, value: x?.qty ?? ""},
     {id:"qty_unit", label:"Unit", type:"select", options: unitsList("prod", x?.qty_unit), value: x?.qty_unit ?? "CFT"},
     {id:"note", label:"Note (optional)", type:"text", value: x?.note ?? ""}], ok:"Save", danger: x && canDropEntry(x, day) ? "Remove" : null});
   if (!v) return false;
   if (v.__danger) return dropRow("mill_production", x, "entry");
-  const qty = posNum(v.qty, "how much"); if (qty == null) return false;
-  return saveRow("mill_production", x, {unit_id: uid, day, item: v.item.replace(/\s+/g, " "), qty, qty_unit: v.qty_unit, note: v.note || null}, "Saved.");
+  let qty = null; if (v.qty !== "") { qty = posNum(v.qty, "how much"); if (qty == null) return false; }
+  return saveRow("mill_production", x, {unit_id: uid, day, item: v.item.replace(/\s+/g, " "), size: v.size ? v.size.replace(/\s+/g, "") : null,
+    lengths: v.lengths.length ? v.lengths : null, qty, qty_unit: v.qty_unit, note: v.note || null}, "Saved.");
 }
 async function supplierPick(uid, v, sups){
   if (v.sup === "new") {
@@ -3303,7 +3383,8 @@ async function incomingForm(uid, day, x, sups){
     {id:"from_name", label:"Name", type:"text", value: x?.from_name ?? "", showIf:["sup", "other"], required:true},
     {id:"vehicle_no", label:"Vehicle number (optional)", type:"text", value: x?.vehicle_no ?? "", placeholder:"e.g. AP31TB4455"},
     {id:"wood", label:"Wood", type:"text", value: x?.wood ?? "", required:true, list: [...new Set([...woods, ...(S.woods || [])])]},
-    {id:"qty", label:"How much", type:"number", min:0, value: x?.qty ?? "", required:true},
+    {id:"permit_no", label:"Transit permit / bill no. (optional)", type:"text", value: x?.permit_no ?? "", hint:"The paper that came with the wood. Woods free of the transit permit may have none."},
+    {id:"qty", label:"How much (weight or quantity)", type:"number", min:0, value: x?.qty ?? "", required:true},
     {id:"qty_unit", label:"Unit", type:"select", options: unitsList("in", x?.qty_unit), value: x?.qty_unit ?? "Kg"},
     {id:"rate", label:"Rate (₹ per unit, optional)", type:"number", min:0, value: x?.rate ?? "", hint:"The owner or the mill can set it later."},
     {id:"calc", type:"html", html:`<div id="inCalc"></div>`},
@@ -3315,44 +3396,55 @@ async function incomingForm(uid, day, x, sups){
   const qty = posNum(v.qty, "how much"); if (qty == null) return false;
   const sid = await supplierPick(uid, v, sups); if (sid === undefined) return false;
   return saveRow("mill_incoming", x, {unit_id: uid, day, supplier_id: sid, from_name: sid ? null : v.from_name.replace(/\s+/g, " "), vehicle_no: v.vehicle_no ? v.vehicle_no.toUpperCase().replace(/\s+/g, "") : null,
-    wood: v.wood.replace(/\s+/g, " "), qty, qty_unit: v.qty_unit, rate: v.rate === "" ? null : Number(v.rate), note: v.note || null}, "Saved.");
+    wood: v.wood.replace(/\s+/g, " "), permit_no: v.permit_no || null, qty, qty_unit: v.qty_unit, rate: v.rate === "" ? null : Number(v.rate), note: v.note || null}, "Saved.");
 }
 async function outgoingForm(uid, day, x){
   const items = await pastWords("mill_outgoing", "item", uid), buyers = await pastWords("mill_outgoing", "buyer", uid);
-  const v = await sheet({title: x ? "Edit outgoing load" : "Outgoing load", fields:[
-    {id:"item", label:"What went out", type:"text", value: x?.item ?? "", required:true, list: items, placeholder:"e.g. Firewood, planks, sawdust"},
-    {id:"qty", label:"How much", type:"number", min:0, value: x?.qty ?? "", required:true},
-    {id:"qty_unit", label:"Unit", type:"select", options: unitsList("out", x?.qty_unit), value: x?.qty_unit ?? "Tons"},
+  const pr = sheet({title: x ? "Edit outgoing load" : "Outgoing load", fields:[
+    {id:"vehicle_no", label:"Vehicle number (optional)", type:"text", value: x?.vehicle_no ?? "", placeholder:"e.g. OD10AD2208"},
+    {id:"item", label:"Item (what went out)", type:"text", value: x?.item ?? "", required:true, list: items, placeholder:"e.g. Palaks, 3×2 and 4×3, firewood"},
+    {id:"qty", label:"How much (CFT or weight)", type:"number", min:0, value: x?.qty ?? "", required:true},
+    {id:"qty_unit", label:"Unit", type:"select", options: unitsList("out", x?.qty_unit), value: x?.qty_unit ?? "CFT"},
     {id:"buyer", label:"To whom (optional)", type:"text", value: x?.buyer ?? "", list: buyers},
-    {id:"vehicle_no", label:"Vehicle number (optional)", type:"text", value: x?.vehicle_no ?? ""},
-    {id:"amount_received", label:"Money received (₹)", type:"number", min:0, value: x?.amount_received ?? 0, hint:"It is added to the cash book as money in."},
+    {id:"permit_no", label:"Bill / permit no. (optional)", type:"text", value: x?.permit_no ?? ""},
+    {id:"rate", label:"Sale rate (₹ per unit, optional)", type:"number", min:0, value: x?.rate ?? "", hint:"Gives the load's value for the mill's profit. The owner can set it later."},
+    {id:"calc", type:"html", html:`<div id="outCalc"></div>`},
+    {id:"amount_received", label:"Cash received at the mill (₹)", type:"number", min:0, value: x?.amount_received ?? 0, hint:"It is added to the cash book as money in."},
     {id:"note", label:"Note (optional)", type:"text", value: x?.note ?? ""}], ok:"Save", danger: x && canDropEntry(x, day) ? "Remove" : null});
+  liveCalc("outCalc", ["qty", "rate", "qty_unit"], () => sv("rate") === "" ? "" : calcRows([["Value of the load", Math.round(Number(sv("qty") || 0) * Number(sv("rate") || 0) * 100) / 100, true]]));
+  const v = await pr;
   if (!v) return false;
   if (v.__danger) return dropRow("mill_outgoing", x, "load");
   const qty = posNum(v.qty, "how much"); if (qty == null) return false;
   return saveRow("mill_outgoing", x, {unit_id: uid, day, item: v.item.replace(/\s+/g, " "), qty, qty_unit: v.qty_unit, buyer: v.buyer || null, vehicle_no: v.vehicle_no ? v.vehicle_no.toUpperCase().replace(/\s+/g, "") : null,
-    amount_received: Number(v.amount_received) || 0, note: v.note || null}, "Saved.");
+    permit_no: v.permit_no || null, rate: v.rate === "" ? null : Number(v.rate), amount_received: Number(v.amount_received) || 0, note: v.note || null}, "Saved.");
 }
 async function cashForm(uid, day, x, dir, sups, preset = {}){
   const cats = dir === "in" ? CASH_IN : CASH_OUT, act = sups.filter(s => s.active || (x && s.id === x.supplier_id));
-  const v = await sheet({title: (x ? "Edit " : "") + (dir === "in" ? "Cash in" : "Cash out"), intro: dir === "in" ? "Money that came into the mill's cash." : "Money paid out of the mill's cash.", fields:[
+  const items = dir === "out" ? [...new Set([...(await pastWords("mill_cash", "item", uid)), ...EXP_ITEMS])] : [];
+  const v = await sheet({title: (x ? "Edit " : "") + (dir === "in" ? "Cash in" : "Cash out"), intro: dir === "in" ? "Money that came into the mill's cash." : "Money paid out of the mill's cash. An expense is written like the register's Expenditure: item, quantity, amount.", fields:[
     ...(isOwner() && !x && preset.anyDay ? [{id:"day", label:"Date", type:"date", value: day, required:true}] : []),
     {id:"category", label: dir === "in" ? "From" : "For", type:"choice", options:(x && !cats.includes(x.category) ? [x.category] : []).concat(cats).map(c => [c, c]), value: x?.category ?? preset.category ?? cats[0], required:true},
-    ...(dir === "out" ? [{id:"sup", label:"Supplier", type:"select", options:[...act.map(s => [s.id, s.name]), ["new", "+ New supplier"]], value: x?.supplier_id ?? preset.supplier_id ?? (act[0] ? act[0].id : "new"), showIf:["category", "Advance to supplier"]},
+    ...(dir === "out" ? [{id:"item", label:"Item", type:"text", value: x?.item ?? "", list: items, placeholder:"e.g. Rope, Diesel, Engine oil", showIf:["category", "Expense"], required:true},
+      {id:"qty", label:"Quantity (optional)", type:"number", min:0, value: x?.qty ?? "", showIf:["category", "Expense"]},
+      {id:"qty_unit", label:"Unit", type:"select", options: EXP_UNITS.concat(x && x.qty_unit && !EXP_UNITS.some(([k]) => k === x.qty_unit) ? [[x.qty_unit, x.qty_unit]] : []), value: x?.qty_unit ?? "", showIf:["category", "Expense"]},
+      {id:"sup", label:"Supplier", type:"select", options:[...act.map(s => [s.id, s.name]), ["new", "+ New supplier"]], value: x?.supplier_id ?? preset.supplier_id ?? (act[0] ? act[0].id : "new"), showIf:["category", "Advance to supplier"]},
       {id:"new_sup", label:"New supplier's name", type:"text", showIf:["sup", "new"], required:true},
       {id:"by_owner", label:"The owner paid this directly (not from the mill cash)", type:"check", value: !!x?.by_owner, showIf:["category", "Advance to supplier"]}] : []),
     {id:"amount", label:"Amount (₹)", type:"number", min:0, value: x?.amount ?? "", required:true},
-    {id:"description", label:"Details (optional)", type:"text", value: x?.description ?? "", placeholder: dir === "in" ? "e.g. Given by Aditya garu" : "e.g. Rope, diesel for the saw, tea"}], ok:"Save", danger: x && canDropEntry(x, day) ? "Remove" : null});
+    {id:"description", label:"Details (optional)", type:"text", value: x?.description ?? "", placeholder: dir === "in" ? "e.g. Given by Aditya garu" : "e.g. for the saw, from Anakapalli"}], ok:"Save", danger: x && canDropEntry(x, day) ? "Remove" : null});
   if (!v) return false;
   if (v.__danger) return dropRow("mill_cash", x, "entry");
   const amount = posNum(v.amount, "the amount"); if (amount == null) return false;
-  const adv = dir === "out" && v.category === "Advance to supplier";
+  const adv = dir === "out" && v.category === "Advance to supplier", exp = dir === "out" && v.category === "Expense";
   const sid = adv ? await supplierPick(uid, v, sups) : null; if (sid === undefined) return false;
   if (adv && !sid) { toast("Choose the supplier.", true); return false; }
-  return saveRow("mill_cash", x, {unit_id: uid, day: v.day || (x ? x.day : day), direction: dir, amount, category: v.category, supplier_id: sid, by_owner: adv && !!v.by_owner, description: v.description || null}, "Saved.");
+  let qty = null; if (exp && v.qty !== "") { qty = posNum(v.qty, "the quantity"); if (qty == null) return false; }
+  return saveRow("mill_cash", x, {unit_id: uid, day: v.day || (x ? x.day : day), direction: dir, amount, category: v.category, supplier_id: sid, by_owner: adv && !!v.by_owner,
+    item: exp ? v.item.replace(/\s+/g, " ") : null, qty, qty_unit: exp && qty != null && v.qty_unit ? v.qty_unit : null, description: v.description || null}, "Saved.");
 }
 
-/* ---------- Workers and the week's pay (Sunday to Saturday), with PDF, Excel and WhatsApp ---------- */
+/* ---------- The week like the register: attendance grid (tap to mark), pay by group, NMR, expenditure and the weekly abstract ---------- */
 async function renderMillWeek(uid){
   const h0 = here(), t = today(), ws = (S.mwWeek && S.mwWeek[uid]) || weekStartOf(t), we = addDays(ws, 6), days = weekDays(ws);
   chrome("Week", {back:true, nav:"matt"});
@@ -3362,90 +3454,175 @@ async function renderMillWeek(uid){
   const U = S.units.find(u => u.id === uid); if (!U) { location.replace("#/m"); return; }
   if (S.curUnit !== uid) { S.curUnit = uid; setNav(); }
   chrome(U.name, {back:true, nav:"matt", sub:"Week · " + weekLabel(ws)});
-  let workers = [], att = [], labour = [], prod = [], inc = [], out = [], cash = [], mdays = [], hols = [];
+  let workers = [], att = [], labour = [], prod = [], inc = [], out = [], cash = [], mdays = [], hols = [], sups = [];
   try {
     const wk = tb => q(sb.from(tb).select("*").eq("unit_id", uid).gte("day", ws).lte("day", we).order("day").order("id"));
-    [workers, labour, prod, inc, out, cash, mdays, hols] = await Promise.all([q(sb.from("mill_workers").select("*").eq("unit_id", uid).order("name")), wk("mill_labour"), wk("mill_production"), wk("mill_incoming"), wk("mill_outgoing"),
-      q(sb.from("v_mill_cash").select("*").eq("unit_id", uid).gte("day", ws).lte("day", we)), q(sb.from("mill_days").select("day,holiday").eq("unit_id", uid).gte("day", ws).lte("day", we)), q(sb.from("holidays").select("*").gte("day", ws).lte("day", we))]);
+    [workers, labour, prod, inc, out, cash, mdays, hols, sups] = await Promise.all([q(sb.from("mill_workers").select("*").eq("unit_id", uid).order("name")), wk("mill_labour"), wk("mill_production"), wk("mill_incoming"), wk("mill_outgoing"),
+      q(sb.from("v_mill_cash").select("*").eq("unit_id", uid).gte("day", ws).lte("day", we).order("day").order("created_at")), q(sb.from("mill_days").select("day,holiday").eq("unit_id", uid).gte("day", ws).lte("day", we)), q(sb.from("holidays").select("*").gte("day", ws).lte("day", we)),
+      q(sb.from("mill_suppliers").select("id,name").eq("unit_id", uid))]);
     if (workers.length) att = await q(sb.from("mill_attendance").select("*").in("worker_id", workers.map(w => w.id)).gte("day", ws).lte("day", we));
   } catch(e) { if (here() === h0) $("app").innerHTML = `<div class="empty">${esc(errText(e))}</div>`; return; }
   if (here() !== h0) return;
-  const shown = workers.filter(w => w.active || att.some(a => a.worker_id === w.id)), recOf = (w, d) => att.find(a => a.worker_id === w.id && a.day === d);
+  S.workerGroups = {...(S.workerGroups || {}), [uid]: [...new Set(workers.map(w => w.grp).filter(Boolean))]};
   const H = Object.fromEntries(hols.map(x => [x.day, x])); mdays.filter(x => x.holiday).forEach(x => { H[x.day] = H[x.day] || {name:"Mill holiday"}; });
-  const P = weekPay(shown, att, labour, days);
+  const saved = d => mdays.some(x => x.day === d), canGrid = d => can("mill_att") && d <= t && canBookDay(d, saved(d));
   const sumBy = (rows, key, val) => { const o = {}; rows.forEach(r => { const k = key(r); o[k] = (o[k] || 0) + Number(val(r) || 0); }); return Object.entries(o); };
-  const prodSum = sumBy(prod, r => r.item + "|" + r.qty_unit, r => r.qty), inSum = sumBy(inc, r => r.wood + "|" + r.qty_unit, r => r.qty), outSum = sumBy(out, r => r.item + "|" + r.qty_unit, r => r.qty);
-  const inAmt = inc.reduce((a, x) => a + Number(x.amount || 0), 0), recd = out.reduce((a, x) => a + Number(x.amount_received || 0), 0);
-  const cIn = cash.filter(x => x.direction === "in").reduce((a, x) => a + Number(x.amount), 0), cOut = cash.filter(x => x.direction === "out" && !x.by_owner).reduce((a, x) => a + Number(x.amount), 0);
-  const inWeek = t >= ws && t <= we;
-  let h = `<div class="card"><div class="sect" style="margin:0"><button class="btn sm" id="mwPrev" aria-label="Previous week">‹</button><h3 class="grow" style="text-align:center">${esc(weekLabel(ws))}</h3><button class="btn sm" id="mwNext" aria-label="Next week" ${inWeek ? "disabled" : ""}>›</button></div>
-    <p class="tiny mut" style="text-align:center;margin:4px 0 0">Sunday to Saturday${inWeek ? " · this week, so far" : ""}</p></div>
-    <div class="tiles"><div class="tile money"><div class="n num">${inr(P.total)}</div><div class="l">Pay for the week</div></div><div class="tile"><div class="n num" style="font-size:21px">${inr(P.workers)}</div><div class="l">Workers</div></div><div class="tile"><div class="n num" style="font-size:21px">${inr(P.lab)}</div><div class="l">Outside labour${P.men ? " · " + P.men + " men" : ""}</div></div></div>
-    ${P.missingWage.length ? `<div class="banner amber"><span class="grow">No daily wage yet for <b>${esc(P.missingWage.join(", "))}</b>. Tap the name to set it.</span></div>` : ""}
-    <div class="card flush" style="overflow-x:auto"><table class="t attg"><thead><tr><th>Worker</th>${days.map(d => `<th class="c${d === t ? " today" : ""}">${esc(wdName(d).slice(0, 2))}<div class="tiny mut">${esc(dNum(d).split(" ")[0])}</div></th>`).join("")}<th class="r">Pay</th></tr></thead><tbody>
-    ${P.rows.length ? P.rows.map(r => `<tr><td><button type="button" class="wname" data-wedit="${r.w.id}"><b>${esc(r.w.name)}</b></button><div class="tiny mut"><b class="num" style="color:var(--ink)">${esc(daysTxt(r.worked))}</b> day${r.worked === 1 ? "" : "s"}${r.ot ? " · OT " + r.ot : ""} · ${r.w.daily_wage != null ? inr(r.w.daily_wage) + "/day" : "no wage"}${r.w.ot_amount != null && r.ot ? " · OT " + inr(r.w.ot_amount) : ""} = <b class="num" style="color:var(--ink)">${inr(r.pay)}</b></div></td>
-      ${days.map(d => { const rec = recOf(r.w, d); return `<td class="c">${cellHtml(workerState(d, rec, H[d], r.w), rec)}</td>`; }).join("")}<td class="r num"><b>${inr(r.pay)}</b>${r.otPay ? `<div class="tiny mut">incl. OT ${inr(r.otPay)}</div>` : ""}</td></tr>`).join("") : `<tr><td colspan="9" class="mut">No workers yet.</td></tr>`}
-    ${labour.length ? `<tr><td colspan="9" class="small" style="font-weight:700;background:#f7f3ee">Outside labourers</td></tr>` + labour.map(l => `<tr><td colspan="8">${esc(wdName(l.day))} ${esc(dNum(l.day))} · ${esc(l.men)} ${l.men === 1 ? "man" : "men"}${l.work ? " · " + esc(l.work) : ""}</td><td class="r num">${l.amount != null ? inr(l.amount) : "—"}</td></tr>`).join("") : ""}
-    <tr><td colspan="8"><b>Total for the week</b></td><td class="r num"><b>${inr(P.total)}</b></td></tr></tbody></table></div>
-    ${attLegend()}
-    <p class="hint">Pay = daily wage × days (a half day is half) + the OT amount for each OT day. Tap a name to set the daily wage and the OT amount.</p>
-    <div class="row" style="margin:10px 0"><button class="btn pri grow" id="mwPdf">Share PDF</button><button class="btn grow" id="mwWa">WhatsApp</button><button class="btn grow" id="mwXlsx">Excel</button></div>
-    <div class="row" style="margin:0 0 12px"><button class="btn sm" id="addWorker">+ Add worker</button></div>
-    <div class="card"><h3>The week at a glance</h3>
-      <div class="small mut" style="font-weight:700;margin-top:6px">Production</div>${prodSum.length ? prodSum.map(([k, v]) => `<div class="tot"><span>${esc(k.split("|")[0])}</span><span class="num">${esc(qn(v))} ${esc(k.split("|")[1])}</span></div>`).join("") : `<p class="small mut" style="margin:2px 0">—</p>`}
-      <div class="small mut" style="font-weight:700;margin-top:8px">Incoming wood</div>${inSum.length ? inSum.map(([k, v]) => `<div class="tot"><span>${esc(k.split("|")[0])}</span><span class="num">${esc(qn(v))} ${esc(k.split("|")[1])}</span></div>`).join("") + (inAmt ? `<div class="tot"><span>Amount</span><b class="num">${inr(inAmt)}</b></div>` : "") : `<p class="small mut" style="margin:2px 0">—</p>`}
-      <div class="small mut" style="font-weight:700;margin-top:8px">Outgoing</div>${outSum.length ? outSum.map(([k, v]) => `<div class="tot"><span>${esc(k.split("|")[0])}</span><span class="num">${esc(qn(v))} ${esc(k.split("|")[1])}</span></div>`).join("") + `<div class="tot"><span>Money received</span><b class="num">${inr(recd)}</b></div>` : `<p class="small mut" style="margin:2px 0">—</p>`}
-      <div class="small mut" style="font-weight:700;margin-top:8px">Cash book</div><div class="tot"><span>In</span><span class="num" style="color:var(--green)">+${inr(cIn)}</span></div><div class="tot"><span>Out</span><span class="num" style="color:var(--red)">−${inr(cOut)}</span></div>
-      <p class="small" style="margin:8px 0 0">Days saved: <b>${mdays.length}</b> of ${days.filter(d => d <= t).length}</p></div>`;
-  $("app").innerHTML = h;
-  const again = () => { if (here() === h0) renderMillWeek(uid); };
-  $("mwPrev").onclick = () => { S.mwWeek = {...(S.mwWeek || {}), [uid]: addDays(ws, -7)}; renderMillWeek(uid); };
-  $("mwNext").onclick = () => { const n = addDays(ws, 7); S.mwWeek = {...(S.mwWeek || {}), [uid]: n >= weekStartOf(t) ? null : n}; renderMillWeek(uid); };
-  document.querySelectorAll("[data-wedit]").forEach(b => b.onclick = async () => { if (await workerForm(workers.find(x => x.id === Number(b.dataset.wedit)), uid)) again(); });
-  $("addWorker").onclick = async () => { if (await workerForm(null, uid)) again(); };
-  const text = () => [`*${U.name}* · pay for ${weekLabel(ws)}`, ...P.rows.filter(r => r.worked || r.ot).map(r => `${r.w.name}: ${daysTxt(r.worked)} day${r.worked === 1 ? "" : "s"}${r.ot ? " + OT " + r.ot : ""} = ${inr(r.pay)}`),
-    ...(labour.length ? [`Outside labour (${P.men} men): ${inr(P.lab)}`] : []), `*Total: ${inr(P.total)}*`, ...(P.missingWage.length ? ["No wage set for: " + P.missingWage.join(", ")] : [])].join("\n");
-  $("mwWa").onclick = () => window.open("https://wa.me/?text=" + encodeURIComponent(text()), "_blank", "noopener");
-  $("mwXlsx").onclick = async () => {
-    try { await loadScript(XLSX_URL); } catch(e) { return toast("Could not load the Excel tool. Check the internet and try again.", true); }
-    const rows = P.rows.map(r => { const o = {"Worker": r.w.name, "Work": r.w.work || ""}; days.forEach(d => { const rec = recOf(r.w, d); o[wdName(d) + " " + dNum(d)] = rec ? MARK[rec.mark].s + (rec.overtime ? " OT" : "") : ""; });
-      return {...o, "Days worked": r.worked, "OT days": r.ot, "Daily wage (₹)": r.w.daily_wage == null ? null : Number(r.w.daily_wage), "OT amount (₹)": r.w.ot_amount == null ? null : Number(r.w.ot_amount), "Pay for days (₹)": r.days, "OT pay (₹)": r.otPay, "Pay (₹)": r.pay}; });
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.length ? rows : [{"Worker": ""}]), "Pay");
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(labour.length ? labour.map(l => ({"Date": l.day, "Men": l.men, "Work": l.work, "Paid (₹)": l.amount == null ? null : Number(l.amount), "Note": l.note})) : [{"Date": ""}]), "Outside labour");
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(prod.length ? prod.map(x => ({"Date": x.day, "Item": x.item, "Quantity": Number(x.qty), "Unit": x.qty_unit, "Note": x.note})) : [{"Date": ""}]), "Production");
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(inc.length ? inc.map(x => ({"Date": x.day, "From": x.supplier_id ? "" : x.from_name, "Vehicle": x.vehicle_no, "Wood": x.wood, "Quantity": Number(x.qty), "Unit": x.qty_unit, "Rate (₹)": x.rate == null ? null : Number(x.rate), "Amount (₹)": x.amount == null ? null : Number(x.amount)})) : [{"Date": ""}]), "Incoming");
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(out.length ? out.map(x => ({"Date": x.day, "Item": x.item, "Quantity": Number(x.qty), "Unit": x.qty_unit, "To": x.buyer, "Vehicle": x.vehicle_no, "Received (₹)": Number(x.amount_received)})) : [{"Date": ""}]), "Outgoing");
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(cash.length ? cash.map(x => ({"Date": x.day, "In/Out": x.direction === "in" ? "In" : "Out", "Category": x.category, "Amount (₹)": Number(x.amount), "Paid by owner": x.by_owner ? "Yes" : "", "Details": x.description})) : [{"Date": ""}]), "Cash book");
-    XLSX.writeFile(wb, (U.name + "_week_" + ws).replace(/[^\w.-]+/g, "_") + ".xlsx");
+  const inWeek = t >= ws && t <= we, again = () => { if (here() === h0) renderMillWeek(uid); };
+  const fromOf = x => x.supplier_id ? (sups.find(z => z.id === x.supplier_id) || {}).name || "" : x.from_name || "";
+  let P, A, recOf;
+  const draw = () => {
+    if (here() !== h0) return;
+    const sx = (document.querySelector(".attwrap") || {}).scrollLeft || 0, sy = window.scrollY;
+    const shown = workers.filter(w => w.active || att.some(a => a.worker_id === w.id));
+    recOf = (w, d) => att.find(a => a.worker_id === w.id && a.day === d);
+    P = weekPay(shown, att, labour, days); A = weekAbstract(P, cash);
+    const multi = A.groups.length > 1, NL = nmrLines(labour);
+    const prodSum = sumBy(prod.filter(r => r.qty != null), r => r.item + "|" + r.qty_unit, r => r.qty), inSum = sumBy(inc, r => r.wood + "|" + r.qty_unit, r => r.qty), outSum = sumBy(out, r => r.item + "|" + r.qty_unit, r => r.qty);
+    const inAmt = sumOf(inc), recd = sumOf(out, x => x.amount_received);
+    const cIn = sumOf(cash.filter(x => x.direction === "in")), cOut = sumOf(cash.filter(x => x.direction === "out" && !x.by_owner));
+    const anyEdit = days.some(canGrid);
+    const cell = (w, d) => { const rec = recOf(w, d), ed = canGrid(d), st = workerState(d, rec, H[d], w, ed);
+      return ed ? `<button type="button" class="gc" data-gc="${w.id}|${d}" aria-label="${esc(w.name + ", " + wdName(d) + " " + dNum(d) + ": " + st.label + ". Tap to change.")}">${cellHtml(st, rec)}</button>` : cellHtml(st, rec); };
+    const labDay = d => { const ls = labour.filter(l => l.day === d), m = ls.reduce((a, l) => a + Number(l.men || 0), 0), wn = ls.reduce((a, l) => a + Number(l.women || 0), 0); return m || wn ? `<b>${m || ""}</b>${wn ? `<span class="tiny">${m ? "+" : ""}${wn}w</span>` : ""}` : ""; };
+    let body = "";
+    A.groups.forEach(g => {
+      if (multi) body += `<tr class="grp"><td colspan="9">${esc(g.name)}</td></tr>`;
+      body += g.rows.map(r => `<tr><td><button type="button" class="wname" data-wedit="${r.w.id}"><b>${esc(r.w.name)}</b></button><div class="tiny mut"><b class="num" style="color:var(--ink)">${esc(daysTxt(r.worked))}</b> × ${r.w.daily_wage != null ? inr(r.w.daily_wage) : "no wage"}${r.ot ? " + OT " + r.ot + (r.w.ot_amount != null ? " × " + inr(r.w.ot_amount) : "") : ""} = <b class="num" style="color:var(--ink)">${inr(r.pay)}</b></div></td>
+        ${days.map(d => `<td class="c">${cell(r.w, d)}</td>`).join("")}<td class="r num"><b>${inr(r.pay)}</b></td></tr>`).join("");
+      if (multi) body += `<tr class="sub"><td colspan="9">${esc(g.name)} subtotal · <span class="num">${inr(g.total)}</span></td></tr>`;
+    });
+    if (!P.rows.length) body += `<tr><td colspan="9" class="mut">No workers yet.</td></tr>`;
+    body += `<tr><td><b>Outside labour</b><div class="tiny mut">NMR · men (w = women) = <b class="num" style="color:var(--ink)">${inr(P.lab)}</b></div></td>${days.map(d => `<td class="c">${labDay(d)}</td>`).join("")}<td class="r num">${inr(P.lab)}</td></tr>`;
+    body += `<tr class="sub"><td colspan="9">Wages + NMR · <span class="num">${inr(P.total)}</span></td></tr>`;
+    let h = `<div class="card"><div class="sect" style="margin:0"><button class="btn sm" id="mwPrev" aria-label="Previous week">‹</button><h3 class="grow" style="text-align:center">${esc(weekLabel(ws))}</h3><button class="btn sm" id="mwNext" aria-label="Next week" ${inWeek ? "disabled" : ""}>›</button></div>
+      <p class="tiny mut" style="text-align:center;margin:4px 0 0">Sunday to Saturday${inWeek ? " · this week, so far" : ""} · days saved: ${mdays.length} of ${days.filter(d => d <= t).length}</p></div>
+      <div class="tiles"><div class="tile money"><div class="n num">${inr(A.total)}</div><div class="l">Weekly abstract (as in the register)</div></div><div class="tile"><div class="n num" style="font-size:21px">${inr(P.workers)}</div><div class="l">Wages</div></div><div class="tile"><div class="n num" style="font-size:21px">${inr(P.lab)}</div><div class="l">NMR${P.men || P.women ? " · " + [P.men ? plural(P.men, "man", "men") : "", P.women ? plural(P.women, "woman", "women") : ""].filter(Boolean).join(", ") : ""}</div></div></div>
+      ${P.missingWage.length ? `<div class="banner amber"><span class="grow">No daily wage yet for <b>${esc(P.missingWage.join(", "))}</b>. Tap the name to set it.</span></div>` : ""}
+      ${anyEdit ? `<p class="small" style="margin:0 0 6px">Copy the register: <b>tap a box</b> to mark P → ½ → A → empty. Tap a day's name to mark everyone not yet marked as present. Overtime: open the day and tap the name.</p>` : ""}
+      <div class="card flush attwrap" style="overflow-x:auto"><table class="t attg"><thead><tr><th>Worker</th>${days.map(d => { const ed = canGrid(d) && !H[d]; return `<th class="c${d === t ? " today" : ""}">${ed ? `<button type="button" class="gh" data-allp="${d}" aria-label="${esc("Mark everyone not yet marked on " + wdName(d) + " " + dNum(d) + " as present")}">${esc(wdName(d).slice(0, 2))}</button>` : esc(wdName(d).slice(0, 2))}<div class="tiny mut">${esc(dNum(d).split(" ")[0])}</div></th>`; }).join("")}<th class="r">Pay</th></tr></thead><tbody>${body}</tbody></table></div>
+      ${attLegend()}
+      <p class="hint">Pay = daily wage × days (a half day is half) + the OT amount for each OT day. Tap a name to set the wage, the OT amount and the group.</p>
+      <div class="row" style="margin:10px 0"><button class="btn pri grow" id="mwPdf">Share PDF</button><button class="btn grow" id="mwWa">WhatsApp</button><button class="btn grow" id="mwXlsx">Excel</button></div>
+      <div class="row" style="margin:0 0 12px"><button class="btn sm" id="addWorker">+ Add worker</button></div>
+      <div class="card abs"><h3>Weekly abstract · ${esc(dNum(we))}</h3>
+        ${A.lines.map(([k, v]) => `<div class="tot"><span>${esc(k)}</span><span class="num">${inr(v)}</span></div>`).join("")}
+        <div class="tot big"><span>Total</span><span class="num">${inr(A.total)}</span></div>
+        ${A.otherSum ? `<p class="tiny mut" style="margin:6px 0 0">Other cash payments ${inr(A.otherSum)} (${esc(A.other.map(x => x.description || x.category).join(", "))}) are not in the abstract.</p>` : ""}
+        <div class="small mut" style="font-weight:700;margin-top:10px">NMR</div>${NL.length ? NL.map(l => `<div class="tot"><span>${esc(l.txt)}</span><span class="num">${inr(l.amt)}</span></div>`).join("") : `<p class="small mut" style="margin:2px 0">—</p>`}
+        <div class="small mut" style="font-weight:700;margin-top:10px">Expenditure</div>${A.exp.length ? A.exp.map(x => `<div class="tot"><span>${esc(dNum(x.day))} · ${esc(x.item || x.description || "Expense")}${x.qty != null ? " · " + esc(qn(x.qty)) + (x.qty_unit ? " " + esc(x.qty_unit) : "") : ""}</span><span class="num">${inr(x.amount)}</span></div>`).join("") : `<p class="small mut" style="margin:2px 0">—</p>`}
+        ${A.tea.length ? `<div class="small mut" style="font-weight:700;margin-top:10px">Tea</div>` + A.tea.map(x => `<div class="tot"><span>${esc(dNum(x.day))}${x.description ? " · " + esc(x.description) : ""}</span><span class="num">${inr(x.amount)}</span></div>`).join("") : ""}
+        <p class="tiny mut" style="margin:8px 0 0">Wages and NMR come from the attendance; expenses and tea from the cash book (Cash out → Expense / Tea).</p></div>
+      <div class="card"><h3>The week at a glance</h3>
+        <div class="small mut" style="font-weight:700;margin-top:6px">Production</div>${prodSum.length ? prodSum.map(([k, v]) => `<div class="tot"><span>${esc(k.split("|")[0])}</span><span class="num">${esc(qn(v))} ${esc(k.split("|")[1])}</span></div>`).join("") : `<p class="small mut" style="margin:2px 0">—</p>`}${prod.some(r => r.qty == null) ? `<p class="tiny" style="color:var(--amber);margin:2px 0">${prod.filter(r => r.qty == null).length} cutting entr${prod.filter(r => r.qty == null).length > 1 ? "ies" : "y"} not measured yet</p>` : ""}
+        <div class="small mut" style="font-weight:700;margin-top:8px">Incoming wood</div>${inSum.length ? inSum.map(([k, v]) => `<div class="tot"><span>${esc(k.split("|")[0])}</span><span class="num">${esc(qn(v))} ${esc(k.split("|")[1])}</span></div>`).join("") + (inAmt ? `<div class="tot"><span>Amount</span><b class="num">${inr(inAmt)}</b></div>` : "") : `<p class="small mut" style="margin:2px 0">—</p>`}
+        <div class="small mut" style="font-weight:700;margin-top:8px">Outgoing</div>${outSum.length ? outSum.map(([k, v]) => `<div class="tot"><span>${esc(k.split("|")[0])}</span><span class="num">${esc(qn(v))} ${esc(k.split("|")[1])}</span></div>`).join("") + `<div class="tot"><span>Cash received</span><b class="num">${inr(recd)}</b></div>` : `<p class="small mut" style="margin:2px 0">—</p>`}
+        <div class="small mut" style="font-weight:700;margin-top:8px">Cash book</div><div class="tot"><span>In</span><span class="num" style="color:var(--green)">+${inr(cIn)}</span></div><div class="tot"><span>Out</span><span class="num" style="color:var(--red)">−${inr(cOut)}</span></div>
+        ${canSeeMillPL() ? `<a class="btn block" style="margin-top:10px" href="${mbHref(uid, "/pl")}">Profit or loss of this mill →</a>` : ""}</div>`;
+    $("app").innerHTML = h;
+    const wrap = document.querySelector(".attwrap"); if (wrap) wrap.scrollLeft = sx; window.scrollTo(0, sy);
+    wire();
   };
-  $("mwPdf").onclick = async () => {
-    const b = $("mwPdf"); b.disabled = true; b.textContent = "Preparing…";
-    try { await weekPdf(U, ws, days, P, recOf, H); } catch(e) { toast(errText(e), true); }
-    b.disabled = false; b.textContent = "Share PDF";
+  const CYCLE = {"": "present", present: "half", half: "absent", absent: ""};
+  const wire = () => {
+    $("mwPrev").onclick = () => { S.mwWeek = {...(S.mwWeek || {}), [uid]: addDays(ws, -7)}; renderMillWeek(uid); };
+    $("mwNext").onclick = () => { const n = addDays(ws, 7); S.mwWeek = {...(S.mwWeek || {}), [uid]: n >= weekStartOf(t) ? null : n}; renderMillWeek(uid); };
+    document.querySelectorAll("[data-wedit]").forEach(b => b.onclick = async () => { if (await workerForm(workers.find(x => x.id === Number(b.dataset.wedit)), uid)) again(); });
+    $("addWorker").onclick = async () => { if (await workerForm(null, uid)) again(); };
+    document.querySelectorAll("[data-gc]").forEach(b => b.onclick = async () => {
+      const [wid, d] = b.dataset.gc.split("|"), w = workers.find(x => x.id === Number(wid)), r = recOf(w, d), next = CYCLE[r ? r.mark : ""];
+      if (r && !next && (r.overtime || r.note) && !confirm(w.name + " on " + dLong(d) + " has " + (r.overtime ? "overtime" : "a note") + ". Clear the mark?")) return;
+      b.disabled = true;
+      try {
+        if (!next) { await q(sb.from("mill_attendance").delete().eq("id", r.id)); att = att.filter(a => a.id !== r.id); }
+        else if (r) { await q(sb.from("mill_attendance").update({mark: next}).eq("id", r.id)); att = att.map(a => a.id === r.id ? {...a, mark: next} : a); }
+        else { const row = await q(sb.from("mill_attendance").insert({worker_id: w.id, day: d, mark: next}).select("*").single()); att.push(row); }
+      } catch(e) { toast(errText(e), true); }
+      draw();
+    });
+    document.querySelectorAll("[data-allp]").forEach(b => b.onclick = async () => {
+      const d = b.dataset.allp, todo = workers.filter(w => w.active && !recOf(w, d));
+      if (!todo.length) return toast("Everyone is already marked on " + dLong(d) + ".");
+      if (!confirm("Mark " + todo.length + " worker" + (todo.length > 1 ? "s" : "") + " not yet marked on " + dLong(d) + " as present?")) return;
+      b.disabled = true;
+      try { const rows = await q(sb.from("mill_attendance").insert(todo.map(w => ({worker_id: w.id, day: d, mark: "present"}))).select("*")); att = att.concat(rows); toast("Marked present: " + todo.length + "."); }
+      catch(e) { toast(errText(e), true); }
+      draw();
+    });
+    const text = () => [`*${U.name}* · weekly abstract ${dNum(we)} (${weekLabel(ws)})`,
+      ...A.groups.flatMap(g => [...(A.groups.length > 1 ? [`_${g.name}_`] : []), ...g.rows.filter(r => r.worked || r.ot).map(r => `${r.w.name}: ${daysTxt(r.worked)} × ${r.w.daily_wage != null ? inr(r.w.daily_wage) : "?"}${r.ot ? " + OT " + r.ot : ""} = ${inr(r.pay)}`), ...(A.groups.length > 1 ? [`${g.name}: *${inr(g.total)}*`] : [])]),
+      ...(labour.length ? ["NMR: " + nmrLines(labour).map(l => l.txt + " = " + inr(l.amt)).join(", ") + ` = *${inr(P.lab)}*`] : []),
+      ...(A.exp.length ? ["Expenditure: " + A.exp.map(x => (x.item || x.description || "Expense") + (x.qty != null ? " " + qn(x.qty) + (x.qty_unit ? " " + x.qty_unit : "") : "") + " " + inr(x.amount)).join(", ")] : []),
+      "", ...A.lines.map(([k, v]) => `${k}: ${inr(v)}`), `*Total: ${inr(A.total)}*`, ...(P.missingWage.length ? ["No wage set for: " + P.missingWage.join(", ")] : [])].join("\n");
+    $("mwWa").onclick = () => window.open("https://wa.me/?text=" + encodeURIComponent(text()), "_blank", "noopener");
+    $("mwXlsx").onclick = async () => {
+      try { await loadScript(XLSX_URL); } catch(e) { return toast("Could not load the Excel tool. Check the internet and try again.", true); }
+      const rows = P.rows.map(r => { const o = {"Worker": r.w.name, "Group": r.w.grp || "", "Work": r.w.work || ""}; days.forEach(d => { const rec = recOf(r.w, d); o[wdName(d) + " " + dNum(d)] = rec ? MARK[rec.mark].s + (rec.overtime ? " OT" : "") : ""; });
+        return {...o, "Days worked": r.worked, "OT days": r.ot, "Daily wage (₹)": r.w.daily_wage == null ? null : Number(r.w.daily_wage), "OT amount (₹)": r.w.ot_amount == null ? null : Number(r.w.ot_amount), "Pay for days (₹)": r.days, "OT pay (₹)": r.otPay, "Pay (₹)": r.pay}; });
+      const wb = XLSX.utils.book_new(), add = (rs, name) => XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rs.length ? rs : [{"Date": ""}]), name);
+      add(rows, "Pay");
+      add([...A.lines.map(([k, v]) => ({"Abstract": k, "Amount (₹)": v})), {"Abstract": "Total", "Amount (₹)": A.total}], "Abstract");
+      add(labour.map(l => ({"Date": l.day, "Men": l.men, "Rate per man (₹)": l.rate_men == null ? null : Number(l.rate_men), "Women": l.women || 0, "Rate per woman (₹)": l.rate_women == null ? null : Number(l.rate_women), "Work": l.work, "Paid (₹)": l.amount == null ? null : Number(l.amount), "Note": l.note})), "NMR");
+      add(A.exp.map(x => ({"Date": x.day, "Item": x.item || x.description, "Qty": x.qty == null ? null : Number(x.qty), "Unit": x.qty_unit || "", "Amount (₹)": Number(x.amount)})), "Expenditure");
+      add(prod.map(x => ({"Date": x.day, "Cutting": x.item, "Size": x.size || "", "Lengths × pieces": lenText(x), "Quantity": x.qty == null ? null : Number(x.qty), "Unit": x.qty == null ? "" : x.qty_unit, "Note": x.note})), "Production");
+      add(inc.map(x => ({"Date": x.day, "Vehicle": x.vehicle_no, "From": fromOf(x), "Wood": x.wood, "Quantity": Number(x.qty), "Unit": x.qty_unit, "Permit / bill": x.permit_no || "", "Rate (₹)": x.rate == null ? null : Number(x.rate), "Amount (₹)": x.amount == null ? null : Number(x.amount)})), "Incoming");
+      add(out.map(x => ({"Date": x.day, "Vehicle": x.vehicle_no, "Item": x.item, "Quantity": Number(x.qty), "Unit": x.qty_unit, "To": x.buyer, "Bill / permit": x.permit_no || "", "Rate (₹)": x.rate == null ? null : Number(x.rate), "Value (₹)": x.sale_value == null ? null : Number(x.sale_value), "Cash received (₹)": Number(x.amount_received)})), "Outgoing");
+      add(cash.map(x => ({"Date": x.day, "In/Out": x.direction === "in" ? "In" : "Out", "Category": x.category, "Item": x.item || "", "Qty": x.qty == null ? null : Number(x.qty), "Unit": x.qty_unit || "", "Amount (₹)": Number(x.amount), "Paid by owner": x.by_owner ? "Yes" : "", "Details": x.description})), "Cash book");
+      XLSX.writeFile(wb, (U.name + "_week_" + ws).replace(/[^\w.-]+/g, "_") + ".xlsx");
+    };
+    $("mwPdf").onclick = async () => {
+      const b = $("mwPdf"); b.disabled = true; b.textContent = "Preparing…";
+      try { await weekPdf(U, ws, days, P, recOf, H, {A, labour, prod, inc, out, fromOf}); } catch(e) { toast(errText(e), true); }
+      b.disabled = false; b.textContent = "Share PDF";
+    };
   };
+  draw();
 }
-async function weekPdf(U, ws, days, P, recOf, H){
+async function weekPdf(U, ws, days, P, recOf, H, X){
   await loadJs(JSPDF_URL, () => window.jspdf && window.jspdf.jsPDF);
   await loadJs(AUTOTABLE_URL, () => window.jspdf && window.jspdf.jsPDF && window.jspdf.jsPDF.API && window.jspdf.jsPDF.API.autoTable);
-  const { jsPDF } = window.jspdf, doc = new jsPDF({unit:"mm", format:"a4", orientation:"landscape"}), M = 12;
-  const plain = s => String(s ?? "").replace(/[–—]/g, "-").replace(/½/g, "1/2").replace(/[^\x20-\x7E\n]/g, "");
+  const { jsPDF } = window.jspdf, doc = new jsPDF({unit:"mm", format:"a4", orientation:"landscape"}), M = 12, we = addDays(ws, 6);
+  const plain = s => String(s ?? "").replace(/[–—]/g, "-").replace(/½/g, "1/2").replace(/×/g, "x").replace(/[′’]/g, "'").replace(/₹\s?/g, "Rs. ").replace(/[^\x20-\x7E\n]/g, "");
   const rs = v => "Rs. " + Number(v || 0).toLocaleString("en-IN", {maximumFractionDigits:2});
   try { const lg = await logoPng(); doc.addImage(lg.data, "PNG", M, 5, 16 * lg.ratio, 16); } catch(e) {}
-  doc.setFont("helvetica", "bold"); doc.setFontSize(15); doc.text(plain(U.name + " - weekly pay"), 148.5, 13, {align:"center"});
+  doc.setFont("helvetica", "bold"); doc.setFontSize(15); doc.text(plain(U.name + " - weekly register"), 148.5, 13, {align:"center"});
   doc.setFont("helvetica", "normal"); doc.setFontSize(9.5); doc.text(plain(weekLabel(ws) + " (Sunday to Saturday)  ·  Pay = daily wage x days (half day = half) + OT amount per OT day"), 148.5, 19, {align:"center"});
+  const base = {theme:"grid", margin:{left:M, right:M}, styles:{font:"helvetica", fontSize:9, cellPadding:1.6, lineColor:[60, 60, 60], lineWidth:0.2, textColor:[20, 20, 20]},
+    headStyles:{fillColor:[27, 67, 50], textColor:255, fontStyle:"bold", halign:"center"}, showHead:"everyPage"};
+  const title = (txt, y) => { if (y > 180) { doc.addPage(); y = 14; } doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.text(plain(txt), M, y); doc.setFont("helvetica", "normal"); return y + 2; };
   const cell = (w, d) => { const r = recOf(w, d); return r ? (r.mark === "present" ? "P" : r.mark === "half" ? "1/2" : "A") + (r.overtime ? "+OT" : "") : H[d] ? "H" : ""; };
-  doc.autoTable({theme:"grid", startY:25, margin:{left:M, right:M}, styles:{font:"helvetica", fontSize:9, cellPadding:1.6, lineColor:[60, 60, 60], lineWidth:0.2, textColor:[20, 20, 20]},
-    headStyles:{fillColor:[27, 67, 50], textColor:255, fontStyle:"bold", halign:"center"}, showHead:"everyPage",
-    head:[["Worker", ...days.map(d => plain(wdName(d).slice(0, 2) + " " + dNum(d).split(" ")[0])), "Days", "OT", "Wage/day", "OT amt", "Pay"]],
-    body:[...P.rows.map(r => [plain(r.w.name), ...days.map(d => cell(r.w, d)), plain(daysTxt(r.worked)), String(r.ot || ""), r.w.daily_wage == null ? "-" : rs(r.w.daily_wage), r.w.ot_amount == null ? "-" : rs(r.w.ot_amount), {content: rs(r.pay), styles:{fontStyle:"bold", halign:"right"}}]),
-      ...(P.lab || P.men ? [[{content: plain("Outside labourers (" + P.men + " men)"), colSpan: 12}, {content: rs(P.lab), styles:{halign:"right"}}]] : []),
-      [{content:"Total for the week", colSpan:12, styles:{fontStyle:"bold"}}, {content: rs(P.total), styles:{fontStyle:"bold", halign:"right"}}]],
+  const A = X.A, multi = A.groups.length > 1, body = [];
+  A.groups.forEach(g => {
+    if (multi) body.push([{content: plain(g.name), colSpan: 13, styles:{fontStyle:"bold", fillColor:[247, 243, 238]}}]);
+    g.rows.forEach(r => body.push([plain(r.w.name), ...days.map(d => cell(r.w, d)), plain(daysTxt(r.worked)), String(r.ot || ""), r.w.daily_wage == null ? "-" : rs(r.w.daily_wage), r.w.ot_amount == null ? "-" : rs(r.w.ot_amount), {content: rs(r.pay), styles:{fontStyle:"bold", halign:"right"}}]));
+    if (multi) body.push([{content: plain(g.name + " subtotal"), colSpan: 12, styles:{fontStyle:"bold"}}, {content: rs(g.total), styles:{fontStyle:"bold", halign:"right"}}]);
+  });
+  const labDay = d => { const ls = X.labour.filter(l => l.day === d), m = ls.reduce((a, l) => a + Number(l.men || 0), 0), wn = ls.reduce((a, l) => a + Number(l.women || 0), 0); return m || wn ? (m ? String(m) : "") + (wn ? (m ? "+" : "") + wn + "w" : "") : ""; };
+  body.push(["Outside labour (men; w = women)", ...days.map(labDay), "", "", "", "", {content: rs(P.lab), styles:{halign:"right"}}]);
+  body.push([{content:"Wages + NMR", colSpan:12, styles:{fontStyle:"bold"}}, {content: rs(P.total), styles:{fontStyle:"bold", halign:"right"}}]);
+  doc.autoTable({...base, startY:25, head:[["Worker", ...days.map(d => plain(wdName(d).slice(0, 2) + " " + dNum(d).split(" ")[0])), "Days", "OT", "Wage/day", "OT amt", "Pay"]], body,
     columnStyles:{0:{cellWidth:46}, ...Object.fromEntries(days.map((_, i) => [i + 1, {halign:"center", cellWidth:17}])), 8:{halign:"center"}, 9:{halign:"center"}, 10:{halign:"right"}, 11:{halign:"right"}, 12:{halign:"right"}}});
-  doc.setFontSize(8.5); doc.text(plain("P present · 1/2 half day · A absent · H holiday · +OT overtime. Made " + new Date().toLocaleString("en-IN", {timeZone:"Asia/Kolkata"}) + " by " + (S.me.full_name || "")), M, doc.lastAutoTable.finalY + 6);
-  const name = (U.name + "_pay_" + ws).replace(/[^\w.-]+/g, "_") + ".pdf", blob = doc.output("blob");
+  doc.setFontSize(8.5); doc.text(plain("P present · 1/2 half day · A absent · H holiday · +OT overtime"), M, doc.lastAutoTable.finalY + 5);
+  // the right page of the register: NMR, expenditure, the weekly abstract
+  let y = title("Weekly abstract " + dNum(we), doc.lastAutoTable.finalY + 12);
+  const NL = nmrLines(X.labour);
+  doc.autoTable({...base, startY:y, tableWidth:120, head:[["Abstract", "Amount"]], body:[...A.lines.map(([k, v]) => [plain(k), {content: rs(v), styles:{halign:"right"}}]), [{content:"Total", styles:{fontStyle:"bold"}}, {content: rs(A.total), styles:{fontStyle:"bold", halign:"right"}}]],
+    columnStyles:{1:{cellWidth:40}}});
+  const yAbs = doc.lastAutoTable.finalY;
+  doc.autoTable({...base, startY:y, margin:{left:150, right:M}, head:[["NMR", "Amount"]], body: NL.length ? [...NL.map(l => [plain(l.txt), {content: rs(l.amt), styles:{halign:"right"}}]), [{content:"NMR total", styles:{fontStyle:"bold"}}, {content: rs(P.lab), styles:{fontStyle:"bold", halign:"right"}}]] : [["None", ""]], columnStyles:{1:{cellWidth:36}}});
+  y = title("Expenditure", Math.max(yAbs, doc.lastAutoTable.finalY) + 9);
+  doc.autoTable({...base, startY:y, head:[["Date", "Item", "Qty", "Amount"]], body: [...A.exp, ...A.tea].length ? [...[...A.exp, ...A.tea].map(x => [plain(dNum(x.day)), plain(x.category === "Tea" ? "Tea" + (x.description ? " - " + x.description : "") : x.item || x.description || "Expense"), x.qty != null ? plain(qn(x.qty) + (x.qty_unit ? " " + x.qty_unit : "")) : "", {content: rs(x.amount), styles:{halign:"right"}}]),
+    [{content:"Total", colSpan:3, styles:{fontStyle:"bold"}}, {content: rs(sumOf([...A.exp, ...A.tea])), styles:{fontStyle:"bold", halign:"right"}}]] : [["", "None", "", ""]], columnStyles:{0:{cellWidth:24}, 2:{cellWidth:30}, 3:{cellWidth:36}}});
+  // the left page: production, incoming and outgoing loading
+  y = title("Production", doc.lastAutoTable.finalY + 9);
+  doc.autoTable({...base, startY:y, head:[["Date", "Cutting", "Size", "Lengths x pieces", "Quantity"]], body: X.prod.length ? X.prod.map(x => [plain(dNum(x.day)), plain(x.item), plain(x.size || ""), plain(lenText(x)), x.qty != null ? plain(qn(x.qty) + " " + x.qty_unit) : "not measured"]) : [["", "None", "", "", ""]], columnStyles:{0:{cellWidth:24}}});
+  y = title("Incoming loading", doc.lastAutoTable.finalY + 9);
+  doc.autoTable({...base, startY:y, head:[["Date", "Vehicle", "Name", "Weight / qty", "Wood", "Permit / bill"]], body: X.inc.length ? X.inc.map(x => [plain(dNum(x.day)), plain(x.vehicle_no || ""), plain(X.fromOf(x)), plain(qn(x.qty) + " " + x.qty_unit), plain(x.wood), plain(x.permit_no || "")]) : [["", "None", "", "", "", ""]], columnStyles:{0:{cellWidth:24}}});
+  y = title("Outgoing loading", doc.lastAutoTable.finalY + 9);
+  doc.autoTable({...base, startY:y, head:[["Date", "Vehicle", "Item", "CFT / weight", "To", "Bill / permit"]], body: X.out.length ? X.out.map(x => [plain(dNum(x.day)), plain(x.vehicle_no || ""), plain(x.item), plain(qn(x.qty) + " " + x.qty_unit), plain(x.buyer || ""), plain(x.permit_no || "")]) : [["", "None", "", "", "", ""]], columnStyles:{0:{cellWidth:24}}});
+  doc.setFontSize(8.5); doc.text(plain("Made " + new Date().toLocaleString("en-IN", {timeZone:"Asia/Kolkata"}) + " by " + (S.me.full_name || "")), M, Math.min(doc.lastAutoTable.finalY + 6, 205));
+  const name = (U.name + "_week_" + ws).replace(/[^\w.-]+/g, "_") + ".pdf", blob = doc.output("blob");
   const file = typeof File === "function" ? new File([blob], name, {type:"application/pdf"}) : null;
-  if (file && navigator.canShare && navigator.canShare({files:[file]})) { try { await navigator.share({files:[file], title: U.name + " · weekly pay"}); return; } catch(e) { if (e && e.name === "AbortError") return; } }
+  if (file && navigator.canShare && navigator.canShare({files:[file]})) { try { await navigator.share({files:[file], title: U.name + " · weekly register"}); return; } catch(e) { if (e && e.name === "AbortError") return; } }
   doc.save(name);
 }
 
@@ -3533,7 +3710,7 @@ async function renderMillCash(uid){
   const sn = id => (sups.find(s => s.id === id) || {}).name || "";
   const body = byDay.map(d => { const xs = rows.filter(x => x.day === d), i = xs.filter(x => x.direction === "in").reduce((a, x) => a + Number(x.amount), 0), o = xs.filter(x => x.direction === "out" && !x.by_owner).reduce((a, x) => a + Number(x.amount), 0); bal = Math.round((bal + i - o) * 100) / 100;
     return `<div class="card"><div class="sect" style="margin:0 0 4px"><a href="${mbHref(uid, "/d/" + d)}"><b>${esc(dLong(d))}</b></a><span class="small">In hand <b class="num">${inr(bal)}</b></span></div>
-      ${xs.map(x => `<div class="eline"><span class="grow">${esc(x.category)}${x.supplier_id ? " · " + esc(sn(x.supplier_id)) : ""}${x.by_owner ? ' <span class="pill grey">paid by owner</span>' : ""}<span class="tiny mut" style="display:block">${esc(x.description || "")}</span></span><span class="num" style="color:${x.direction === "in" ? "var(--green)" : "var(--red)"}">${x.direction === "in" ? "+" : "−"}${inr(x.amount)}</span></div>`).join("")}</div>`; });
+      ${xs.map(x => `<div class="eline"><span class="grow">${esc(x.item || x.category)}${x.item && x.qty != null ? " " + esc(qn(x.qty)) + (x.qty_unit ? " " + esc(x.qty_unit) : "") : ""}${x.item ? ` <span class="tiny mut">${esc(x.category)}</span>` : ""}${x.supplier_id ? " · " + esc(sn(x.supplier_id)) : ""}${x.by_owner ? ' <span class="pill grey">paid by owner</span>' : ""}<span class="tiny mut" style="display:block">${esc(x.description || "")}</span></span><span class="num" style="color:${x.direction === "in" ? "var(--green)" : "var(--red)"}">${x.direction === "in" ? "+" : "−"}${inr(x.amount)}</span></div>`).join("")}</div>`; });
   $("app").innerHTML = `<div class="card"><div class="sect" style="margin:0"><button class="btn sm" id="mcPrev" aria-label="Previous month">‹</button><h3 class="grow" style="text-align:center">${esc(monthName(mo))}</h3><button class="btn sm" id="mcNext" aria-label="Next month" ${mo >= t.slice(0, 7) ? "disabled" : ""}>›</button></div></div>
     <div class="tot"><span>Cash in hand at the start of ${esc(monthName(mo))}</span><b class="num">${inr(open)}</b></div>
     ${body.length ? body.join("") : `<div class="empty">No money in or out this month.</div>`}
@@ -3541,6 +3718,161 @@ async function renderMillCash(uid){
     <p class="hint">Money in: cash given to the mill and money received for outgoing loads. Money out: expenses, wages, advances. Advances the owner paid directly are shown but not taken from the cash in hand.</p>`;
   $("mcPrev").onclick = () => { S.mcMonth = {...(S.mcMonth || {}), [uid]: addMonths(mo, -1)}; renderMillCash(uid); };
   $("mcNext").onclick = () => { const n = addMonths(mo, 1); S.mcMonth = {...(S.mcMonth || {}), [uid]: n >= t.slice(0, 7) ? null : n}; renderMillCash(uid); };
+}
+
+/* ---------- Profit or loss of one mill, for a week or a month (owner and accountant; 3.19) ----------
+   Sales = outgoing loads at their sale rate (or the cash received for a cash sale). Costs = wood bought (incoming loads at their rate),
+   wages from the attendance, NMR, the cash book's expenses, tea and other payments, the Expenses page's mill expenses and the costs of
+   vehicles set to this mill. Advances to suppliers, wage payments and NMR paid from the cash are not costs again (the wood, the wages
+   and the NMR are). Loads without a rate are listed, not guessed. Stock: the usual sawmill working account adds the change in the
+   yard's stock value (opening + purchases + costs = sales + closing), when the owner records it at both ends of the period. */
+const canSeeMillPL = () => isOwner() || can("finance");
+async function loadPLData(uid, from, to){
+  const rng = tb => q(sb.from(tb).select("*").eq("unit_id", uid).gte("day", from).lte("day", to).order("day").order("id"));
+  const vehIds = (S.vehicles || []).filter(v => v.unit_id === uid).map(v => v.id);
+  const [workers, labour, inc, out, prod, cash, mdays, xs, vx, stock, sups] = await Promise.all([
+    q(sb.from("mill_workers").select("*").eq("unit_id", uid).order("name")), rng("mill_labour"), rng("mill_incoming"), rng("mill_outgoing"), rng("mill_production"),
+    q(sb.from("v_mill_cash").select("*").eq("unit_id", uid).gte("day", from).lte("day", to).order("day")),
+    q(sb.from("mill_days").select("day,holiday").eq("unit_id", uid).gte("day", from).lte("day", to)),
+    q(sb.from("mill_expenses").select("*").eq("unit_id", uid).gte("day", from).lte("day", to)),
+    vehIds.length ? q(sb.from("mill_expenses").select("*").in("vehicle_id", vehIds).gte("day", from).lte("day", to)) : [],
+    q(sb.from("mill_stock").select("*").eq("unit_id", uid).lte("day", to).order("day")),
+    q(sb.from("mill_suppliers").select("id,name").eq("unit_id", uid))]);
+  const att = workers.length ? await q(sb.from("mill_attendance").select("*").in("worker_id", workers.map(w => w.id)).gte("day", from).lte("day", to)) : [];
+  return {workers, att, labour, inc, out, prod, cash, mdays, xs: xs.filter(x => !x.vehicle_id), vx, stock, sups};
+}
+function millPL(D, from, to){
+  const inR = d => d >= from && d <= to, f = xs => xs.filter(x => inR(x.day)), days = [];
+  for (let d = from; d <= to; d = addDays(d, 1)) days.push(d);
+  const inc = f(D.inc), out = f(D.out), cash = f(D.cash), labour = f(D.labour), att = D.att.filter(a => inR(a.day)), xs = f(D.xs), vx = f(D.vx), prod = f(D.prod);
+  const supN = id => (D.sups.find(z => z.id === id) || {}).name || "";
+  const P = weekPay(D.workers.filter(w => att.some(a => a.worker_id === w.id)), att, labour, days), groups = payGroups(P.rows);
+  const outs = cash.filter(x => x.direction === "out" && x.source !== "sale" && !x.by_owner);
+  const exp = outs.filter(x => x.category === "Expense"), tea = outs.filter(x => x.category === "Tea"), other = outs.filter(x => x.category === "Other");
+  const byKey = (xs, key, val = x => x.amount) => { const o = {}; xs.forEach(x => { const k = key(x); o[k] = (o[k] || 0) + Number(val(x) || 0); }); return Object.entries(o).map(([k, v]) => ({txt: k, amt: r2(v)})).sort((a, b) => b.amt - a.amt); };
+  const sold = out.map(x => ({x, v: x.sale_value != null ? Number(x.sale_value) : Number(x.amount_received) > 0 ? Number(x.amount_received) : null}));
+  const salesItems = sold.filter(s => s.v != null).map(s => ({day: s.x.day, txt: s.x.item + " · " + qn(s.x.qty) + " " + s.x.qty_unit + (s.x.rate != null ? " @ " + inr(s.x.rate) : " · cash sale") + (s.x.buyer ? " · " + s.x.buyer : "") + (s.x.vehicle_no ? " · " + s.x.vehicle_no : ""), amt: r2(s.v), x: s.x})).sort((a, b) => b.amt - a.amt);
+  const woodLoads = inc.filter(x => x.amount != null);
+  const costs = [
+    {key:"wood", label:"Wood bought (incoming loads)", amt: sumOf(woodLoads), items: woodLoads.map(x => ({day: x.day, txt: x.wood + " · " + qn(x.qty) + " " + x.qty_unit + " @ " + inr(x.rate) + [supN(x.supplier_id) || x.from_name, x.vehicle_no].filter(Boolean).map(z => " · " + z).join(""), amt: Number(x.amount)})).sort((a, b) => b.amt - a.amt)},
+    ...groups.map(g => ({key:"wages", label: groups.length > 1 ? "Wages · " + g.name : "Wages (attendance)", amt: g.total, items: g.rows.filter(r => r.pay).map(r => ({txt: r.w.name + ": " + daysTxt(r.worked) + " day" + (r.worked === 1 ? "" : "s") + (r.ot ? " + OT " + r.ot : ""), amt: r.pay})).sort((a, b) => b.amt - a.amt)})),
+    {key:"nmr", label:"NMR (outside labour)", amt: P.lab, items: nmrLines(labour).sort((a, b) => b.amt - a.amt)},
+    {key:"exp", label:"Expenses (cash book)", amt: sumOf(exp), items: byKey(exp, x => x.item || x.description || "Expense")},
+    {key:"tea", label:"Tea", amt: sumOf(tea), items: tea.map(x => ({day: x.day, txt: x.description || "Tea", amt: Number(x.amount)}))},
+    {key:"other", label:"Other cash payments", amt: sumOf(other), items: other.map(x => ({day: x.day, txt: x.description || "Other", amt: Number(x.amount)})).sort((a, b) => b.amt - a.amt)},
+    {key:"millx", label:"Mill expenses (Expenses page)", amt: sumOf(xs), items: byKey(xs, x => x.item + (x.kind === "monthly" ? " (monthly)" : ""))},
+    {key:"veh", label:"Vehicles of this mill", amt: sumOf(vx), items: byKey(vx, x => vehNo(x.vehicle_id) + " · " + (XKIND[x.kind] || x.kind))}
+  ].filter(c => c.amt > 0).sort((a, b) => b.amt - a.amt);
+  const sales = sumOf(salesItems, x => x.amt), cost = sumOf(costs, c => c.amt), profit = r2(sales - cost);
+  const open = [...D.stock].reverse().find(x => x.day < from) || null, close = [...D.stock].reverse().find(x => x.day >= from && x.day <= to) || null;
+  const qty = xs => byKey(xs.filter(x => x.qty != null), x => x.qty_unit, x => x.qty).map(o => qn(o.amt) + " " + o.txt);
+  const t = today();
+  return {from, to, P, sales, salesItems, costs, cost, profit, open, close, afterStock: open && close ? r2(profit + Number(close.value) - Number(open.value)) : null,
+    noRate: inc.filter(x => x.amount == null), noSale: sold.filter(s => s.v == null).map(s => s.x), notMeasured: prod.filter(x => x.qty == null).length,
+    unsaved: days.filter(d => d <= t && !isSunday(d) && !D.mdays.some(m => m.day === d)), missingWage: P.missingWage,
+    qIn: qty(inc), qOut: qty(out), qProd: qty(prod), loadsIn: inc.length, loadsOut: out.length};
+}
+function plReasons(R, Prev, word){
+  if (!R.sales && !R.cost) return [`Nothing with a money value is entered for this ${word} yet.`];
+  const L = [`Sales ${inr(R.sales)} from ${plural(R.salesItems.length, "load", "loads")}; costs ${inr(R.cost)}.`];
+  if (R.costs.length) L.push("Biggest costs: " + R.costs.slice(0, 3).map(c => `${c.label} ${inr(c.amt)} (${R.cost ? Math.round(c.amt / R.cost * 100) : 0}%)`).join(", ") + ".");
+  const wood = (R.costs.find(c => c.key === "wood") || {}).amt || 0;
+  if (R.profit < 0 && !R.sales) L.push(`No sales are counted for this ${word}${R.noSale.length ? ` (${plural(R.noSale.length, "outgoing load has", "outgoing loads have")} no sale rate yet)` : ""}.`);
+  else if (R.profit < 0 && wood > R.sales) L.push(`More wood was bought (${inr(wood)}) than was sold (${inr(R.sales)}). Wood not yet sawn or sold is still in the yard, so this ${word} looks like a loss until it is sold.`);
+  else if (R.profit < 0) L.push(`Costs were ${inr(-R.profit)} more than the sales.`);
+  if (Prev && (Prev.sales || Prev.cost)) {
+    const lab = c => c.label, pm = Object.fromEntries(Prev.costs.map(c => [lab(c), c.amt])), cm = Object.fromEntries(R.costs.map(c => [lab(c), c.amt]));
+    const ch = [...new Set([...Object.keys(pm), ...Object.keys(cm)])].map(k => [k, r2((cm[k] || 0) - (pm[k] || 0))]).filter(x => x[1]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0];
+    L.push(`Last ${word}: ${Prev.profit >= 0 ? "profit" : "loss"} ${inr(Math.abs(Prev.profit))}. Sales ${R.sales >= Prev.sales ? "up" : "down"} ${inr(Math.abs(R.sales - Prev.sales))}, costs ${R.cost >= Prev.cost ? "up" : "down"} ${inr(Math.abs(R.cost - Prev.cost))}${ch ? `; the biggest change: ${ch[0]} ${ch[1] > 0 ? "up" : "down"} ${inr(Math.abs(ch[1]))}` : ""}.`);
+  }
+  if (R.afterStock != null) L.push(`After the change in the yard's stock (${inr(R.open.value)} → ${inr(R.close.value)}): ${R.afterStock >= 0 ? "profit" : "loss"} ${inr(Math.abs(R.afterStock))}.`);
+  return L;
+}
+async function renderMillPL(uid){
+  const h0 = here(), t = today(), st = (S.plView && S.plView[uid]) || {kind:"week", start: weekStartOf(t)};
+  const kind = st.kind, from = st.start, to = kind === "week" ? addDays(from, 6) : monthEnd(from.slice(0, 7)), word = kind === "week" ? "week" : "month";
+  const pFrom = kind === "week" ? addDays(from, -7) : addMonths(from.slice(0, 7), -1) + "-01", pTo = addDays(from, -1);
+  chrome("Profit or loss", {back:true, nav:"mhome"});
+  $("app").innerHTML = `<div class="empty">Loading…</div>`;
+  await loadMill();
+  if (here() !== h0) return;
+  const U = S.units.find(u => u.id === uid); if (!U) { location.replace("#/m"); return; }
+  if (S.curUnit !== uid) { S.curUnit = uid; setNav(); }
+  let D;
+  try { D = await loadPLData(uid, pFrom, to); } catch(e) { if (here() === h0) $("app").innerHTML = `<div class="empty">${esc(errText(e))}</div>`; return; }
+  if (here() !== h0) return;
+  const label = kind === "week" ? weekLabel(from) : monthName(from.slice(0, 7));
+  chrome("Profit or loss", {back:true, nav:"mhome", sub: U.name + " · " + label});
+  const R = millPL(D, from, to), Prev = millPL(D, pFrom, pTo), why = plReasons(R, Prev, word);
+  const isCur = t >= from && t <= to, pl = v => `<span style="color:${v >= 0 ? "var(--green)" : "var(--red)"}">${v >= 0 ? "Profit" : "Loss"} ${inr(Math.abs(v))}</span>`;
+  const warn = [
+    R.noRate.length ? `<b>${plural(R.noRate.length, "incoming load has", "incoming loads have")} no rate</b>, so ${R.noRate.length > 1 ? "their" : "its"} cost is not counted: ${R.noRate.map(x => `<a href="${mbHref(uid, "/d/" + x.day)}">${esc(dNum(x.day))} ${esc(x.wood)} ${esc(qn(x.qty))} ${esc(x.qty_unit)}</a>`).join(", ")}` : "",
+    R.noSale.length ? `<b>${plural(R.noSale.length, "outgoing load has", "outgoing loads have")} no sale rate and no cash</b>, so ${R.noSale.length > 1 ? "they are" : "it is"} not counted as sales: ${R.noSale.map(x => `<a href="${mbHref(uid, "/d/" + x.day)}">${esc(dNum(x.day))} ${esc(x.item)} ${esc(qn(x.qty))} ${esc(x.qty_unit)}</a>`).join(", ")}` : "",
+    R.unsaved.length ? `${plural(R.unsaved.length, "day is", "days are")} not saved yet (${R.unsaved.slice(0, 6).map(d => `<a href="${mbHref(uid, "/d/" + d)}">${esc(dNum(d))}</a>`).join(", ")}${R.unsaved.length > 6 ? "…" : ""}): the figures may still change.` : "",
+    R.missingWage.length ? `No daily wage for ${esc(R.missingWage.join(", "))}: their wages count as ₹0.` : ""].filter(Boolean);
+  const sec = (c, i) => `<details class="plsec"${i === 0 ? " open" : ""}><summary><span class="grow">${esc(c.label)}</span><span class="small mut">${R.cost ? Math.round(c.amt / R.cost * 100) : 0}%</span><b class="num">${inr(c.amt)}</b></summary>
+    ${c.items.map(x => `<div class="tot"><span>${x.day ? esc(dNum(x.day)) + " · " : ""}${esc(x.txt)}</span><span class="num">${inr(x.amt)}</span></div>`).join("")}</details>`;
+  let h = `<div class="card"><div class="seg" role="group" aria-label="Period" style="margin-bottom:8px"><button type="button" class="segb" data-plk="week" aria-pressed="${kind === "week"}">Week</button><button type="button" class="segb" data-plk="month" aria-pressed="${kind === "month"}">Month</button></div>
+    <div class="sect" style="margin:0"><button class="btn sm" id="plPrev" aria-label="Previous ${word}">‹</button><h3 class="grow" style="text-align:center">${esc(label)}</h3><button class="btn sm" id="plNext" aria-label="Next ${word}" ${isCur ? "disabled" : ""}>›</button></div>
+    ${isCur ? `<p class="tiny mut" style="text-align:center;margin:4px 0 0">This ${word}, so far</p>` : ""}</div>
+    <div class="plres ${R.profit < 0 ? "loss" : "gain"}"><div class="small">${esc(U.name)} · ${esc(label)}</div><div class="big num">${R.profit >= 0 ? "Profit" : "Loss"} ${inr(Math.abs(R.profit))}</div>
+      <div class="row" style="gap:18px;margin-top:4px"><span class="small">Sales <b class="num">${inr(R.sales)}</b></span><span class="small">Costs <b class="num">${inr(R.cost)}</b></span></div></div>
+    <div class="card"><h3>Why</h3><ul class="why">${why.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>
+    ${warn.length ? `<div class="banner amber" style="display:block"><b>Check first</b><ul class="why" style="margin:6px 0 0">${warn.map(x => `<li>${x}</li>`).join("")}</ul>${isOwner() ? `<p class="tiny" style="margin:6px 0 0">Tap a load to open its day and set the rate (Edit on the load).</p>` : ""}</div>` : ""}
+    <div class="card"><h3>Money in · sales</h3>${R.salesItems.length ? R.salesItems.map(x => `<div class="tot"><span>${esc(dNum(x.day))} · ${esc(x.txt)}</span><span class="num">${inr(x.amt)}</span></div>`).join("") : `<p class="small mut" style="margin:2px 0">No sales counted.</p>`}
+      <div class="tot big"><span>Sales</span><span class="num">${inr(R.sales)}</span></div></div>
+    <div class="card"><h3>Money out · costs</h3><p class="tiny mut" style="margin:0 0 6px">Biggest first. Tap a line to see its entries.</p>${R.costs.length ? R.costs.map(sec).join("") : `<p class="small mut" style="margin:2px 0">No costs counted.</p>`}
+      <div class="tot big"><span>Costs</span><span class="num">${inr(R.cost)}</span></div></div>
+    <div class="card"><div class="tot"><span>Sales</span><span class="num">${inr(R.sales)}</span></div><div class="tot"><span>− Costs</span><span class="num">${inr(R.cost)}</span></div>
+      <div class="tot big"><span>${R.profit >= 0 ? "Profit" : "Loss"}</span><span class="num" style="color:${R.profit >= 0 ? "var(--green)" : "var(--red)"}">${inr(Math.abs(R.profit))}</span></div>
+      <p class="tiny mut" style="margin:6px 0 0">Not counted again: advances to suppliers (the wood is), wage and NMR payments from the cash (the attendance is), money from the owner.</p></div>
+    <div class="card"><h3>Stock in the yard</h3>
+      <div class="tot"><span>At the start${R.open ? " (" + esc(dNum(R.open.day)) + ")" : ""}</span><span class="num">${R.open ? inr(R.open.value) : "—"}</span></div>
+      <div class="tot"><span>At the end${R.close ? " (" + esc(dNum(R.close.day)) + ")" : ""}</span><span class="num">${R.close ? inr(R.close.value) : "—"}</span></div>
+      ${R.afterStock != null ? `<div class="tot big"><span>Profit after stock</span><span class="num">${pl(R.afterStock)}</span></div><p class="tiny mut" style="margin:4px 0 0">= ${R.profit >= 0 ? "profit" : "loss"} ${inr(Math.abs(R.profit))} ${Number(R.close.value) >= Number(R.open.value) ? "+" : "−"} stock change ${inr(Math.abs(Number(R.close.value) - Number(R.open.value)))}</p>` : `<p class="small mut" style="margin:6px 0">Wood bought and not yet sold makes a week look like a loss. Write the value of the logs and sawn sizes in the yard at the end of each ${word} to see the profit after stock (opening stock + costs = sales + closing stock).</p>`}
+      <button class="btn sm" id="plStock">+ Stock value</button></div>
+    <div class="card"><h3>Quantities</h3>${[["Wood in (" + plural(R.loadsIn, "load", "loads") + ")", R.qIn], ["Production", R.qProd], ["Went out (" + plural(R.loadsOut, "load", "loads") + ")", R.qOut]].map(([k, v]) => `<div class="tot"><span>${esc(k)}</span><span class="num" style="text-align:right">${v.length ? v.map(esc).join("<br>") : "—"}</span></div>`).join("")}${R.notMeasured ? `<p class="tiny" style="color:var(--amber);margin:4px 0 0">${plural(R.notMeasured, "cutting entry is", "cutting entries are")} not measured yet.</p>` : ""}</div>
+    <div class="row" style="margin:10px 0"><button class="btn pri grow" id="plPdf">Share PDF</button><button class="btn grow" id="plWa">WhatsApp</button></div>`;
+  $("app").innerHTML = h;
+  const set = v => { S.plView = {...(S.plView || {}), [uid]: v}; renderMillPL(uid); };
+  document.querySelectorAll("[data-plk]").forEach(b => b.onclick = () => set(b.dataset.plk === "week" ? {kind:"week", start: weekStartOf(from <= t && to >= t ? t : from)} : {kind:"month", start: from.slice(0, 7) + "-01"}));
+  $("plPrev").onclick = () => set({kind, start: kind === "week" ? addDays(from, -7) : addMonths(from.slice(0, 7), -1) + "-01"});
+  $("plNext").onclick = () => set({kind, start: kind === "week" ? addDays(from, 7) : addMonths(from.slice(0, 7), 1) + "-01"});
+  $("plStock").onclick = async () => {
+    const v = await sheet({title:"Stock in the yard", intro:"The value of the logs and sawn sizes in this mill's yard at the end of a day, as you count it. Used only for the profit after stock.", fields:[
+      {id:"day", label:"Date", type:"date", value: to > t ? t : to, required:true}, {id:"value", label:"Value (₹)", type:"number", min:0, required:true}, {id:"note", label:"Note (optional)", type:"text", placeholder:"e.g. 40 logs, 120 CFT palaks"}], ok:"Save"});
+    if (!v) return;
+    const val = Number(v.value); if (!(val >= 0) || v.value === "") return toast("Enter the value.", true);
+    try { await q(sb.from("mill_stock").upsert({unit_id: uid, day: v.day, value: val, note: v.note || null}, {onConflict:"unit_id,day"})); toast("Saved."); renderMillPL(uid); } catch(e) { toast(errText(e), true); }
+  };
+  const text = () => [`*${U.name}* · ${label}`, `${R.profit >= 0 ? "Profit" : "Loss"}: *${inr(Math.abs(R.profit))}*`, `Sales ${inr(R.sales)} · Costs ${inr(R.cost)}`, "", ...R.costs.map(c => `${c.label}: ${inr(c.amt)}`), "", ...why,
+    ...(R.noRate.length || R.noSale.length ? ["", `Not counted: ${[R.noRate.length ? plural(R.noRate.length, "incoming load", "incoming loads") + " without rate" : "", R.noSale.length ? plural(R.noSale.length, "outgoing load", "outgoing loads") + " without sale rate" : ""].filter(Boolean).join(", ")}`] : [])].join("\n");
+  $("plWa").onclick = () => window.open("https://wa.me/?text=" + encodeURIComponent(text()), "_blank", "noopener");
+  $("plPdf").onclick = async () => { const b = $("plPdf"); b.disabled = true; b.textContent = "Preparing…"; try { await plPdf(U, label, R, why); } catch(e) { toast(errText(e), true); } b.disabled = false; b.textContent = "Share PDF"; };
+}
+async function plPdf(U, label, R, why){
+  await loadJs(JSPDF_URL, () => window.jspdf && window.jspdf.jsPDF);
+  await loadJs(AUTOTABLE_URL, () => window.jspdf && window.jspdf.jsPDF && window.jspdf.jsPDF.API && window.jspdf.jsPDF.API.autoTable);
+  const { jsPDF } = window.jspdf, doc = new jsPDF({unit:"mm", format:"a4"}), M = 14;
+  const plain = s => String(s ?? "").replace(/[–—]/g, "-").replace(/½/g, "1/2").replace(/×/g, "x").replace(/→/g, "to").replace(/₹\s?/g, "Rs. ").replace(/[^\x20-\x7E\n]/g, "");
+  const rs = v => (v < 0 ? "- " : "") + "Rs. " + Math.abs(Number(v || 0)).toLocaleString("en-IN", {maximumFractionDigits:2});
+  try { const lg = await logoPng(); doc.addImage(lg.data, "PNG", M, 6, 16 * lg.ratio, 16); } catch(e) {}
+  doc.setFont("helvetica", "bold"); doc.setFontSize(15); doc.text(plain(U.name + " - profit or loss"), 105, 14, {align:"center"});
+  doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.text(plain(label), 105, 20, {align:"center"});
+  const base = {theme:"grid", margin:{left:M, right:M}, styles:{font:"helvetica", fontSize:9.5, cellPadding:1.8, lineColor:[60, 60, 60], lineWidth:0.2, textColor:[20, 20, 20]}, headStyles:{fillColor:[27, 67, 50], textColor:255, fontStyle:"bold"}, showHead:"everyPage"};
+  const body = [[{content:"Sales", styles:{fontStyle:"bold"}}, {content: rs(R.sales), styles:{halign:"right", fontStyle:"bold"}}], ...R.salesItems.map(x => ["   " + plain(dNum(x.day) + " · " + x.txt), {content: rs(x.amt), styles:{halign:"right"}}])];
+  R.costs.forEach(c => { body.push([{content: plain(c.label), styles:{fontStyle:"bold"}}, {content: rs(c.amt), styles:{halign:"right", fontStyle:"bold"}}]); c.items.forEach(x => body.push(["   " + plain((x.day ? dNum(x.day) + " · " : "") + x.txt), {content: rs(x.amt), styles:{halign:"right"}}])); });
+  body.push([{content:"Costs", styles:{fontStyle:"bold"}}, {content: rs(R.cost), styles:{halign:"right", fontStyle:"bold"}}]);
+  body.push([{content: R.profit >= 0 ? "Profit" : "Loss", styles:{fontStyle:"bold", fillColor:[247, 243, 238]}}, {content: rs(Math.abs(R.profit)), styles:{halign:"right", fontStyle:"bold", fillColor:[247, 243, 238]}}]);
+  if (R.afterStock != null) body.push([plain(`After stock (${inr(R.open.value)} to ${inr(R.close.value)})`), {content: (R.afterStock >= 0 ? "Profit " : "Loss ") + rs(Math.abs(R.afterStock)), styles:{halign:"right"}}]);
+  doc.autoTable({...base, startY:27, head:[["", "Amount"]], body, columnStyles:{1:{cellWidth:42}}});
+  let y = doc.lastAutoTable.finalY + 8; doc.setFont("helvetica", "bold"); doc.setFontSize(11); if (y > 260) { doc.addPage(); y = 16; } doc.text("Why", M, y); doc.setFont("helvetica", "normal"); doc.setFontSize(9.5);
+  why.forEach(w => { const lines = doc.splitTextToSize(plain("- " + w), 182); y += 5; if (y + lines.length * 4.5 > 285) { doc.addPage(); y = 16; } doc.text(lines, M, y); y += (lines.length - 1) * 4.5; });
+  doc.setFontSize(8.5); doc.text(plain("Made " + new Date().toLocaleString("en-IN", {timeZone:"Asia/Kolkata"}) + " by " + (S.me.full_name || "")), M, Math.min(y + 8, 290));
+  const name = (U.name + "_profit_" + R.from).replace(/[^\w.-]+/g, "_") + ".pdf", blob = doc.output("blob");
+  const file = typeof File === "function" ? new File([blob], name, {type:"application/pdf"}) : null;
+  if (file && navigator.canShare && navigator.canShare({files:[file]})) { try { await navigator.share({files:[file], title: U.name + " · profit or loss"}); return; } catch(e) { if (e && e.name === "AbortError") return; } }
+  doc.save(name);
 }
 
 /* ---------- Mill home ---------- */
@@ -4028,6 +4360,9 @@ async function renderSettings(){
     <label class="row" style="margin-bottom:10px"><input type="checkbox" id="sPhoto" ${photoRequired() ? "checked" : ""} style="width:22px;height:22px"> <span>Driver photo with truck is compulsory</span></label>
     <label class="row" style="margin-bottom:12px"><input type="checkbox" id="sSlip" ${slipRequired() ? "checked" : ""} style="width:22px;height:22px"> <span>Every sawmill needs a weigh slip before the truck is Loaded</span></label>
     <button class="btn pri block" id="sRules">Save loading rules</button></div>
+    <div class="card"><h3>Mills App: earlier days</h3><p class="small mut">The supervisor writes the register on paper and types it in later. Mill staff can fill or correct a day that is not saved yet, up to this many days back. A saved day is locked; you can reopen it. 0 = today only.</p>
+    <label class="f"><span>Days back</span><input class="in" id="mBack" type="number" inputmode="numeric" min="0" max="31" step="1" value="${esc(millBack())}"></label>
+    <button class="btn pri block" id="mBackSave">Save</button></div>
     <div class="card"><h3>Wood types</h3><p class="small">${S.woods.map(esc).join(" · ")}</p>${can("plan") ? `<button class="btn sm" id="addWood">+ Add wood type</button>` : ""}</div>
     ${can("expenses") ? `<div class="card"><h3>Expense categories</h3><p class="small">${S.expCats.map(esc).join(" · ")}</p><button class="btn sm" id="addCat">+ Add category</button></div>` : ""}`;
   $("sSave").onclick = async () => {
@@ -4052,6 +4387,8 @@ async function renderSettings(){
     try { await q(sb.from("app_settings").update({value: $("sPhoto").checked ? 1 : 0}).eq("key", "driver_photo_required")); await q(sb.from("app_settings").update({value: $("sSlip").checked ? 1 : 0}).eq("key", "weigh_slip_required")); await loadMasters(); toast("Saved."); }
     catch(e) { toast(errText(e), true); }
   };
+  $("mBackSave").onclick = async () => { const n = Number($("mBack").value); if (!(Number.isInteger(n) && n >= 0 && n <= 31)) return toast("Days back: a whole number from 0 to 31.", true);
+    try { await q(sb.from("app_settings").update({value:n}).eq("key", "mill_days_back")); await loadMasters(); toast("Saved."); } catch(e) { toast(errText(e), true); } };
   const aw = $("addWood"); if (aw) aw.onclick = async () => { const v = await sheet({title:"Add wood type", fields:[{id:"name", label:"Name", type:"text", required:true}], ok:"Add"}); if (!v) return; try { await q(sb.from("wood_types").insert({name:v.name})); toast("Added."); renderSettings(); } catch(e) { toast(errText(e), true); } };
   const ac = $("addCat"); if (ac) ac.onclick = async () => { const v = await sheet({title:"Add expense category", fields:[{id:"name", label:"Name", type:"text", required:true}], ok:"Add"}); if (!v) return; try { await q(sb.from("expense_categories").insert({name:v.name})); toast("Added."); renderSettings(); } catch(e) { toast(errText(e), true); } };
 }

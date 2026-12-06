@@ -1,4 +1,4 @@
--- TimberTrack (Aditya Traders): complete database for app version 3.18.1.
+-- TimberTrack (Aditya Traders): complete database for app version 3.19.
 --
 -- Builds everything from scratch on a new Supabase project:
 --   tables, views, row-level security, triggers, permission helpers,
@@ -567,6 +567,25 @@ begin
 end $$;
 
 --
+-- Name: v2_mill_day_open(bigint, date); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.v2_mill_day_open(p_unit bigint, p_day date) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select p_day = public.v2_today()
+      or (public.v2_mill_window(p_day)
+          and not exists (select 1 from public.mill_days d where d.unit_id = p_unit and d.day = p_day));
+$$;
+
+--
+-- Name: FUNCTION v2_mill_day_open(p_unit bigint, p_day date); Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON FUNCTION public.v2_mill_day_open(p_unit bigint, p_day date) IS 'Mill staff may fill this mill''s day: today, or an earlier unsaved day within mill_days_back.';
+
+--
 -- Name: v2_mill_history(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -612,11 +631,39 @@ CREATE FUNCTION public.v2_mill_rules() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO ''
     AS $$
-declare today date := public.v2_today(); free boolean;
+declare today date := public.v2_today(); free boolean; book boolean; u_old bigint; u_new bigint;
 begin
   if auth.uid() is null then return coalesce(new, old); end if;   -- server-side
   free := public.is_owner() or (tg_table_name = 'mill_expenses' and public.v2_office());
-  if not free then
+  book := tg_table_name in ('mill_attendance', 'mill_production', 'mill_incoming', 'mill_outgoing', 'mill_cash', 'mill_labour', 'mill_days');
+  if not free and book then
+    -- The day book (3.19): today, or an earlier day that is not saved, up to mill_days_back days ago.
+    if tg_table_name = 'mill_attendance' then
+      if tg_op <> 'DELETE' then u_new := public.v2_worker_unit(new.worker_id); end if;
+      if tg_op <> 'INSERT' then u_old := public.v2_worker_unit(old.worker_id); end if;
+    else
+      if tg_op <> 'DELETE' then u_new := new.unit_id; end if;
+      if tg_op <> 'INSERT' then u_old := old.unit_id; end if;
+    end if;
+    if tg_op = 'INSERT' and not public.v2_mill_day_open(u_new, new.day) then
+      raise exception '%', case when new.day > today then 'A day that has not come yet cannot be filled.'
+                                when not public.v2_mill_window(new.day) then 'This day is too far back. Ask the owner to fill it.'
+                                else 'This day is saved. Ask the owner to reopen it to correct it.' end using errcode = 'P0001';
+    end if;
+    if tg_op = 'UPDATE' and (new.day <> old.day or u_new is distinct from u_old) then
+      raise exception 'The date or the mill of an entry cannot be changed. Remove it and add it on the right day.' using errcode = 'P0001';
+    end if;
+    if tg_table_name = 'mill_days' and tg_op = 'DELETE' then
+      -- Reopening a saved day: the owner. Others: their own save of today, or their own holiday within the window.
+      if not (old.created_by = auth.uid() and (old.day = today or (old.holiday and public.v2_mill_window(old.day)))) then
+        raise exception 'Only the owner can reopen a saved day.' using errcode = 'P0001';
+      end if;
+    elsif tg_op in ('UPDATE', 'DELETE') and not public.v2_mill_day_open(u_old, old.day) then
+      raise exception '%', case when not public.v2_mill_window(old.day) then 'This day is too far back. Ask the owner to correct it.'
+                                else 'This day is saved. Ask the owner to reopen it to correct it.' end using errcode = 'P0001';
+    end if;
+  elsif not free then
+    -- Vehicle trips and mill expenses: today only (4 Dec rule, unchanged).
     if tg_op = 'INSERT' and new.day <> today then
       raise exception 'You can only fill in today. Ask the owner to correct an earlier day.' using errcode = 'P0001';
     end if;
@@ -658,6 +705,24 @@ begin
   if tg_op = 'UPDATE' then new.updated_at := now(); new.updated_by := coalesce(auth.uid(), new.updated_by); end if;
   return new;
 end $$;
+
+--
+-- Name: v2_mill_window(date); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.v2_mill_window(p_day date) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select p_day <= public.v2_today()
+     and p_day >= public.v2_today() - greatest(0, least(31, public.v2_setting('mill_days_back')))::int;
+$$;
+
+--
+-- Name: FUNCTION v2_mill_window(p_day date); Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON FUNCTION public.v2_mill_window(p_day date) IS 'True for today and for the days mill staff may still fill (owner setting mill_days_back).';
 
 --
 -- Name: v2_my_unit(); Type: FUNCTION; Schema: public; Owner: -
@@ -1515,11 +1580,17 @@ CREATE TABLE public.mill_cash (
     created_by uuid DEFAULT auth.uid(),
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_by uuid DEFAULT auth.uid(),
+    item text,
+    qty numeric(12,3),
+    qty_unit text,
     CONSTRAINT mill_cash_amount_check CHECK ((amount > (0)::numeric)),
     CONSTRAINT mill_cash_category_check CHECK (((length(TRIM(BOTH FROM category)) >= 1) AND (length(TRIM(BOTH FROM category)) <= 40))),
     CONSTRAINT mill_cash_check CHECK (((by_owner = false) OR ((direction = 'out'::text) AND (supplier_id IS NOT NULL)))),
     CONSTRAINT mill_cash_description_check CHECK (((description IS NULL) OR (length(description) <= 300))),
-    CONSTRAINT mill_cash_direction_check CHECK ((direction = ANY (ARRAY['in'::text, 'out'::text])))
+    CONSTRAINT mill_cash_direction_check CHECK ((direction = ANY (ARRAY['in'::text, 'out'::text]))),
+    CONSTRAINT mill_cash_item_check CHECK (((item IS NULL) OR (length(item) <= 60))),
+    CONSTRAINT mill_cash_qty_check CHECK (((qty IS NULL) OR (qty > (0)::numeric))),
+    CONSTRAINT mill_cash_qty_unit_check CHECK (((qty_unit IS NULL) OR (length(qty_unit) <= 12)))
 );
 
 --
@@ -1527,6 +1598,12 @@ CREATE TABLE public.mill_cash (
 --
 
 COMMENT ON TABLE public.mill_cash IS 'The mill cash book: money in (from the owner, other) and out (expenses, advances, wages). by_owner: an advance the owner paid directly, outside the mill cash.';
+
+--
+-- Name: COLUMN mill_cash.item; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.mill_cash.item IS 'For an expense: what was bought (Rope, Diesel, Engine oil…), as on the paper''s Expenditure list.';
 
 --
 -- Name: mill_cash_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -1685,9 +1762,11 @@ CREATE TABLE public.mill_incoming (
     created_by uuid DEFAULT auth.uid(),
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_by uuid DEFAULT auth.uid(),
+    permit_no text,
     CONSTRAINT mill_incoming_check CHECK (((supplier_id IS NOT NULL) OR (from_name IS NOT NULL))),
     CONSTRAINT mill_incoming_from_name_check CHECK (((from_name IS NULL) OR (length(from_name) <= 80))),
     CONSTRAINT mill_incoming_note_check CHECK (((note IS NULL) OR (length(note) <= 500))),
+    CONSTRAINT mill_incoming_permit_no_check CHECK (((permit_no IS NULL) OR (length(permit_no) <= 40))),
     CONSTRAINT mill_incoming_qty_check CHECK ((qty > (0)::numeric)),
     CONSTRAINT mill_incoming_qty_unit_check CHECK ((qty_unit = ANY (ARRAY['Kg'::text, 'Tons'::text, 'CFT'::text, 'Pieces'::text, 'RFT'::text, 'SFT'::text, 'CBM'::text]))),
     CONSTRAINT mill_incoming_rate_check CHECK (((rate IS NULL) OR (rate >= (0)::numeric))),
@@ -1700,6 +1779,12 @@ CREATE TABLE public.mill_incoming (
 --
 
 COMMENT ON TABLE public.mill_incoming IS 'Wood brought into the mill: from whom, what, how much; rate (owner or mill staff) gives the amount.';
+
+--
+-- Name: COLUMN mill_incoming.permit_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.mill_incoming.permit_no IS 'Transit permit or bill number that came with the wood (optional; exempted woods may have none).';
 
 --
 -- Name: mill_incoming_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -1730,9 +1815,17 @@ CREATE TABLE public.mill_labour (
     created_by uuid DEFAULT auth.uid(),
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_by uuid DEFAULT auth.uid(),
+    women integer DEFAULT 0 NOT NULL,
+    rate_men numeric(10,2),
+    rate_women numeric(10,2),
     CONSTRAINT mill_labour_amount_check CHECK (((amount IS NULL) OR (amount >= (0)::numeric))),
-    CONSTRAINT mill_labour_men_check CHECK (((men >= 1) AND (men <= 500))),
+    CONSTRAINT mill_labour_men_check CHECK (((men >= 0) AND (men <= 500))),
     CONSTRAINT mill_labour_note_check CHECK (((note IS NULL) OR (length(note) <= 300))),
+    CONSTRAINT mill_labour_rate_amount CHECK ((((rate_men IS NULL) AND (rate_women IS NULL)) OR ((amount IS NOT NULL) AND (amount = round((((men)::numeric * COALESCE(rate_men, (0)::numeric)) + ((women)::numeric * COALESCE(rate_women, (0)::numeric))), 2))))),
+    CONSTRAINT mill_labour_rate_men_check CHECK (((rate_men IS NULL) OR (rate_men >= (0)::numeric))),
+    CONSTRAINT mill_labour_rate_women_check CHECK (((rate_women IS NULL) OR (rate_women >= (0)::numeric))),
+    CONSTRAINT mill_labour_someone CHECK (((men + women) >= 1)),
+    CONSTRAINT mill_labour_women_check CHECK (((women >= 0) AND (women <= 500))),
     CONSTRAINT mill_labour_work_check CHECK (((work IS NULL) OR (length(work) <= 120)))
 );
 
@@ -1741,6 +1834,12 @@ CREATE TABLE public.mill_labour (
 --
 
 COMMENT ON TABLE public.mill_labour IS 'Outside labourers called for a day: how many, for what, how much they were paid.';
+
+--
+-- Name: COLUMN mill_labour.rate_men; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.mill_labour.rate_men IS 'Rate for one man for the day. With rates, amount = men × rate_men + women × rate_women (the paper''s NMR).';
 
 --
 -- Name: mill_labour_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -1766,7 +1865,7 @@ CREATE TABLE public.mill_outgoing (
     vehicle_no text,
     buyer text,
     item text NOT NULL,
-    qty numeric(12,3) NOT NULL,
+    qty numeric(14,4) NOT NULL,
     qty_unit text DEFAULT 'Tons'::text NOT NULL,
     amount_received numeric(12,2) DEFAULT 0 NOT NULL,
     note text,
@@ -1774,12 +1873,17 @@ CREATE TABLE public.mill_outgoing (
     created_by uuid DEFAULT auth.uid(),
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_by uuid DEFAULT auth.uid(),
+    permit_no text,
+    rate numeric(12,2),
+    sale_value numeric(14,2) GENERATED ALWAYS AS (round((qty * rate), 2)) STORED,
     CONSTRAINT mill_outgoing_amount_received_check CHECK ((amount_received >= (0)::numeric)),
     CONSTRAINT mill_outgoing_buyer_check CHECK (((buyer IS NULL) OR (length(buyer) <= 80))),
     CONSTRAINT mill_outgoing_item_check CHECK (((length(TRIM(BOTH FROM item)) >= 1) AND (length(TRIM(BOTH FROM item)) <= 120))),
     CONSTRAINT mill_outgoing_note_check CHECK (((note IS NULL) OR (length(note) <= 500))),
+    CONSTRAINT mill_outgoing_permit_no_check CHECK (((permit_no IS NULL) OR (length(permit_no) <= 40))),
     CONSTRAINT mill_outgoing_qty_check CHECK ((qty > (0)::numeric)),
     CONSTRAINT mill_outgoing_qty_unit_check CHECK ((qty_unit = ANY (ARRAY['Tons'::text, 'Kg'::text, 'CFT'::text, 'Pieces'::text, 'RFT'::text, 'SFT'::text, 'CBM'::text]))),
+    CONSTRAINT mill_outgoing_rate_check CHECK (((rate IS NULL) OR (rate >= (0)::numeric))),
     CONSTRAINT mill_outgoing_vehicle_no_check CHECK (((vehicle_no IS NULL) OR (length(vehicle_no) <= 20)))
 );
 
@@ -1788,6 +1892,18 @@ CREATE TABLE public.mill_outgoing (
 --
 
 COMMENT ON TABLE public.mill_outgoing IS 'What left the mill (firewood, planks, small village sales) and the money received for it (it goes into the cash book).';
+
+--
+-- Name: COLUMN mill_outgoing.permit_no; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.mill_outgoing.permit_no IS 'Permit or bill number given with the load (optional).';
+
+--
+-- Name: COLUMN mill_outgoing.rate; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.mill_outgoing.rate IS 'Sale rate per unit (optional; the owner or the mill sets it). sale_value = qty × rate.';
 
 --
 -- Name: mill_outgoing_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -1811,17 +1927,21 @@ CREATE TABLE public.mill_production (
     unit_id bigint NOT NULL,
     day date NOT NULL,
     item text NOT NULL,
-    qty numeric(12,3) NOT NULL,
+    qty numeric(14,4),
     qty_unit text DEFAULT 'CFT'::text NOT NULL,
     note text,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     created_by uuid DEFAULT auth.uid(),
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_by uuid DEFAULT auth.uid(),
+    size text,
+    lengths jsonb,
     CONSTRAINT mill_production_item_check CHECK (((length(TRIM(BOTH FROM item)) >= 1) AND (length(TRIM(BOTH FROM item)) <= 120))),
+    CONSTRAINT mill_production_lengths_check CHECK (((lengths IS NULL) OR ((jsonb_typeof(lengths) = 'array'::text) AND (jsonb_array_length(lengths) <= 50)))),
     CONSTRAINT mill_production_note_check CHECK (((note IS NULL) OR (length(note) <= 500))),
-    CONSTRAINT mill_production_qty_check CHECK ((qty > (0)::numeric)),
-    CONSTRAINT mill_production_qty_unit_check CHECK ((qty_unit = ANY (ARRAY['CFT'::text, 'Pieces'::text, 'Tons'::text, 'Kg'::text, 'RFT'::text, 'SFT'::text, 'CBM'::text])))
+    CONSTRAINT mill_production_qty_check CHECK (((qty IS NULL) OR (qty > (0)::numeric))),
+    CONSTRAINT mill_production_qty_unit_check CHECK ((qty_unit = ANY (ARRAY['CFT'::text, 'Pieces'::text, 'Tons'::text, 'Kg'::text, 'RFT'::text, 'SFT'::text, 'CBM'::text]))),
+    CONSTRAINT mill_production_size_check CHECK (((size IS NULL) OR (length(size) <= 40)))
 );
 
 --
@@ -1831,11 +1951,66 @@ CREATE TABLE public.mill_production (
 COMMENT ON TABLE public.mill_production IS 'What the mill cut that day (e.g. planks 3×2) and how much. Quantities are typed; no formula is assumed.';
 
 --
+-- Name: COLUMN mill_production.qty; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.mill_production.qty IS 'As counted by the mill (e.g. CFT). Empty until it is measured. Never calculated by the app.';
+
+--
+-- Name: COLUMN mill_production.size; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.mill_production.size IS 'Size as the mill writes it, e.g. 2×2 or 3×2.';
+
+--
+-- Name: COLUMN mill_production.lengths; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.mill_production.lengths IS 'Length lines as on the paper: [{"d": "6 ft", "pcs": 70}, …].';
+
+--
 -- Name: mill_production_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
 ALTER TABLE public.mill_production ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
     SEQUENCE NAME public.mill_production_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+--
+-- Name: mill_stock; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.mill_stock (
+    id bigint NOT NULL,
+    unit_id bigint NOT NULL,
+    day date NOT NULL,
+    value numeric(14,2) NOT NULL,
+    note text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by uuid DEFAULT auth.uid(),
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by uuid DEFAULT auth.uid(),
+    CONSTRAINT mill_stock_note_check CHECK (((note IS NULL) OR (length(note) <= 300))),
+    CONSTRAINT mill_stock_value_check CHECK ((value >= (0)::numeric))
+);
+
+--
+-- Name: TABLE mill_stock; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.mill_stock IS 'Value of wood and sawn sizes in a mill''s yard at the end of a day, as the owner counts it. Used only for profit after stock.';
+
+--
+-- Name: mill_stock_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.mill_stock ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.mill_stock_id_seq
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
@@ -1934,7 +2109,9 @@ CREATE TABLE public.mill_workers (
     updated_by uuid DEFAULT auth.uid(),
     daily_wage numeric(10,2),
     ot_amount numeric(10,2),
+    grp text,
     CONSTRAINT mill_workers_daily_wage_check CHECK (((daily_wage IS NULL) OR (daily_wage >= (0)::numeric))),
+    CONSTRAINT mill_workers_grp_check CHECK (((grp IS NULL) OR (length(grp) <= 30))),
     CONSTRAINT mill_workers_name_check CHECK (((length(TRIM(BOTH FROM name)) >= 1) AND (length(TRIM(BOTH FROM name)) <= 80))),
     CONSTRAINT mill_workers_ot_amount_check CHECK (((ot_amount IS NULL) OR (ot_amount >= (0)::numeric))),
     CONSTRAINT mill_workers_work_check CHECK (((work IS NULL) OR (length(work) <= 120)))
@@ -1945,6 +2122,12 @@ CREATE TABLE public.mill_workers (
 --
 
 COMMENT ON TABLE public.mill_workers IS 'Workers at our own mills, marked on the supervisor''s attendance sheet (they have no login).';
+
+--
+-- Name: COLUMN mill_workers.grp; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.mill_workers.grp IS 'Optional group on the weekly pay sheet; the paper shows a subtotal per group.';
 
 --
 -- Name: mill_workers_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -2462,7 +2645,10 @@ CREATE VIEW public.v_mill_cash WITH (security_invoker='true') AS
     c.by_owner,
     c.description,
     c.created_at,
-    c.created_by
+    c.created_by,
+    c.item,
+    c.qty,
+    c.qty_unit
    FROM public.mill_cash c
 UNION ALL
  SELECT o.id,
@@ -2476,7 +2662,10 @@ UNION ALL
     false AS by_owner,
     (o.item || COALESCE((' · '::text || o.buyer), ''::text)) AS description,
     o.created_at,
-    o.created_by
+    o.created_by,
+    NULL::text AS item,
+    NULL::numeric AS qty,
+    NULL::text AS qty_unit
    FROM public.mill_outgoing o
   WHERE (o.amount_received > (0)::numeric);
 
@@ -2828,6 +3017,20 @@ ALTER TABLE ONLY public.mill_outgoing
 
 ALTER TABLE ONLY public.mill_production
     ADD CONSTRAINT mill_production_pkey PRIMARY KEY (id);
+
+--
+-- Name: mill_stock mill_stock_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mill_stock
+    ADD CONSTRAINT mill_stock_pkey PRIMARY KEY (id);
+
+--
+-- Name: mill_stock mill_stock_unit_id_day_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mill_stock
+    ADD CONSTRAINT mill_stock_unit_id_day_key UNIQUE (unit_id, day);
 
 --
 -- Name: mill_suppliers mill_suppliers_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -3489,6 +3692,18 @@ CREATE TRIGGER mill_production_history AFTER DELETE OR UPDATE ON public.mill_pro
 CREATE TRIGGER mill_production_rules BEFORE INSERT OR DELETE OR UPDATE ON public.mill_production FOR EACH ROW EXECUTE FUNCTION public.v2_mill_rules();
 
 --
+-- Name: mill_stock mill_stock_history; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER mill_stock_history AFTER DELETE OR UPDATE ON public.mill_stock FOR EACH ROW EXECUTE FUNCTION public.v2_mill_history();
+
+--
+-- Name: mill_stock mill_stock_stamp; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER mill_stock_stamp BEFORE UPDATE ON public.mill_stock FOR EACH ROW EXECUTE FUNCTION public.v2_mill_stamp();
+
+--
 -- Name: mill_suppliers mill_suppliers_stamp; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -4034,6 +4249,27 @@ ALTER TABLE ONLY public.mill_production
 
 ALTER TABLE ONLY public.mill_production
     ADD CONSTRAINT mill_production_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES public.profiles(id) ON DELETE SET NULL;
+
+--
+-- Name: mill_stock mill_stock_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mill_stock
+    ADD CONSTRAINT mill_stock_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(id) ON DELETE SET NULL;
+
+--
+-- Name: mill_stock mill_stock_unit_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mill_stock
+    ADD CONSTRAINT mill_stock_unit_id_fkey FOREIGN KEY (unit_id) REFERENCES public.mill_units(id) ON DELETE RESTRICT;
+
+--
+-- Name: mill_stock mill_stock_updated_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mill_stock
+    ADD CONSTRAINT mill_stock_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES public.profiles(id) ON DELETE SET NULL;
 
 --
 -- Name: mill_suppliers mill_suppliers_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -4599,6 +4835,12 @@ ALTER TABLE public.mill_outgoing ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.mill_production ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: mill_stock; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.mill_stock ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: mill_suppliers; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -4789,6 +5031,30 @@ CREATE POLICY "owner adds targets" ON public.weekly_targets FOR INSERT TO authen
 --
 
 CREATE POLICY "owner adds vehicles" ON public.vehicles FOR INSERT TO authenticated WITH CHECK (( SELECT public.is_owner() AS is_owner));
+
+--
+-- Name: mill_stock owner and accountant add mill stock; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "owner and accountant add mill stock" ON public.mill_stock FOR INSERT TO authenticated WITH CHECK ((( SELECT public.is_owner() AS is_owner) OR ( SELECT public.has_perm('finance'::text) AS has_perm)));
+
+--
+-- Name: mill_stock owner and accountant change mill stock; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "owner and accountant change mill stock" ON public.mill_stock FOR UPDATE TO authenticated USING ((( SELECT public.is_owner() AS is_owner) OR ( SELECT public.has_perm('finance'::text) AS has_perm))) WITH CHECK ((( SELECT public.is_owner() AS is_owner) OR ( SELECT public.has_perm('finance'::text) AS has_perm)));
+
+--
+-- Name: mill_stock owner and accountant read mill stock; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "owner and accountant read mill stock" ON public.mill_stock FOR SELECT TO authenticated USING ((( SELECT public.is_owner() AS is_owner) OR ( SELECT public.has_perm('finance'::text) AS has_perm)));
+
+--
+-- Name: mill_stock owner and accountant remove mill stock; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "owner and accountant remove mill stock" ON public.mill_stock FOR DELETE TO authenticated USING ((( SELECT public.is_owner() AS is_owner) OR ( SELECT public.has_perm('finance'::text) AS has_perm)));
 
 --
 -- Name: loads owner deletes loads; Type: POLICY; Schema: public; Owner: -
@@ -5539,6 +5805,14 @@ REVOKE ALL ON FUNCTION public.v2_mill_day_check() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.v2_mill_day_check() TO service_role;
 
 --
+-- Name: FUNCTION v2_mill_day_open(p_unit bigint, p_day date); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.v2_mill_day_open(p_unit bigint, p_day date) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.v2_mill_day_open(p_unit bigint, p_day date) TO authenticated;
+GRANT ALL ON FUNCTION public.v2_mill_day_open(p_unit bigint, p_day date) TO service_role;
+
+--
 -- Name: FUNCTION v2_mill_history(); Type: ACL; Schema: public; Owner: -
 --
 
@@ -5565,6 +5839,14 @@ GRANT ALL ON FUNCTION public.v2_mill_rules() TO service_role;
 
 REVOKE ALL ON FUNCTION public.v2_mill_stamp() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.v2_mill_stamp() TO service_role;
+
+--
+-- Name: FUNCTION v2_mill_window(p_day date); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.v2_mill_window(p_day date) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.v2_mill_window(p_day date) TO authenticated;
+GRANT ALL ON FUNCTION public.v2_mill_window(p_day date) TO service_role;
 
 --
 -- Name: FUNCTION v2_my_unit(); Type: ACL; Schema: public; Owner: -
@@ -6010,6 +6292,20 @@ GRANT ALL ON SEQUENCE public.mill_production_id_seq TO authenticated;
 GRANT ALL ON SEQUENCE public.mill_production_id_seq TO service_role;
 
 --
+-- Name: TABLE mill_stock; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.mill_stock TO authenticated;
+GRANT ALL ON TABLE public.mill_stock TO service_role;
+
+--
+-- Name: SEQUENCE mill_stock_id_seq; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON SEQUENCE public.mill_stock_id_seq TO authenticated;
+GRANT ALL ON SEQUENCE public.mill_stock_id_seq TO service_role;
+
+--
 -- Name: TABLE mill_suppliers; Type: ACL; Schema: public; Owner: -
 --
 
@@ -6262,6 +6558,7 @@ INSERT INTO public.app_settings (key, value, label) VALUES ('size_large_from_ft'
 INSERT INTO public.app_settings (key, value, label) VALUES ('tally_len_max_ft', 8.5, 'Tally grid: longest length shown (ft)');
 INSERT INTO public.app_settings (key, value, label) VALUES ('tally_width_min_in', 4, 'Tally grid: narrowest width shown (in)');
 INSERT INTO public.app_settings (key, value, label) VALUES ('tally_width_max_in', 11, 'Tally grid: widest width shown (in)');
+INSERT INTO public.app_settings (key, value, label) VALUES ('mill_days_back', 7, 'Mill staff can fill a day that is not saved yet, up to this many days back (0 = today only)');
 
 -- Data for Name: expense_categories; Type: TABLE DATA; Schema: public; Owner: postgres
 
@@ -6721,4 +7018,13 @@ revoke all on function public.v2_mill_role_perms() from anon;
 revoke all on function public.v2_mill_role_perms() from authenticated;
 revoke all on function public.v2_mill_role_perms() from service_role; grant execute on function public.v2_mill_role_perms() to service_role;
 
+revoke all on function public.v2_mill_window(date) from public;
+revoke all on function public.v2_mill_window(date) from anon;
+revoke all on function public.v2_mill_day_open(bigint, date) from public;
+revoke all on function public.v2_mill_day_open(bigint, date) from anon;
+revoke all on table public.mill_stock from anon, authenticated, service_role;
+grant select, insert, update, delete on table public.mill_stock to authenticated;
+grant select, insert, update, delete, references, trigger, truncate on table public.mill_stock to service_role;
+revoke all on sequence public.mill_stock_id_seq from anon, authenticated, service_role;
+grant select, update, usage on sequence public.mill_stock_id_seq to authenticated, service_role;
 commit;
