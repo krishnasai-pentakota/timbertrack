@@ -138,7 +138,7 @@ try:
     pg.select_option("#rMill", label="Sri Lakshmi Saw Mill, Rajanagaram"); pg.wait_for_timeout(500); shot("15_rates")
     shot("15b_rates_history", ".card:has(h3:has-text('Rate history'))")
     ok("rate card keeps history (the 15 Nov large-size rise and the earlier rate)", lambda: truthy(pg.locator(".tl").count() >= 2, pg.locator(".tl").count()))
-    tl = pg.evaluate("JSON.parse(localStorage.getItem('at3_demo_db_v318')).t.load_tallies.map(t => [t.load_id, t.allocation_id, t.id])")
+    tl = pg.evaluate("JSON.parse(localStorage.getItem('at3_demo_db_v319')).t.load_tallies.map(t => [t.load_id, t.allocation_id, t.id])")
     ok("sample data has piece tallies", lambda: truthy(len(tl) >= 10, len(tl)))
     pg.goto(BASE + f"#/load/{tl[0][0]}"); wait_load()
     ok("a sample load shows its piece tally and From-tally items", lambda: (expect(pg.locator(".tally").first).to_contain_text("CFT"), expect(pg.locator(".item .na-pill", has_text="From tally").first).to_be_visible()))
@@ -393,7 +393,7 @@ try:
     shot("45_completed_note", ".card:has(h3:has-text('Truck stage'))")
 
     # ================================================= 3.15: attendance and daily updates
-    RAVI = pg.evaluate("JSON.parse(localStorage.getItem('at3_demo_db_v318')).t.profiles.find(p => p.full_name === 'Ravi').id")
+    RAVI = pg.evaluate("JSON.parse(localStorage.getItem('at3_demo_db_v319')).t.profiles.find(p => p.full_name === 'Ravi').id")
     TODAY = pg.evaluate("new Date().toLocaleDateString('en-CA', {timeZone: 'Asia/Kolkata'})")
     as_person("9848000001"); pg.goto(BASE + "#/"); pg.wait_for_selector("#attCard .banner", timeout=8000)
     ok("3.15: staff home asks Ravi for today's attendance (not marked yet), Add Truck still first", lambda: (expect(pg.locator("#attCard")).to_contain_text("Attendance not marked yet"), expect(pg.locator("main a.btn", has_text="+ Add Truck")).to_be_visible()))
@@ -404,7 +404,7 @@ try:
     pg.click("[data-mark=present]"); pg.wait_for_selector("[data-mark=present][aria-pressed=true]", timeout=8000)
     pg.click("#addVisit"); sheet({"place": "durga saw mill", "work": "Checked 300 CFT teak; loading tomorrow"}); pg.wait_for_selector("text=Checked 300 CFT teak", timeout=8000)
     pg.fill("#dayNote", "Truck for Durga fixed for tomorrow"); pg.click("#saveNote"); pg.wait_for_timeout(700)
-    vis = pg.evaluate("(id) => JSON.parse(localStorage.getItem('at3_demo_db_v318')).t.day_visits.filter(v => v.person_id === id && v.work.startsWith('Checked 300')).map(v => [v.place, v.sawmill_id !== null])", RAVI)
+    vis = pg.evaluate("(id) => JSON.parse(localStorage.getItem('at3_demo_db_v319')).t.day_visits.filter(v => v.person_id === id && v.work.startsWith('Checked 300')).map(v => [v.place, v.sawmill_id !== null])", RAVI)
     ok("3.15: the place is saved under the saved mill's name (typed in small letters), with the day-end note", lambda: (truthy(vis == [["Durga Saw Mill", True]], vis), expect(pg.locator(f".wkd[data-day='{TODAY}'] .am.am-present")).to_have_text("P")))
     shot("61_staff_my_day", full=True)
     past = pg.evaluate("""async (id) => { const y = new Date(Date.now() - 864e5).toLocaleDateString('en-CA', {timeZone: 'Asia/Kolkata'});
@@ -430,7 +430,7 @@ try:
     for _ in range(3):
         if pg.locator("table.attg .am-holiday").count(): break
         pg.click("#awPrev"); pg.wait_for_selector("table.attg"); pg.wait_for_timeout(300)
-    ok("3.15: earlier weeks: the owner's holiday (H) and owner-marked overtime show in the grid", lambda: truthy(pg.locator("table.attg .am-holiday").count() >= 11 and pg.evaluate("JSON.parse(localStorage.getItem('at3_demo_db_v318')).t.attendance.filter(a => a.overtime).length") >= 5, pg.locator("table.attg .am-holiday").count()))
+    ok("3.15: earlier weeks: the owner's holiday (H) and owner-marked overtime show in the grid", lambda: truthy(pg.locator("table.attg .am-holiday").count() >= 11 and pg.evaluate("JSON.parse(localStorage.getItem('at3_demo_db_v319')).t.attendance.filter(a => a.overtime).length") >= 5, pg.locator("table.attg .am-holiday").count()))
     shot("63_owner_attendance_holiday", full=True)
     pg.click("#awNow"); pg.wait_for_selector("#awNow", state="detached")
     pg.locator(f"table.attg a[href='#/attendance/{RAVI}']").click(); pg.wait_for_selector("#editTarget")
@@ -442,11 +442,11 @@ try:
     ok("3.15: the accountant marks their own day too and sees nobody else's", lambda: (expect(pg.locator("#navDay")).to_be_visible(), truthy(pg.locator("table.attg").count() == 0), expect(pg.locator("main")).not_to_contain_text("Ravi")))
 
     # ================================================= 3.16 / 3.18: the Mills App
-    DBK = "JSON.parse(localStorage.getItem('at3_demo_db_v318')).t"
+    DBK = "JSON.parse(localStorage.getItem('at3_demo_db_v319')).t"
     as_person("owner@adityatraders.demo"); pg.goto(BASE + "#/"); pg.wait_for_selector(".appsw")
     pg.click("[data-app=mill]"); pg.wait_for_selector(".millcard")
     ok("3.18: the owner's Mills App: Sabbavaram and Ramachandrapuram (+ Add New Mill), the van and two lorries, this week's spending", lambda: (truthy(pg.locator(".millcard").count() == 2, pg.locator(".millcard").count()),
-        expect(pg.locator(".millcard", has_text="Sabbavaram Mill")).to_contain_text("Week's pay"), expect(pg.locator("[data-addmill]")).to_be_visible(),
+        expect(pg.locator(".millcard", has_text="Sabbavaram Mill")).to_contain_text("Week's pay"), expect(pg.locator(".millcard", has_text="Sabbavaram Mill")).to_contain_text("This week"), expect(pg.locator("[data-addmill]")).to_be_visible(),
         expect(pg.locator("main")).to_contain_text("AP05TJ4321"), expect(pg.locator("main")).to_contain_text("Under repair"), expect(pg.locator(".tile.money").first).to_contain_text("₹"),
         truthy(pg.locator("#nav a:visible").all_inner_texts() == ["Home", "Today", "Week", "Vehicles", "Expenses", "More"], pg.locator("#nav a:visible").all_inner_texts())))
     shot("65_owner_mill_home", full=True)
@@ -460,8 +460,16 @@ try:
     shot("65c_day_book", full=True)
     UNIT = pg.evaluate(f"{DBK}.mill_units.find(u => u.name === 'Sabbavaram Mill').id")
     pg.goto(BASE + f"#/m/u/{UNIT}/week"); pg.wait_for_selector("#mwPdf")
-    ok("3.18: the week's pay (half day = half, OT fixed) with PDF, WhatsApp and Excel", lambda: (truthy(pg.locator("table.attg tbody tr").count() >= 8), expect(pg.locator(".tile.money")).to_contain_text("₹")))
+    ok("3.19: the week like the register: groups with subtotals, NMR row, weekly abstract, PDF, WhatsApp and Excel", lambda: (truthy(pg.locator("table.attg tbody tr").count() >= 8), expect(pg.locator("tr.sub", has_text="Saw subtotal")).to_be_visible(),
+        expect(pg.locator(".abs")).to_contain_text("Weekly abstract"), expect(pg.locator(".abs")).to_contain_text("Tea"), expect(pg.locator(".tile.money")).to_contain_text("₹")))
     shot("66_mill_week_pay", full=True)
+    pg.goto(BASE + f"#/m/u/{UNIT}/pl"); pg.wait_for_selector("#plPdf"); pg.click("#plPrev"); pg.wait_for_timeout(700); pg.wait_for_selector("#plPdf")
+    ok("3.19: the owner's profit or loss for last week: result, Why, sorted costs, sales, stock", lambda: (expect(pg.locator(".plres")).to_contain_text("₹"), expect(pg.locator("ul.why").first).to_contain_text("Biggest costs"),
+        truthy(pg.locator("details.plsec").count() >= 4, pg.locator("details.plsec").count()), expect(pg.locator(".card", has_text="Money in")).to_contain_text("@ ₹1,100")))
+    ok("3.19: last week: profit after stock (the owner's stock values)", lambda: expect(pg.locator(".card", has_text="Stock in the yard")).to_contain_text("Profit after stock"))
+    shot("66c_mill_profit_loss", full=True)
+    pg.click("[data-plk='month']"); pg.wait_for_timeout(700); pg.wait_for_selector("#plPdf")
+    shot("66d_mill_profit_month", full=True)
     pg.goto(BASE + f"#/m/u/{UNIT}/sup"); pg.wait_for_selector("#addSup")
     ok("3.18: wood suppliers with what we gave and what we got", lambda: truthy(pg.locator(".loadc").count() == 3))
     shot("66b_suppliers", full=True)
@@ -481,8 +489,14 @@ try:
     NAG = pg.evaluate(f"{DBK}.mill_workers.find(w => w.name === 'Nagesh').id")
     pg.click(f"[data-wm='{NAG}|present']"); pg.wait_for_selector(f"[data-wm='{NAG}|present'][aria-pressed=true]", timeout=8000)
     ok("3.16: one tap marks Nagesh present for today", lambda: truthy(pg.evaluate(f"(id) => {DBK}.mill_attendance.filter(a => a.worker_id === id && a.mark === 'present').length", NAG) >= 1))
-    pg.click(".step[data-step='cash']"); pg.wait_for_selector("#cashOut"); pg.click("#cashOut"); sheet({"category": "Expense", "amount": "100", "description": "Rope"}); pg.wait_for_timeout(400)
-    ok("3.18: Kittu adds today's rope in the cash book", lambda: truthy(pg.evaluate(f"{DBK}.mill_cash.filter(x => x.description === 'Rope' && x.amount === 100).length") >= 1))
+    pg.click(".step[data-step='cash']"); pg.wait_for_selector("#cashOut"); pg.click("#cashOut"); sheet({"category": "Expense", "item": "Rope", "qty": "1", "amount": "100"}); pg.wait_for_timeout(400)
+    ok("3.19: Kittu adds today's rope in the cash book (item, quantity, amount)", lambda: truthy(pg.evaluate(f"{DBK}.mill_cash.filter(x => x.item === 'Rope' && Number(x.qty) === 1 && x.amount === 100).length") >= 1))
+    pg.goto(BASE + f"#/m/u/{UNIT}"); pg.wait_for_selector(".mcal")
+    ok("3.19: Kittu's mill page lists the days not saved yet", lambda: expect(pg.locator(".banner.amber").first).to_contain_text("Not saved yet"))
+    shot("69b_supervisor_not_saved", full=False)
+    pg.locator(".banner.amber a.btn").first.click(); pg.wait_for_selector(".steps")
+    ok("3.19: an earlier day that is not saved opens for filling", lambda: (expect(pg.locator(".banner.amber").first).to_contain_text("Filling an earlier day"), expect(pg.locator("#daySave")).to_be_visible()))
+    shot("69c_supervisor_earlier_day", full=True)
     other = pg.evaluate(f"{DBK}.mill_units.find(u => u.name === 'Ramachandrapuram Mill').id")
     pg.goto(BASE + f"#/m/u/{other}"); pg.wait_for_timeout(800)
     ok("3.18: Kittu cannot open Ramachandrapuram's book", lambda: truthy(pg.url.endswith(f"#/m/u/{UNIT}"), pg.url))

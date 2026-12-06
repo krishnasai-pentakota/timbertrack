@@ -1,4 +1,4 @@
-"""Builds the stage-by-stage walkthrough page (out/guide.html) for app 3.18 from the demo screenshots.
+"""Builds the stage-by-stage walkthrough page (out/guide.html) for app 3.19 from the demo screenshots.
 Run test_demo.py first (it writes shots/*.png and shots/staff_loading_details.pdf)."""
 import html, os, subprocess
 from PIL import Image
@@ -162,22 +162,27 @@ SECTIONS = [
    ("62_owner_attendance_week", "Owner: everyone's week, with today's totals"),
    ("63_owner_attendance_holiday", "An earlier week: the owner's holiday and overtime"),
    ("64_owner_person_week", "One person's week: target, places and the change history")]),
- ("Mills App: each mill's day book, weekly pay, suppliers, cash book (3.18)", None, "Owner and accountant: every mill · Mill staff: their own mill only (Kittu: Sabbavaram Mill, Chinna: Ramachandrapuram Mill, Babu: the van)",
+ ("Mills App: each mill's day book like the paper register, the week, profit or loss (3.19)", None, "Owner and accountant: every mill · Mill staff: their own mill only (Kittu: Sabbavaram Mill, Chinna: Ramachandrapuram Mill, Babu: the van)",
   ["Opening page: tap Mills App and sign in. A mill login opens straight on its own mill; the owner and accountant see Our mills (each mill's day, people at work, week's pay, cash in hand) and + Add New Mill. People who use both apps get a Loads | Mill switch.",
-   "A mill's page is the month: green ✓ saved, blue H holiday, amber … started but not saved, red ! not filled. Tap Fill today's book, or any earlier date.",
-   "The day has five steps, in order: 1 Attendance (P, ½ or A for each worker with one tap; a name for OT or a note; outside labourers) → 2 Production → 3 Incoming loads (supplier, wood, quantity, rate) → 4 Outgoing loads (money received) → 5 Cash book (cash in, cash out, cash in hand). Tick No data today for a part with nothing; a closed mill is saved as a Holiday.",
-   "Save the day works only when all five parts are done, with the supervisor's note (what he did and where he went).",
-   "Week: the register Sunday to Saturday and the pay: daily wage × days (a half day is half) + the OT amount for each OT day, and outside labour. Share PDF, WhatsApp or Excel. Tap a name to set the daily wage and OT amount.",
+   "A mill's page is the month: green ✓ saved, blue H holiday, amber … started but not saved, red ! not filled. Days of the last week that are not saved are listed at the top: the supervisor writes the register on paper and types each day in from it.",
+   "The day has five steps, in order: 1 Attendance (P, ½ or A for each worker with one tap; a name for OT or a note; outside labour (NMR): men and women with a rate per head) → 2 Production (cutting, size, lengths × pieces, CFT when counted) → 3 Incoming loading (vehicle, name, weight, wood, permit or bill no., rate) → 4 Outgoing loading (vehicle, item, CFT or weight, bill no., sale rate, cash received) → 5 Cash book (expenses with item and quantity, tea, advances, cash in hand). Tick No data for a part with nothing; a closed mill is saved as a Holiday.",
+   "Save the day works only when all five parts are done, with the supervisor's note. An earlier day can be filled while it is not saved, up to 7 days back (the owner can change this in Settings); after saving, only the owner can reopen it.",
+   "Week: the register Sunday to Saturday. Tap a box to mark P → ½ → A; tap a day's name to mark everyone present. Pay by group with subtotals, the outside-labour row, and the weekly abstract as on paper: wages + NMR + expenses + tea. Share PDF (the whole register), WhatsApp or Excel.",
+   "Profit or loss (owner and accountant): for a week or a month, sales (outgoing loads at the sale rate, or the cash of a cash sale) minus costs (wood bought, wages, NMR, expenses, tea, the Expenses page and the mill's vehicles), biggest first, with Why and Check first (loads without a rate). With the yard's stock value at both ends, the profit after stock.",
    "Wood suppliers: what we gave (advances) and what we got (wood), like a khata. Cash book: every day's money in and out.",
    "Vehicles (unchanged): the van's person adds trips and money given to the driver; the owner adds fuel and repairs. Mill summary by week or month in More."],
-  ["The database enforces it: a mill login sees only its own mill (book, workers, suppliers, cash and people). Mill staff fill and change only today; the owner corrects earlier days. A day can be saved only when every part is done or marked No data.",
+  ["The database enforces it: a mill login sees only its own mill (book, workers, suppliers, cash and people). Mill staff fill today and earlier days that are not saved (up to the owner's number of days); a saved day is the owner's to reopen. A day can be saved only when every part is done or marked No data. Stock values and the profit or loss are for the owner and the accountant.",
    "An advance the owner paid directly is kept in the supplier's account but not taken from the mill's cash in hand. Production quantities are typed; no formula is assumed."],
   [("65_owner_mill_home", "Owner: Our mills, + Add New Mill, vehicles"),
    ("65b_mill_month", "A mill's month: saved, holiday, started, not filled"),
    ("65c_day_book", "The day book: five steps, attendance first"),
-   ("66_mill_week_pay", "The week's pay: half days and OT, PDF, WhatsApp, Excel"),
+   ("66_mill_week_pay", "The week like the register: groups, NMR, weekly abstract"),
+   ("66c_mill_profit_loss", "Profit or loss of the mill for a week: Why, Check first, sales and costs"),
+   ("66d_mill_profit_month", "The same for the month"),
    ("66b_suppliers", "Wood suppliers: advances and wood received"),
    ("69_supervisor_day_book", "Kittu's book: today's cash book"),
+   ("69b_supervisor_not_saved", "Kittu's mill: days not saved yet, to fill from the register"),
+   ("69c_supervisor_earlier_day", "Filling an earlier day"),
    ("70_van_week", "Babu's van: trips and money by day"),
    ("67_owner_mill_summary", "Mill summary: money, vehicles, workers"),
    ("68_owner_updates_attendance", "Owner's Updates: only leaves, half days and OT")]),
@@ -231,7 +236,7 @@ figcaption{{font-size:13.5px;color:#6b6058;margin-top:6px}}
 table{{border-collapse:collapse;width:100%;font-size:15px}}td,th{{border-bottom:1px solid #e6dfd5;padding:7px 6px;text-align:left;vertical-align:top}}
 footer{{text-align:center;color:#6b6058;font-size:13px;padding:16px}}
 </style></head><body>
-<header><h1>How each stage works</h1><p>Aditya Traders app 3.18 · sample data · who does what at every stage</p></header>
+<header><h1>How each stage works</h1><p>Aditya Traders app 3.19 · sample data · who does what at every stage</p></header>
 <main>
 <div class="try"><span style="flex:1;min-width:200px"><b>Try it yourself.</b> The demo has the same sample loads. Switch between Owner, Accountant and Staff at the top and watch each other's changes turn red.</span><a href="./">Open the demo</a></div>
 <section><h2>The people in the sample</h2><table>
@@ -242,6 +247,6 @@ footer{{text-align:center;color:#6b6058;font-size:13px;padding:16px}}
 <tr><td>Staff</td><td>Ravi, Suresh, Prasad, Naidu, Kiran, Srinu, Raju, Venkat, Murali, Gopi</td><td>Add trucks, sawmills, wood items, weigh slips, loading PDF, stage moves up to Loaded (following the big next-step button), short updates to the office. Mill names and villages only. No piece tally, no history, and never Planning, Truck fixed, In transit, Delivered, Completed, mill phone numbers or any money</td></tr>
 </table><p style="margin:8px 0 0;font-size:14px;color:#6b6058">All names, sawmills, buyers, rates and amounts are invented sample values. The sample was made by running every step as these people through the real database rules over 26 days; the demo moves the dates so the last day is today. Sample photos and weigh slips are placeholder pictures marked SAMPLE.</p></section>
 {''.join(parts)}
-</main><footer>Aditya Traders · app version 3.18 · sample walkthrough</footer></body></html>"""
+</main><footer>Aditya Traders · app version 3.19 · sample walkthrough</footer></body></html>"""
 open(os.path.join(HERE, "out", "guide.html"), "w", encoding="utf-8").write(page)
 print("guide built:", len(used), "pictures")

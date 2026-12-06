@@ -115,7 +115,10 @@ with sync_playwright() as p:
     pay = sql(KT, """select coalesce(sum(case a.mark when 'present' then w.daily_wage when 'half' then w.daily_wage / 2 else 0 end + case when a.overtime then coalesce(w.ot_amount, 0) else 0 end), 0)
                      from public.mill_attendance a join public.mill_workers w on w.id = a.worker_id where w.unit_id = %s and a.day between '2026-11-22' and '2026-11-28'""", (unit,))[0][0]
     lab = sql(KT, "select coalesce(sum(amount), 0) from public.mill_labour where unit_id = %s and day between '2026-11-22' and '2026-11-28'", (unit,))[0][0]
-    ok("supervisor: pay for the week of 22 Nov (half day = half, OT fixed, outside labour) = the database", abs(money(pg.locator(".tile.money").first.locator(".n").inner_text()) - float(pay + lab)) < 0.01, (pg.locator(".tile.money").first.inner_text(), pay, lab))
+    sub = pg.locator("tr.sub", has_text="Wages + NMR").inner_text().split("·")[-1]
+    ok("supervisor: pay for the week of 22 Nov (half day = half, OT fixed, outside labour) = the database", abs(money(sub) - float(pay + lab)) < 0.01, (sub, pay, lab))
+    exp = sql(KT, "select coalesce(sum(amount), 0) from public.mill_cash where unit_id = %s and direction = 'out' and category in ('Expense', 'Tea') and not by_owner and day between '2026-11-22' and '2026-11-28'", (unit,))[0][0]
+    ok("supervisor (3.19): the weekly abstract = wages + NMR + expenses + tea in the database", abs(money(pg.locator(".abs .tot.big").inner_text()) - float(pay + lab + exp)) < 0.01, (pg.locator(".abs .tot.big").inner_text(), pay, lab, exp))
     wages = sql(KT, "select coalesce(sum(amount), 0) from public.mill_cash where unit_id = %s and category = 'Wages' and day = '2026-11-21'", (unit,))[0][0]
     pay15 = sql(KT, """select coalesce(sum(case a.mark when 'present' then w.daily_wage when 'half' then w.daily_wage / 2 else 0 end + case when a.overtime then coalesce(w.ot_amount, 0) else 0 end), 0)
                        from public.mill_attendance a join public.mill_workers w on w.id = a.worker_id where w.unit_id = %s and a.day between '2026-11-15' and '2026-11-21'""", (unit,))[0][0]

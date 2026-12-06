@@ -209,7 +209,7 @@ try:
     # 5 cash book
     s.click(".step[data-step='cash']"); s.wait_for_selector("#cashIn")
     s.click("#cashIn"); sheet(s, {"category": "From owner", "amount": 20000, "description": "Given by Aditya garu"})
-    s.click("#cashOut"); sheet(s, {"category": "Expense", "amount": 350, "description": "Rope"})
+    s.click("#cashOut"); sheet(s, {"category": "Expense", "item": "Rope", "qty": 1, "amount": 350, "description": "for the logs"})
     sid = db("select id from public.mill_suppliers")[0][0]
     s.click("#cashOut"); sheet(s, {"category": "Advance to supplier", "sup": f"={sid}", "amount": 30000, "description": "Advance for logs"})
     s.click("#cashOut"); sheet(s, {"category": "Advance to supplier", "sup": f"={sid}", "by_owner": True, "amount": 10000})
@@ -222,12 +222,14 @@ try:
     md = db("select holiday, note, created_by::text from public.mill_days where unit_id=%s and day=%s", (A, TODAY))
     ok("Save the day closes the day with the supervisor's note", md == [(False, "Went to Anakapalli for saw blades", USERS["supA"][0])], md)
     check("the day shows Saved ✓", lambda: expect(s.locator(".banner.green")).to_contain_text("Day saved"))
-    # yesterday: only the owner fills an earlier day
+    # 3.19: yesterday is not saved, so the supervisor can still fill it from the register; 10 days back only the owner can
     s.click(".daynav a[aria-label='Previous day']"); s.wait_for_timeout(900)
-    check("an earlier day is read-only for the supervisor", lambda: (expect(s.locator(".banner.red")).to_contain_text("Only the owner"), expect(s.locator("#daySave")).to_have_count(0)))
+    check("an earlier unsaved day is open to the supervisor (3.19)", lambda: (expect(s.locator(".banner.amber").first).to_contain_text("Filling an earlier day"), expect(s.locator("#daySave")).to_have_count(1)))
+    s.goto(BASE + f"#/m/u/{A}/d/" + str(__import__("datetime").date.fromisoformat(TODAY) - __import__("datetime").timedelta(days=10))); s.wait_for_timeout(1200)
+    check("a day too far back is read-only for the supervisor", lambda: (expect(s.locator(".banner.red")).to_contain_text("only the owner"), expect(s.locator("#daySave")).to_have_count(0)))
     # week and pay: Paparao 600 + OT 150; Appalaraju half of 500; Kondababu absent; labour 900 → 1900
     s.goto(BASE + f"#/m/u/{A}/week"); s.wait_for_selector("#mwPdf")
-    check("weekly pay: half day = half, OT fixed amount, outside labour", lambda: (expect(s.locator(".tile.money")).to_contain_text("1,900"), expect(s.locator("main")).to_contain_text("incl. OT ₹150")))
+    check("weekly pay: half day = half, OT fixed amount, outside labour; abstract adds the expense", lambda: (expect(s.locator("tr.sub").last).to_contain_text("1,900"), expect(s.locator("main")).to_contain_text("OT 1 × ₹150"), expect(s.locator(".abs .tot.big")).to_contain_text("2,250")))
     shot(s, "08_week_pay")
     with s.expect_download() as d: s.click("#mwPdf")
     ok("weekly pay PDF (downloads where sharing is not available)", d.value.suggested_filename.endswith(".pdf"), d.value.suggested_filename)

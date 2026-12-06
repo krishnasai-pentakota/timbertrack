@@ -631,9 +631,9 @@ try:
     k.goto(BASE + "#/m/att"); k.wait_for_selector("table.attg")
     YDAY = db("select (public.v2_today() - 1)::text")[0][0]
     if db("select extract(dow from public.v2_today())::int")[0][0] == 0: k.click("#msPrev"); k.wait_for_selector(f"[data-wcell='{LAKSHMI}|{YDAY}']")   # on a Sunday, yesterday is last week
-    k.locator(f"[data-wcell='{LAKSHMI}|{YDAY}']").click(); k.wait_for_timeout(500)
-    check("3.16: the supervisor's week sheet; an earlier day cannot be marked (ask the owner)", lambda: (truthy(k.locator("table.attg tbody tr").count() == 2), expect(k.locator(".toast")).to_contain_text("Only today"),
-        truthy(db("select count(*) from public.mill_attendance where day=%s", (YDAY,))[0][0] == 0)))
+    k.locator(f"[data-wcell='{LAKSHMI}|{YDAY}']").click(); sheet(k, {"mark": "absent"}); k.wait_for_timeout(500)
+    check("3.19: the supervisor's week sheet; an earlier day that is not saved can still be marked", lambda: (truthy(k.locator("table.attg tbody tr").count() == 2),
+        truthy(db("select count(*) from public.mill_attendance where day=%s", (YDAY,))[0][0] == 1)))
     shot(k, "72_supervisor_sheet_week", True)
     k.goto(BASE + "#/loads"); k.wait_for_timeout(900)
     check("3.16: Mill staff opening a Loads screen are sent to the Mills App", lambda: truthy("#/m" in k.url, k.url))

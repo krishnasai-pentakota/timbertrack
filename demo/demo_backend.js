@@ -21,7 +21,7 @@
 (function () {
   "use strict";
   const BASE = "https://demo.adityatraders.local";
-  const KEY = "at3_demo_db_v318";   // new key: demo data saved by an older version is not reused
+  const KEY = "at3_demo_db_v319";   // new key: demo data saved by an older version is not reused
   const PASSWORD = "demo1234";               // every demo login uses this (sample data only)
   const SKIP = ["id", "created_at", "created_by", "updated_at", "updated_by", "change_reason"];
   const OWNER_STAGES = ["planning", "truck_fixed"];
@@ -51,7 +51,8 @@
     D = {t: j.tables, auth: {}, files: {}, seq: {}};
     D.t.load_tallies = D.t.load_tallies || []; D.t.sawmill_contacts = D.t.sawmill_contacts || [];
     for (const t of ["attendance", "day_visits", "holidays", "weekly_targets", "attendance_history", "mill_units", "mill_workers", "mill_attendance", "vehicles", "vehicle_runs", "mill_expenses", "mill_history",
-                     "mill_suppliers", "mill_production", "mill_incoming", "mill_outgoing", "mill_cash", "mill_labour", "mill_days", "sawmill_tax", "password_resets"]) D.t[t] = D.t[t] || [];
+                     "mill_suppliers", "mill_production", "mill_incoming", "mill_outgoing", "mill_cash", "mill_labour", "mill_days", "sawmill_tax", "password_resets", "mill_stock"]) D.t[t] = D.t[t] || [];
+    if (!D.t.app_settings.some(x => x.key === "mill_days_back")) D.t.app_settings.push({key: "mill_days_back", value: 7, label: "Mill staff can fill a day that is not saved yet, up to this many days back (0 = today only)"});   // 023
     for (const a of D.t.activity) if (typeof a.major !== "boolean") a.major = isMajor(a);
     for (const p of D.t.profiles) D.auth[p.email] = {id: p.id, pw: PASSWORD};
     for (const [t, rows] of Object.entries(D.t)) D.seq[t] = rows.reduce((m, r) => Math.max(m, typeof r.id === "number" ? r.id : 0), 0);
@@ -209,9 +210,10 @@
 
   /* public.v_mill_cash (021): the cash entries and the money received for outgoing loads */
   function vMillCash(c) {
-    return D.t.mill_cash.filter(x => c.book(x.unit_id)).map(x => ({id: x.id, source: "cash", unit_id: x.unit_id, day: x.day, direction: x.direction, amount: x.amount, category: x.category, supplier_id: x.supplier_id, by_owner: x.by_owner, description: x.description, created_at: x.created_at, created_by: x.created_by}))
+    return D.t.mill_cash.filter(x => c.book(x.unit_id)).map(x => ({id: x.id, source: "cash", unit_id: x.unit_id, day: x.day, direction: x.direction, amount: x.amount, category: x.category, supplier_id: x.supplier_id, by_owner: x.by_owner, description: x.description, created_at: x.created_at, created_by: x.created_by,
+        item: x.item ?? null, qty: x.qty ?? null, qty_unit: x.qty_unit ?? null}))
       .concat(D.t.mill_outgoing.filter(o => c.book(o.unit_id) && Number(o.amount_received) > 0).map(o => ({id: o.id, source: "sale", unit_id: o.unit_id, day: o.day, direction: "in", amount: o.amount_received, category: "Sale", supplier_id: null, by_owner: false,
-        description: o.item + (o.buyer ? " · " + o.buyer : ""), created_at: o.created_at, created_by: o.created_by})));
+        description: o.item + (o.buyer ? " · " + o.buyer : ""), created_at: o.created_at, created_by: o.created_by, item: null, qty: null, qty_unit: null})));
   }
 
   /* ---------------- row-level security ---------------- */
@@ -235,16 +237,17 @@
     sawmill_tax: c => () => c.seeRates, password_resets: c => () => c.owner,
     vehicles: c => r => c.office || (c.member && r.keeper_id === c.uid), vehicle_runs: c => r => c.office || keeper(c, r.vehicle_id),
     mill_expenses: c => r => c.office || (c.member && r.created_by === c.uid), mill_history: c => () => c.owner,
+    mill_stock: c => () => c.owner || c.has("finance"),
   };
   const CAN = {
-    insert: {mill_suppliers: c => c.member, mill_production: c => c.member, mill_incoming: c => c.member, mill_outgoing: c => c.member, mill_cash: c => c.member, mill_labour: c => c.member, mill_days: c => c.member, sawmill_tax: c => c.has("rates"), mill_units: c => c.owner, mill_workers: c => c.has("mill_att"), mill_attendance: c => c.has("mill_att"), vehicles: c => c.owner, vehicle_runs: c => c.member, mill_expenses: c => c.member,
+    insert: {mill_stock: c => c.owner || c.has("finance"), mill_suppliers: c => c.member, mill_production: c => c.member, mill_incoming: c => c.member, mill_outgoing: c => c.member, mill_cash: c => c.member, mill_labour: c => c.member, mill_days: c => c.member, sawmill_tax: c => c.has("rates"), mill_units: c => c.owner, mill_workers: c => c.has("mill_att"), mill_attendance: c => c.has("mill_att"), vehicles: c => c.owner, vehicle_runs: c => c.member, mill_expenses: c => c.member,
       attendance: c => c.member, day_visits: c => c.member, holidays: c => c.owner, weekly_targets: c => c.owner, load_tallies: c => c.member, sawmills: c => c.member, parties: c => c.office, sawmill_contacts: c => c.office, loads: c => c.member, load_allocations: c => c.member, load_lines: c => c.member, load_files: c => c.member,
       load_costs: c => c.has("expenses"), line_prices: c => c.has("rates"), sawmill_rates: c => c.has("rates"), load_billing: c => c.has("finance"), payments: c => c.has("finance"),
       wood_types: c => c.has("plan"), expense_categories: c => c.has("expenses"), app_settings: c => c.has("people")},
-    update: {mill_suppliers: c => c.member, mill_production: c => c.member, mill_incoming: c => c.member, mill_outgoing: c => c.member, mill_cash: c => c.member, mill_labour: c => c.member, mill_days: c => c.member, sawmill_tax: c => c.has("rates"), mill_units: c => c.owner, mill_workers: c => c.has("mill_att"), mill_attendance: c => c.has("mill_att"), vehicles: c => c.owner, vehicle_runs: c => c.member, mill_expenses: c => c.member,
+    update: {mill_stock: c => c.owner || c.has("finance"), mill_suppliers: c => c.member, mill_production: c => c.member, mill_incoming: c => c.member, mill_outgoing: c => c.member, mill_cash: c => c.member, mill_labour: c => c.member, mill_days: c => c.member, sawmill_tax: c => c.has("rates"), mill_units: c => c.owner, mill_workers: c => c.has("mill_att"), mill_attendance: c => c.has("mill_att"), vehicles: c => c.owner, vehicle_runs: c => c.member, mill_expenses: c => c.member,
       attendance: c => c.member, day_visits: c => c.member, holidays: c => c.owner, weekly_targets: c => c.owner, load_tallies: c => c.member, sawmills: c => c.office, parties: c => c.office, sawmill_contacts: c => c.office, loads: c => c.member, load_allocations: c => c.member, load_lines: c => c.member, load_costs: c => c.has("expenses"),
       line_prices: c => c.has("rates"), load_billing: c => c.has("finance"), payments: c => c.has("finance"), profiles: c => c.has("people"), app_settings: c => c.has("people"), wood_types: c => c.has("plan")},
-    delete: {mill_suppliers: c => c.owner, mill_production: c => c.member, mill_incoming: c => c.member, mill_outgoing: c => c.member, mill_cash: c => c.member, mill_labour: c => c.member, mill_days: c => c.member, sawmill_tax: c => c.has("rates"), mill_units: c => c.owner, mill_workers: c => c.owner, mill_attendance: c => c.has("mill_att"), vehicles: c => c.owner, vehicle_runs: c => c.member, mill_expenses: c => c.member,
+    delete: {mill_stock: c => c.owner || c.has("finance"), mill_suppliers: c => c.owner, mill_production: c => c.member, mill_incoming: c => c.member, mill_outgoing: c => c.member, mill_cash: c => c.member, mill_labour: c => c.member, mill_days: c => c.member, sawmill_tax: c => c.has("rates"), mill_units: c => c.owner, mill_workers: c => c.owner, mill_attendance: c => c.has("mill_att"), vehicles: c => c.owner, vehicle_runs: c => c.member, mill_expenses: c => c.member,
       attendance: c => c.member, day_visits: c => c.member, holidays: c => c.owner, weekly_targets: c => c.owner, load_tallies: c => c.member, sawmills: c => c.owner, parties: c => c.owner, sawmill_contacts: c => c.office, loads: c => c.owner, load_files: c => c.member, load_allocations: c => c.member, load_lines: c => c.member,
       load_costs: c => c.has("expenses"), line_prices: c => c.has("rates"), load_billing: c => c.has("finance"), payments: c => c.has("finance")},
   };
@@ -428,12 +431,14 @@
     if (t === "mill_expenses") { need(String(r.item || "").trim(), "item"); need(r.amount > 0, "amount"); need(r.qty == null || r.qty > 0, "qty"); need(VK.includes(r.kind) === (r.vehicle_id != null), "vehicle");
       if (op === "update" && !c.owner) need(c.office || (r.kind === "mill" && c.has("mill")) || (["driver", "repair", "vehicle"].includes(r.kind) && keeper(c, r.vehicle_id)), "row-level security"); }
     if (t === "mill_suppliers") need(String(r.name || "").trim(), "name");
-    if (t === "mill_production") { need(String(r.item || "").trim(), "item"); need(r.qty > 0, "qty"); }
+    if (t === "mill_production") { need(String(r.item || "").trim(), "item"); need(r.qty == null || r.qty > 0, "qty"); need(r.lengths == null || (Array.isArray(r.lengths) && r.lengths.length <= 50), "lengths"); }
     if (t === "mill_incoming") { need(String(r.wood || "").trim(), "wood"); need(r.qty > 0, "qty"); need(r.supplier_id != null || String(r.from_name || "").trim(), "from"); need(r.rate == null || r.rate >= 0, "rate");
       need(r.supplier_id == null || D.t.mill_suppliers.some(x => x.id === r.supplier_id && x.unit_id === r.unit_id), "supplier"); }
     if (t === "mill_outgoing") { need(String(r.item || "").trim(), "item"); need(r.qty > 0, "qty"); need(r.amount_received >= 0, "amount_received"); }
-    if (t === "mill_cash") { need(["in", "out"].includes(r.direction), "direction"); need(r.amount > 0, "amount"); need(String(r.category || "").trim(), "category"); need(!r.by_owner || (r.direction === "out" && r.supplier_id != null), "by_owner"); }
-    if (t === "mill_labour") need(Number.isInteger(r.men) && r.men >= 1 && r.men <= 500, "men");
+    if (t === "mill_cash") { need(["in", "out"].includes(r.direction), "direction"); need(r.amount > 0, "amount"); need(r.qty == null || r.qty > 0, "qty"); need(String(r.category || "").trim(), "category"); need(!r.by_owner || (r.direction === "out" && r.supplier_id != null), "by_owner"); }
+    if (t === "mill_labour") { need(Number.isInteger(r.men) && r.men >= 0 && r.men <= 500, "men"); need(Number.isInteger(r.women || 0) && (r.women || 0) >= 0, "women"); need(r.men + (r.women || 0) >= 1, "mill_labour_someone");
+      need((r.rate_men == null && r.rate_women == null) || (r.amount != null && Number(r.amount) === r2(r.men * Number(r.rate_men || 0) + (r.women || 0) * Number(r.rate_women || 0))), "mill_labour_rate_amount"); }
+    if (t === "mill_stock") need(r.value >= 0, "value");
     if (t === "mill_days") millDayCheck(r);
     if (t === "sawmill_tax" || t === "line_prices") need((r.gst_mode || "none") === "none" || r.gst_rate != null, "gst_rate");
     if (t === "load_billing") need(r.gst_mode == null || r.gst_mode === "none" || r.gst_rate != null, "gst_rate");
@@ -512,17 +517,18 @@
     if (t === "holidays") Object.assign(base, {created_at: n, created_by: c.uid});
     if (t === "weekly_targets") Object.assign(base, {updated_at: n, updated_by: c.uid});
     if (t === "mill_units") Object.assign(base, {place: null, active: true, created_at: n, created_by: c.uid});
-    if (t === "mill_workers") Object.assign(base, {work: null, active: true, created_at: n, created_by: c.uid, updated_at: n, updated_by: c.uid});
+    if (t === "mill_workers") Object.assign(base, {work: null, grp: null, active: true, created_at: n, created_by: c.uid, updated_at: n, updated_by: c.uid});
     if (t === "mill_attendance") Object.assign(base, {overtime: false, note: null, marked_at: n, created_at: n, updated_at: n});
     if (t === "vehicles") Object.assign(base, {kind: "van", unit_id: null, keeper_id: null, status: "running", notes: null, active: true, created_at: n, created_by: c.uid, updated_at: n, updated_by: c.uid});
     if (t === "vehicle_runs") Object.assign(base, {from_place: null, purpose: null, km_start: null, km_end: null, note: null, created_at: n, updated_at: n});
     if (t === "mill_expenses") Object.assign(base, {kind: "mill", unit_id: null, vehicle_id: null, qty: null, qty_unit: null, note: null, created_at: n, updated_at: n});
     if (t === "mill_suppliers") Object.assign(base, {phone: null, place: null, notes: null, active: true, created_at: n, created_by: c.uid, updated_at: n, updated_by: c.uid});
-    if (t === "mill_production") Object.assign(base, {qty_unit: "CFT", note: null});
-    if (t === "mill_incoming") Object.assign(base, {vehicle_no: null, supplier_id: null, from_name: null, qty_unit: "Kg", rate: null, note: null});
-    if (t === "mill_outgoing") Object.assign(base, {vehicle_no: null, buyer: null, qty_unit: "Tons", amount_received: 0, note: null});
-    if (t === "mill_cash") Object.assign(base, {supplier_id: null, by_owner: false, description: null});
-    if (t === "mill_labour") Object.assign(base, {work: null, amount: null, note: null});
+    if (t === "mill_production") Object.assign(base, {qty: null, qty_unit: "CFT", size: null, lengths: null, note: null});
+    if (t === "mill_incoming") Object.assign(base, {vehicle_no: null, supplier_id: null, from_name: null, permit_no: null, qty_unit: "Kg", rate: null, note: null});
+    if (t === "mill_outgoing") Object.assign(base, {vehicle_no: null, buyer: null, permit_no: null, qty_unit: "Tons", rate: null, amount_received: 0, note: null});
+    if (t === "mill_cash") Object.assign(base, {supplier_id: null, by_owner: false, item: null, qty: null, qty_unit: null, description: null});
+    if (t === "mill_labour") Object.assign(base, {women: 0, rate_men: null, rate_women: null, work: null, amount: null, note: null});
+    if (t === "mill_stock") Object.assign(base, {note: null, created_at: n, created_by: c.uid, updated_at: n, updated_by: c.uid});
     if (t === "mill_days") Object.assign(base, {holiday: false, att_none: false, prod_none: false, in_none: false, out_none: false, cash_none: false, note: null});
     if (t === "sawmill_tax") Object.assign(base, {gst_mode: "none", gst_rate: null, updated_at: n, updated_by: c.uid});
     if (t === "line_prices") Object.assign(base, {gst_mode: "none", gst_rate: null});
@@ -631,12 +637,23 @@
     }
     if (op === "update") { nw.updated_at = nowIso(); nw.updated_by = c.uid; if (t === "attendance" && nw.mark !== old.mark && old.person_id === c.uid) nw.marked_at = nowIso(); }
   }
-  /* public.v2_mill_rules (019): today only (the owner any day; the office any day for expenses); vehicle fuel by the owner;
-     monthly expenses by the owner or office; who made the entry cannot be faked. public.v2_mill_history keeps every change. */
+  /* public.v2_mill_rules (023): the day book — today, or an earlier day that is not saved, up to mill_days_back days (the owner any day);
+     a saved day is reopened by the owner (or by whoever saved today / marked a holiday within the window). Vehicle trips and mill
+     expenses: today only (the office any day for expenses); vehicle fuel by the owner; monthly expenses by the owner or office;
+     who made the entry cannot be faked. public.v2_mill_history keeps every change. */
   const MILL_DAY = ["mill_attendance", "vehicle_runs", "mill_expenses", ...BOOK_T];
+  const addDaysIso = (d, n) => { const x = new Date(d + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+  const millWindow = d => d <= todayIST() && d >= addDaysIso(todayIST(), -Math.max(0, Math.min(31, setting("mill_days_back"))));
+  const millDayOpen = (u, d) => d === todayIST() || (millWindow(d) && !D.t.mill_days.some(x => x.unit_id === u && x.day === d));
   function millRules(c, t, op, old, nw) {
-    const today = todayIST(), free = c.owner || (t === "mill_expenses" && c.office);
-    if (!free) {
+    const today = todayIST(), free = c.owner || (t === "mill_expenses" && c.office), book = t === "mill_attendance" || BOOK_T.includes(t);
+    if (!free && book) {
+      const un = nw ? (t === "mill_attendance" ? workerUnit(nw.worker_id) : nw.unit_id) : null, uo = old ? (t === "mill_attendance" ? workerUnit(old.worker_id) : old.unit_id) : null;
+      if (op === "insert" && !millDayOpen(un, nw.day)) throw ruleErr(nw.day > today ? "A day that has not come yet cannot be filled." : !millWindow(nw.day) ? "This day is too far back. Ask the owner to fill it." : "This day is saved. Ask the owner to reopen it to correct it.");
+      if (op === "update" && (nw.day !== old.day || un !== uo)) throw ruleErr("The date or the mill of an entry cannot be changed. Remove it and add it on the right day.");
+      if (t === "mill_days" && op === "delete") { if (!(old.created_by === c.uid && (old.day === today || (old.holiday && millWindow(old.day))))) throw ruleErr("Only the owner can reopen a saved day."); }
+      else if (op !== "insert" && !millDayOpen(uo, old.day)) throw ruleErr(!millWindow(old.day) ? "This day is too far back. Ask the owner to correct it." : "This day is saved. Ask the owner to reopen it to correct it.");
+    } else if (!free) {
       if (op === "insert" && nw.day !== today) throw ruleErr("You can only fill in today. Ask the owner to correct an earlier day.");
       if (op !== "insert" && (old.day !== today || (op === "update" && nw.day !== old.day))) throw ruleErr("Only today's entries can be changed. Ask the owner to correct an earlier day.");
     }
@@ -674,6 +691,8 @@
     if (MILL_DAY.includes(t)) millRules(c, t, "update", old, next);
     if (["mill_workers", "vehicles", "mill_suppliers", "sawmill_tax"].includes(t)) { next.updated_at = nowIso(); next.updated_by = c.uid; }
     if (t === "mill_incoming") next.amount = next.rate == null ? null : r2(Number(next.qty) * Number(next.rate));
+    if (t === "mill_outgoing") next.sale_value = next.rate == null ? null : r2(Number(next.qty) * Number(next.rate));   // 023
+    if (t === "mill_stock") { next.updated_at = nowIso(); next.updated_by = c.uid; }
     if (t === "load_billing") billGst(next);
     if (t === "mill_suppliers" && D.t.mill_suppliers.some(x => x !== row && x.unit_id === next.unit_id && x.name.trim().toLowerCase() === String(next.name).trim().toLowerCase())) throw new ApiErr(409, "23505", "duplicate key value violates unique constraint");
     if (t === "vehicles") { next.vehicle_no = normNo(next.vehicle_no); if (D.t.vehicles.some(v => v !== row && v.vehicle_no === next.vehicle_no)) throw new ApiErr(409, "23505", "duplicate key value violates unique constraint"); }
@@ -701,6 +720,8 @@
     if (MILL_DAY.includes(t)) millRules(c, t, "insert", null, row);
     if (t === "vehicles") row.vehicle_no = normNo(row.vehicle_no);
     if (t === "mill_incoming") row.amount = row.rate == null ? null : r2(Number(row.qty) * Number(row.rate));
+    if (t === "mill_outgoing") row.sale_value = row.rate == null ? null : r2(Number(row.qty) * Number(row.rate));   // 023
+    if (t === "mill_stock" && D.t.mill_stock.some(x => x.unit_id === row.unit_id && x.day === row.day)) throw new ApiErr(409, "23505", "duplicate key value violates unique constraint");
     if (t === "load_billing") billGst(row);
     if ((t === "mill_days" && D.t.mill_days.some(x => x.unit_id === row.unit_id && x.day === row.day)) || (t === "mill_suppliers" && D.t.mill_suppliers.some(x => x.unit_id === row.unit_id && x.name.trim().toLowerCase() === String(row.name).trim().toLowerCase())))
       throw new ApiErr(409, "23505", "duplicate key value violates unique constraint");
