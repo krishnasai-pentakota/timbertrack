@@ -138,7 +138,7 @@ try:
     pg.select_option("#rMill", label="Sri Lakshmi Saw Mill, Rajanagaram"); pg.wait_for_timeout(500); shot("15_rates")
     shot("15b_rates_history", ".card:has(h3:has-text('Rate history'))")
     ok("rate card keeps history (the 15 Nov large-size rise and the earlier rate)", lambda: truthy(pg.locator(".tl").count() >= 2, pg.locator(".tl").count()))
-    tl = pg.evaluate("JSON.parse(localStorage.getItem('at3_demo_db_v319')).t.load_tallies.map(t => [t.load_id, t.allocation_id, t.id])")
+    tl = pg.evaluate("JSON.parse(localStorage.getItem('at3_demo_db_v3191')).t.load_tallies.map(t => [t.load_id, t.allocation_id, t.id])")
     ok("sample data has piece tallies", lambda: truthy(len(tl) >= 10, len(tl)))
     pg.goto(BASE + f"#/load/{tl[0][0]}"); wait_load()
     ok("a sample load shows its piece tally and From-tally items", lambda: (expect(pg.locator(".tally").first).to_contain_text("CFT"), expect(pg.locator(".item .na-pill", has_text="From tally").first).to_be_visible()))
@@ -265,8 +265,7 @@ try:
         sheet({"slip": IMG})
         pg.wait_for_selector(f".alloc:has-text('{mill}') .ok-pill:has-text('Loading done')", timeout=10000); wait_load()
     loading_done("Durga Saw Mill")
-    pg.click("#setStage"); sheet({"stage": "Loaded"}); pg.wait_for_timeout(400)
-    ok("Loaded refused while Sai Ram has no weigh slip", lambda: expect(pg.locator(".toast")).to_contain_text("Upload the weigh slip for: Sai Ram Saw Mill"))
+    ok("3.19.1: weigh slips are optional (owner, 6 Dec 2026): the card says so and nothing waits for them", lambda: expect(pg.locator(".card:has(h3:has-text('Weigh slips'))")).to_contain_text("Optional"))
     loading_done("Sai Ram Saw Mill")
     shot("23_weigh_slips", ".card:has(h3:has-text('Weigh slips'))")
     ok("then the big button says Truck Loaded", lambda: expect(pg.locator("#nextStep")).to_have_text("Truck Loaded"))
@@ -393,7 +392,7 @@ try:
     shot("45_completed_note", ".card:has(h3:has-text('Truck stage'))")
 
     # ================================================= 3.15: attendance and daily updates
-    RAVI = pg.evaluate("JSON.parse(localStorage.getItem('at3_demo_db_v319')).t.profiles.find(p => p.full_name === 'Ravi').id")
+    RAVI = pg.evaluate("JSON.parse(localStorage.getItem('at3_demo_db_v3191')).t.profiles.find(p => p.full_name === 'Ravi').id")
     TODAY = pg.evaluate("new Date().toLocaleDateString('en-CA', {timeZone: 'Asia/Kolkata'})")
     as_person("9848000001"); pg.goto(BASE + "#/"); pg.wait_for_selector("#attCard .banner", timeout=8000)
     ok("3.15: staff home asks Ravi for today's attendance (not marked yet), Add Truck still first", lambda: (expect(pg.locator("#attCard")).to_contain_text("Attendance not marked yet"), expect(pg.locator("main a.btn", has_text="+ Add Truck")).to_be_visible()))
@@ -404,7 +403,7 @@ try:
     pg.click("[data-mark=present]"); pg.wait_for_selector("[data-mark=present][aria-pressed=true]", timeout=8000)
     pg.click("#addVisit"); sheet({"place": "durga saw mill", "work": "Checked 300 CFT teak; loading tomorrow"}); pg.wait_for_selector("text=Checked 300 CFT teak", timeout=8000)
     pg.fill("#dayNote", "Truck for Durga fixed for tomorrow"); pg.click("#saveNote"); pg.wait_for_timeout(700)
-    vis = pg.evaluate("(id) => JSON.parse(localStorage.getItem('at3_demo_db_v319')).t.day_visits.filter(v => v.person_id === id && v.work.startsWith('Checked 300')).map(v => [v.place, v.sawmill_id !== null])", RAVI)
+    vis = pg.evaluate("(id) => JSON.parse(localStorage.getItem('at3_demo_db_v3191')).t.day_visits.filter(v => v.person_id === id && v.work.startsWith('Checked 300')).map(v => [v.place, v.sawmill_id !== null])", RAVI)
     ok("3.15: the place is saved under the saved mill's name (typed in small letters), with the day-end note", lambda: (truthy(vis == [["Durga Saw Mill", True]], vis), expect(pg.locator(f".wkd[data-day='{TODAY}'] .am.am-present")).to_have_text("P")))
     shot("61_staff_my_day", full=True)
     past = pg.evaluate("""async (id) => { const y = new Date(Date.now() - 864e5).toLocaleDateString('en-CA', {timeZone: 'Asia/Kolkata'});
@@ -430,7 +429,7 @@ try:
     for _ in range(3):
         if pg.locator("table.attg .am-holiday").count(): break
         pg.click("#awPrev"); pg.wait_for_selector("table.attg"); pg.wait_for_timeout(300)
-    ok("3.15: earlier weeks: the owner's holiday (H) and owner-marked overtime show in the grid", lambda: truthy(pg.locator("table.attg .am-holiday").count() >= 11 and pg.evaluate("JSON.parse(localStorage.getItem('at3_demo_db_v319')).t.attendance.filter(a => a.overtime).length") >= 5, pg.locator("table.attg .am-holiday").count()))
+    ok("3.15: earlier weeks: the owner's holiday (H) and owner-marked overtime show in the grid", lambda: truthy(pg.locator("table.attg .am-holiday").count() >= 11 and pg.evaluate("JSON.parse(localStorage.getItem('at3_demo_db_v3191')).t.attendance.filter(a => a.overtime).length") >= 5, pg.locator("table.attg .am-holiday").count()))
     shot("63_owner_attendance_holiday", full=True)
     pg.click("#awNow"); pg.wait_for_selector("#awNow", state="detached")
     pg.locator(f"table.attg a[href='#/attendance/{RAVI}']").click(); pg.wait_for_selector("#editTarget")
@@ -442,7 +441,7 @@ try:
     ok("3.15: the accountant marks their own day too and sees nobody else's", lambda: (expect(pg.locator("#navDay")).to_be_visible(), truthy(pg.locator("table.attg").count() == 0), expect(pg.locator("main")).not_to_contain_text("Ravi")))
 
     # ================================================= 3.16 / 3.18: the Mills App
-    DBK = "JSON.parse(localStorage.getItem('at3_demo_db_v319')).t"
+    DBK = "JSON.parse(localStorage.getItem('at3_demo_db_v3191')).t"
     as_person("owner@adityatraders.demo"); pg.goto(BASE + "#/"); pg.wait_for_selector(".appsw")
     pg.click("[data-app=mill]"); pg.wait_for_selector(".millcard")
     ok("3.18: the owner's Mills App: Sabbavaram and Ramachandrapuram (+ Add New Mill), the van and two lorries, this week's spending", lambda: (truthy(pg.locator(".millcard").count() == 2, pg.locator(".millcard").count()),

@@ -162,8 +162,21 @@ ok("Loaded is refused while items are not done", e and "not done" in e, e)
 run("staff", "update public.load_lines set quantity=600, change_reason='Re-measured', line_status='done' where id=%s", (I[0],), fetch=False)
 for i in I[1:]:
     run("staff", "update public.load_lines set line_status='done', change_reason='done' where id=%s", (i,), fetch=False)
+# 3.19.1 (owner, 6 Dec 2026): weigh slips are optional to start; the owner can switch them on in Settings.
+ok("3.19.1: weigh slips are optional to start", one("staff", "select value from public.app_settings where key='weigh_slip_required'") == 0)
+def passes_then_undo(who, sql, params):
+    try:
+        with conn.transaction():
+            run(who, sql, params, fetch=False); raise RuntimeError("undo")
+    except RuntimeError as x: return str(x) == "undo"
+    except Exception: return False
+ok("3.19.1: with slips optional, the truck is Loaded although Sawmill C has no weigh slip", passes_then_undo("staff", "update public.loads set truck_stage='loaded', change_reason='x' where id=%s", (L2,))
+   and one("staff", "select truck_stage from public.loads where id=%s", (L2,)) == "under_loading")
+ok("staff cannot make weigh slips compulsory", one("staff", "with u as (update public.app_settings set value=1 where key='weigh_slip_required' returning 1) select count(*) from u") == 0)
+run("owner", "update public.app_settings set value=1 where key='weigh_slip_required'", fetch=False)
 e = err("staff", "update public.loads set truck_stage='loaded', change_reason='x' where id=%s", (L2,))
-ok("Loaded is refused while a sawmill has no weigh slip (Sawmill C)", e and "no weigh slip" in e, e)
+ok("when the owner switches slips on, Loaded is refused while a sawmill has no weigh slip (Sawmill C)", e and "no weigh slip" in e, e)
+run("owner", "update public.app_settings set value=0 where key='weigh_slip_required'", fetch=False)
 run("staff", "insert into public.load_files (load_id, allocation_id, kind, storage_path) values (%s,%s,'Weigh slip','v3/l2/wsC1.jpg')", (L2, C), fetch=False)
 run("staff", "update public.load_allocations set loading_done_at=now(), slip_net_weight_t=6.2, change_reason='Loading done at Sawmill C' where id=%s", (C,), fetch=False)
 ok("slip net weight per sawmill is kept", float(one("staff", "select slip_net_weight_t from public.v_allocations where id=%s", (C,))) == 6.2)

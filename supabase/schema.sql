@@ -1,4 +1,4 @@
--- TimberTrack (Aditya Traders): complete database for app version 3.19.
+-- TimberTrack (Aditya Traders): complete database for app version 3.19.1.
 --
 -- Builds everything from scratch on a new Supabase project:
 --   tables, views, row-level security, triggers, permission helpers,
@@ -6552,13 +6552,13 @@ ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT ALL ON TABLES 
 
 INSERT INTO public.app_settings (key, value, label) VALUES ('size_auto', 0, 'Set size grade from length automatically (1 = on)');
 INSERT INTO public.app_settings (key, value, label) VALUES ('driver_photo_required', 1, 'Driver photo with truck is compulsory (1 = yes)');
-INSERT INTO public.app_settings (key, value, label) VALUES ('weigh_slip_required', 1, 'Every sawmill needs a weigh slip before Loaded (1 = yes)');
 INSERT INTO public.app_settings (key, value, label) VALUES ('size_small_below_ft', 3, 'Small: shorter than (ft)');
 INSERT INTO public.app_settings (key, value, label) VALUES ('size_large_from_ft', 5, 'Large: from (ft)');
 INSERT INTO public.app_settings (key, value, label) VALUES ('tally_len_max_ft', 8.5, 'Tally grid: longest length shown (ft)');
 INSERT INTO public.app_settings (key, value, label) VALUES ('tally_width_min_in', 4, 'Tally grid: narrowest width shown (in)');
 INSERT INTO public.app_settings (key, value, label) VALUES ('tally_width_max_in', 11, 'Tally grid: widest width shown (in)');
 INSERT INTO public.app_settings (key, value, label) VALUES ('mill_days_back', 7, 'Mill staff can fill a day that is not saved yet, up to this many days back (0 = today only)');
+INSERT INTO public.app_settings (key, value, label) VALUES ('weigh_slip_required', 0, 'Weigh slips are compulsory before Loaded (1 = yes; 0 = optional, the owner''s choice of 6 Dec 2026)');
 
 -- Data for Name: expense_categories; Type: TABLE DATA; Schema: public; Owner: postgres
 
