@@ -8,16 +8,17 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 APP = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "app", "index.html")
 OUT = os.path.join(HERE, "out"); os.makedirs(OUT, exist_ok=True)
 
-PEOPLE = [  # (label, login) — sample accounts, all with the demo password
-    ("Owner", "owner@adityatraders.demo"),
-    ("Accountant", "accounts@adityatraders.demo"),
-    ("Ravi · Staff", "9848000001"),
-    ("Suresh · Staff", "9848000002"),
-    ("Prasad · Staff", "9848000003"),
-    ("Kittu · Mill supervisor", "9848000011"),
-    ("Babu · Van", "9848000012"),
+PEOPLE = [  # (label, login, app) — sample accounts, all with the demo password. 3.18: Loads App or Mills App.
+    ("Owner", "owner@adityatraders.demo", "loads"),
+    ("Accountant", "accounts@adityatraders.demo", "loads"),
+    ("Ravi · Staff", "9848000001", "loads"),
+    ("Suresh · Staff", "9848000002", "loads"),
+    ("Prasad · Staff", "9848000003", "loads"),
+    ("Kittu · Sabbavaram Mill", "9848000011", "mill"),
+    ("Chinna · Ramachandrapuram Mill", "9848000013", "mill"),
+    ("Babu · Van (Sabbavaram)", "9848000012", "mill"),
 ]
-opts = "".join(f'<option value="{l}">{n}</option>' for n, l in PEOPLE)
+opts = "".join(f'<option value="{l}">{n}</option>' for n, l, _ in PEOPLE)
 
 BAR = f"""<div id="demoBar" title="Sample data. Changes stay on this phone only." style="background:#f3b733;color:#2a1b0b;font:600 14px/1.3 system-ui,sans-serif;padding:6px 8px;display:flex;gap:6px;align-items:center">
   <span style="background:#2a1b0b;color:#f3b733;border-radius:6px;padding:3px 7px;font-weight:800">DEMO</span>
@@ -42,21 +43,34 @@ BAR = f"""<div id="demoBar" title="Sample data. Changes stay on this phone only.
     if (!confirm("Put the sample data back as it was? Your demo changes on this phone will be removed.")) return;
     await window.ADITYA_DEMO.reset(); clearLogin(); sessionStorage.setItem("demo_autologin", cur ? "1" : ""); location.hash = "#/"; location.reload();
   }};
-  /* Fill and submit the login form automatically after a switch; otherwise show the demo logins. */
-  const iv = setInterval(() => {{
-    const u = document.getElementById("lUser");
-    if (!u) return;
-    clearInterval(iv);
+  /* Fill and submit the login form automatically after a switch; otherwise show the demo logins
+     (3.18: on the opening page too; a person's app is chosen for them). */
+  const PEOPLE = {json.dumps(PEOPLE, ensure_ascii=False)};
+  const appOf = l => (PEOPLE.find(p => p[1] === l) || [0, 0, "loads"])[2];
+  function go(login) {{
+    const fill = () => {{ const u = document.getElementById("lUser"); u.value = login; document.getElementById("lPw").value = window.ADITYA_DEMO.password; document.getElementById("lBtn").click(); }};
+    if (document.getElementById("lUser") && document.getElementById("lBtn").textContent.includes(appOf(login) === "mill" ? "Mills" : "Loads")) return fill();
+    const back = document.getElementById("backApps"); if (back) back.click();
+    const pick = document.querySelector('[data-pick="' + appOf(login) + '"]'); if (!pick) return;
+    pick.click(); const w = setInterval(() => {{ if (document.getElementById("lUser")) {{ clearInterval(w); fill(); }} }}, 50);
+  }}
+  function addBox() {{
+    const host = document.querySelector(".appchoices") || (document.getElementById("lUser") || {{}}).closest && document.getElementById("lUser").closest("form");
+    if (!host || document.getElementById("demoLogins")) return !!host;
     const box = document.createElement("div");
-    box.className = "card"; box.style.marginTop = "12px";
+    box.id = "demoLogins"; box.className = "card"; box.style.marginTop = "12px";
     box.innerHTML = '<b>Demo logins</b><p class="small mut" style="margin:4px 0 8px">Sample data: changes stay on this phone only (Reset puts the sample back). Tap a person to sign in. Password for all: <b></b></p>' +
-      {json.dumps(PEOPLE, ensure_ascii=False)}.map(p => '<button type="button" class="btn sm" style="margin:0 6px 6px 0" data-l="' + p[1] + '">' + p[0] + '</button>').join("");
+      PEOPLE.map(p => '<button type="button" class="btn sm" style="margin:0 6px 6px 0" data-l="' + p[1] + '">' + p[0] + '</button>').join("");
     box.querySelector("b + p b").textContent = window.ADITYA_DEMO.password;
-    u.closest("form").after(box);
+    host.after(box);
     box.querySelectorAll("[data-l]").forEach(b => b.onclick = () => {{ sessionStorage.setItem("demo_as", b.dataset.l); who.value = b.dataset.l; go(b.dataset.l); }});
-    function go(login) {{ u.value = login; document.getElementById("lPw").value = window.ADITYA_DEMO.password; document.getElementById("lBtn").click(); }}
-    if (sessionStorage.getItem("demo_autologin") === "1" && cur) {{ sessionStorage.removeItem("demo_autologin"); go(cur); }}
-  }}, 100);
+    return true;
+  }}
+  let auto = sessionStorage.getItem("demo_autologin") === "1" && cur;
+  setInterval(() => {{
+    if (!addBox()) return;
+    if (auto) {{ auto = false; sessionStorage.removeItem("demo_autologin"); go(cur); }}
+  }}, 150);
 }})();
 </script>
 """

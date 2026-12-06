@@ -33,11 +33,13 @@ for i, n in enumerate(staff_names, 1):
     ph = f"98480{i:05d}"; people.append((n.lower(), n, "staff", ph, f"{ph}@staff.adityatraders.in", False))
 # 3.16: two Mill staff logins (sample): Kittu, the mill supervisor (attendance sheet and mill expenses), and Babu, who runs the van
 people += [("kittu", "Kittu", "mill", "9848000011", "9848000011@staff.adityatraders.in", False), ("babu", "Babu", "mill", "9848000012", "9848000012@staff.adityatraders.in", False)]
+# 3.18: the second mill's supervisor (sample)
+people += [("chinna", "Chinna", "mill", "9848000013", "9848000013@staff.adityatraders.in", False)]
 for i, (k, name, role, phone, email, fin) in enumerate(people, 1):
     uid = f"d0000000-0000-0000-0000-{i:012d}"; P[k] = uid
     conn.execute("insert into auth.users (instance_id,id,aud,role,email) values ('00000000-0000-0000-0000-000000000000',%s,'authenticated','authenticated',%s)", (uid, email))
     conn.execute("update public.profiles set full_name=%s, role=%s, phone=%s, active=true, perm_finance=%s where id=%s", (name, role, phone, fin, uid))
-conn.execute("update public.profiles set perm_mill = true, perm_mill_att = (full_name = 'Kittu') where role = 'mill'")
+conn.execute("update public.profiles set perm_mill = true, perm_mill_att = (full_name in ('Kittu', 'Chinna')) where role = 'mill'")
 conn.execute("update public.profiles set created_at = '2026-10-30 10:00+05:30'")
 
 CLOCK = [dt.datetime(2026, 11, 1, 9, 0, tzinfo=IST)]
@@ -281,7 +283,7 @@ for who, when in [("owner", "2026-11-25 20:30+05:30"), ("acc", "2026-11-25 19:00
 DAY0, END_DAY = dt.date(2026, 11, 1), END.date()
 ist_day = lambda ts: ts.astimezone(IST).date()
 mills_by_id = dict(conn.execute("select id, name from public.sawmills").fetchall())
-markers = [k for k in P if k not in ("owner", "kittu", "babu")]   # Mill staff are on the supervisor's sheet, not here
+markers = [k for k in P if k not in ("owner", "kittu", "babu", "chinna")]   # Mill staff are on the supervisor's sheet, not here
 
 
 def at_time(d, h, m): return dt.datetime(d.year, d.month, d.day, h, m, tzinfo=IST)
@@ -379,7 +381,11 @@ print("attendance:", conn.execute("select mark, count(*) from public.attendance 
 # All names, numbers and amounts are invented sample values. Entries are written with their own times (the live rule
 # "today only" uses the real clock); the owner's correction goes through the real triggers so its history is real.
 mrnd = random.Random(316)
-unit = conn.execute("insert into public.mill_units (name, place, created_at, created_by) values ('RBM Mill', 'Rajanagaram', '2026-10-30 10:30+05:30', %s) returning id", (P["owner"],)).fetchone()[0]
+# 3.18: our two mills from Krishna's sketch; each mill login is tied to its own mill
+unit = conn.execute("insert into public.mill_units (name, place, created_at, created_by) values ('Sabbavaram Mill', 'Sabbavaram', '2026-10-30 10:30+05:30', %s) returning id", (P["owner"],)).fetchone()[0]
+unit2 = conn.execute("insert into public.mill_units (name, place, created_at, created_by) values ('Ramachandrapuram Mill', 'Ramachandrapuram', '2026-10-30 10:35+05:30', %s) returning id", (P["owner"],)).fetchone()[0]
+conn.execute("update public.profiles set mill_unit_id = %s where id in (%s, %s)", (unit, P["kittu"], P["babu"]))
+conn.execute("update public.profiles set mill_unit_id = %s where id = %s", (unit2, P["chinna"]))
 WORKERS = [("Ramu", "Sawyer"), ("Satyam", "Sawyer"), ("Lakshmi", "Helper"), ("Durga", "Helper"), ("Appa Rao", "Loader"), ("Nagesh", "Loader"), ("Venkatesh", "Machine operator"), ("Sita", "Helper")]
 wid = {}
 for n, w in WORKERS:
@@ -427,13 +433,9 @@ while d <= END_DAY:
             t = at_time(d, 8 + 3 * i, mrnd.randint(0, 50))
             if t > END: t = END - dt.timedelta(minutes=30)
             raw("""insert into public.vehicle_runs (vehicle_id, day, from_place, to_place, purpose, km_start, km_end, created_at, created_by, updated_at, updated_by)
-                   values (%s,%s,'RBM Mill',%s,%s,%s,%s,%s,%s,%s,%s)""", (VAN, d, to, mrnd.choice(WHY), km, km + run_km, t, P["babu"], t, P["babu"]))
+                   values (%s,%s,'Sabbavaram Mill',%s,%s,%s,%s,%s,%s,%s,%s)""", (VAN, d, to, mrnd.choice(WHY), km, km + run_km, t, P["babu"], t, P["babu"]))
             km += run_km + mrnd.randint(0, 4)
         if d < END_DAY: xins(d, "driver", "Given to driver", None, None, mrnd.choice([300, 400, 500, 600]), "babu", at_time(d, 18, mrnd.randint(0, 40)), VAN)
-        for it in mrnd.sample(MILLX, 1 if d == END_DAY else mrnd.randint(1, 3)):
-            t = at_time(d, 10, 0) + dt.timedelta(minutes=mrnd.randint(0, 420))
-            if t > END: t = END - dt.timedelta(minutes=15)
-            xins(d, "mill", it[0], it[1], it[2], it[3], "kittu", t)
     if (d - DAY0).days % 4 == 1 and d < END_DAY:
         l = mrnd.randint(20, 30); xins(d, "fuel", "Diesel", l, "L", l * 96, "owner", at_time(d, 19, 10), VAN)
     d += dt.timedelta(days=1)
@@ -444,10 +446,123 @@ xins(DAY0 + dt.timedelta(days=4), "monthly", "Internet and phone", None, None, 7
 print("mill:", conn.execute("select count(*) from public.mill_attendance").fetchone()[0], "marks,", conn.execute("select count(*) from public.vehicle_runs").fetchone()[0], "trips,",
       conn.execute("select count(*), sum(amount) from public.mill_expenses").fetchone(), "expenses")
 
+
+# ---------------------------------------------------------------- the Mills App day book (3.18): two mills, two weeks
+# Invented sample values: wages, quantities, rates, suppliers and money. The real rules (same day, all five parts) are
+# checked by the database for real entries; the sample is written with its own dates and times.
+brnd = random.Random(318)
+WAGE = {"Sawyer": (700, 150), "Machine operator": (650, 150), "Loader": (550, 100), "Helper": (450, 100)}
+for n, w in WORKERS:
+    conn.execute("update public.mill_workers set daily_wage=%s, ot_amount=%s where id=%s", (*WAGE[w], wid[n]))
+W2 = [("Sattibabu", "Sawyer"), ("Kanaka Rao", "Machine operator"), ("Mangamma", "Helper"), ("Yesu", "Loader"), ("Polaiah", "Helper")]
+for n, w in W2:
+    wid[n] = conn.execute("""insert into public.mill_workers (unit_id, name, work, daily_wage, ot_amount, created_at, created_by, updated_at, updated_by)
+                             values (%s,%s,%s,%s,%s,'2026-10-30 11:05+05:30',%s,'2026-10-30 11:05+05:30',%s) returning id""", (unit2, n, w, *WAGE[w], P["chinna"], P["chinna"])).fetchone()[0]
+SUP = {unit: [("Ramana (Gajuwaka)", "9849112201", "Gajuwaka"), ("Appanna", "9849112202", "Pendurthi"), ("Satyanarayana", None, "Sabbavaram")],
+       unit2: [("Bhaskar", "9849112211", "Ramachandrapuram"), ("Koteswara Rao", None, "Mandapeta")]}
+sid = {}
+for u, lst in SUP.items():
+    for n, ph, pl in lst:
+        sid[n] = conn.execute("""insert into public.mill_suppliers (unit_id, name, phone, place, created_at, created_by, updated_at, updated_by)
+                                 values (%s,%s,%s,%s,'2026-11-01 10:00+05:30',%s,'2026-11-01 10:00+05:30',%s) returning id""", (u, n, ph, pl, P["owner"], P["owner"])).fetchone()[0]
+BOOK = {unit: {"keeper": "kittu", "workers": [n for n, _ in WORKERS], "cash": 60000, "missed": END_DAY - dt.timedelta(days=3)},
+        unit2: {"keeper": "chinna", "workers": [n for n, _ in W2], "cash": 40000, "missed": END_DAY - dt.timedelta(days=5)}}
+WOODS = ["Eucalyptus", "Casuarina", "Subabul", "Mango"]
+
+
+def bins(table, cols, vals, who, t):
+    cl = ",".join(cols + ["created_at", "created_by", "updated_at", "updated_by"])
+    raw(f"insert into public.{table} ({cl}) values ({','.join(['%s'] * (len(cols) + 4))})", (*vals, t, P[who], t, P[who]))
+
+
+START = END_DAY - dt.timedelta(days=13)
+for u, B in BOOK.items():
+    if u == unit2:   # the second mill's register before the book started (the first mill's was written above)
+        d = DAY0
+        while d < START:
+            if d.weekday() != 6 and d != HOL:
+                for n in B["workers"]:
+                    r = brnd.random(); mark = "present" if r < .88 else ("half" if r < .94 else "absent")
+                    t = at_time(d, 8, 55)
+                    raw("""insert into public.mill_attendance (worker_id, day, mark, overtime, marked_at, created_at, created_by, updated_at, updated_by)
+                           values (%s,%s,%s,false,%s,%s,%s,%s,%s)""", (wid[n], d, mark, t, t, P["chinna"], t, P["chinna"]))
+            d += dt.timedelta(days=1)
+    week_pay = 0.0
+    sups = [n for n, _, _ in SUP[u]]
+    first = sups[0]
+    bins("mill_cash", ["unit_id", "day", "direction", "amount", "category", "supplier_id", "by_owner", "description"], [u, START, "out", 25000, "Advance to supplier", sid[first], True, "Advance for logs (owner paid)"], "owner", at_time(START, 9, 30))
+    d = START
+    while d <= END_DAY:
+        k = B["keeper"]; sunday = d.weekday() == 6; today_ = d == END_DAY
+        if sunday or d == HOL:
+            if not (u == unit2 and d == START + dt.timedelta(days=7)):   # one Sunday not saved (it shows grey)
+                bins("mill_days", ["unit_id", "day", "holiday", "note"], [u, d, True, None], k, at_time(d, 9, 0))
+            d += dt.timedelta(days=1); continue
+        if u == unit2 and d >= START:   # Ramachandrapuram's register (Sabbavaram's is above)
+            for n in B["workers"]:
+                if today_: continue
+                r = brnd.random(); mark = "present" if r < .88 else ("half" if r < .94 else "absent"); ot = mark == "present" and brnd.random() < .08
+                t = at_time(d, 8, 55)
+                raw("""insert into public.mill_attendance (worker_id, day, mark, overtime, marked_at, created_at, created_by, updated_at, updated_by)
+                       values (%s,%s,%s,%s,%s,%s,%s,%s,%s)""", (wid[n], d, mark, ot, t, t, P["chinna"], t, P["chinna"]))
+        if u == unit2 and d == B["missed"]:   # a day nobody filled: red on the calendar
+            raw("delete from public.mill_attendance where day=%s and worker_id = any(%s)", (d, [wid[n] for n in B["workers"]]))
+            d += dt.timedelta(days=1); continue
+        if d.weekday() == 0:
+            bins("mill_cash", ["unit_id", "day", "direction", "amount", "category", "description"], [u, d, "in", B["cash"], "From owner", "Cash for the week"], k, at_time(d, 9, 15))
+        parts = {"prod": 0, "in": 0, "out": 0, "cash": 0}
+        for item, lo, hi, qu in ([("Planks 3 × 2", 80, 160, "CFT"), ("Battens 2 × 1", 30, 80, "CFT")] if u == unit else [("Planks 4 × 2", 60, 120, "CFT"), ("Rafters", 20, 60, "CFT")])[:1 if today_ else 2]:
+            bins("mill_production", ["unit_id", "day", "item", "qty", "qty_unit"], [u, d, item, brnd.randint(lo, hi), qu], k, at_time(d, 17, 30) if not today_ else END - dt.timedelta(minutes=10)); parts["prod"] += 1
+        if not today_:
+            for _ in range(brnd.choice([0, 1, 1, 2])):
+                s_ = brnd.choice(sups); qty = brnd.randint(30, 90) * 100
+                bins("mill_incoming", ["unit_id", "day", "vehicle_no", "supplier_id", "wood", "qty", "qty_unit", "rate"], [u, d, f"AP{brnd.randint(30, 39)}T{brnd.choice('ABCU')}{brnd.randint(1000, 9999)}", sid[s_], brnd.choice(WOODS), qty, "Kg", brnd.choice([5, 5.5, 6, 6.5])], k, at_time(d, 11, brnd.randint(0, 59))); parts["in"] += 1
+            if brnd.random() < .5:
+                tons = brnd.randint(2, 6)
+                bins("mill_outgoing", ["unit_id", "day", "vehicle_no", "buyer", "item", "qty", "qty_unit", "amount_received"], [u, d, None, brnd.choice(["Village hotel", "Brick kiln", "Satyam (local)"]), "Firewood", tons, "Tons", tons * 2000], k, at_time(d, 15, 20)); parts["out"] += 1
+            for item, amt in brnd.sample([("Rope", 100), ("Diesel for the saw engine", 950), ("Tea and snacks", 120), ("Saw blade sharpening", 450), ("Grease", 180)], brnd.randint(1, 2)):
+                bins("mill_cash", ["unit_id", "day", "direction", "amount", "category", "description"], [u, d, "out", amt, "Expense", item], k, at_time(d, 13, brnd.randint(0, 59))); parts["cash"] += 1
+            if brnd.random() < .25:
+                men = brnd.randint(2, 4)
+                bins("mill_labour", ["unit_id", "day", "men", "work", "amount"], [u, d, men, "Unloading logs", men * 400], k, at_time(d, 16, 0))
+                bins("mill_cash", ["unit_id", "day", "direction", "amount", "category", "description"], [u, d, "out", men * 400, "Outside labour", f"{men} men · Unloading logs"], k, at_time(d, 16, 1))
+            if brnd.random() < .2:
+                bins("mill_cash", ["unit_id", "day", "direction", "amount", "category", "supplier_id", "description"], [u, d, "out", brnd.choice([5000, 10000]), "Advance to supplier", sid[brnd.choice(sups)], "Advance"], k, at_time(d, 12, 10))
+            if d.weekday() == 5:   # Saturday: the week's wages from the cash (half day = half, OT fixed)
+                ws_ = d - dt.timedelta(days=6)
+                pay = conn.execute("""select coalesce(sum(case a.mark when 'present' then w.daily_wage when 'half' then w.daily_wage / 2 else 0 end
+                                                       + case when a.overtime then coalesce(w.ot_amount, 0) else 0 end), 0)
+                                      from public.mill_attendance a join public.mill_workers w on w.id = a.worker_id
+                                      where w.unit_id = %s and a.day between %s and %s""", (u, ws_, d)).fetchone()[0]
+                bins("mill_cash", ["unit_id", "day", "direction", "amount", "category", "description"], [u, d, "out", pay, "Wages", "Workers' pay for the week"], k, at_time(d, 18, 0))
+            if d != B["missed"]:
+                note = brnd.choice([None, "Went to Anakapalli for saw blades", "Two loads came in; checked the weights", "Saw engine serviced", None])
+                bins("mill_days", ["unit_id", "day", "holiday", "in_none", "out_none", "note"], [u, d, False, parts["in"] == 0, parts["out"] == 0, note], k, at_time(d, 18, 30))
+        d += dt.timedelta(days=1)
+# sawmills that give GST bills (owner only): one sample sawmill with CGST + SGST 18% on its last items
+gm = conn.execute("select sawmill_id from public.load_lines group by 1 order by count(*) desc limit 1").fetchone()[0]
+raw("insert into public.sawmill_tax (sawmill_id, gst_mode, gst_rate, updated_by) values (%s, 'cgst_sgst', 18, %s)", (gm, P["owner"]))
+raw("""update public.line_prices p set gst_mode = 'cgst_sgst', gst_rate = 18 from public.load_lines l join public.loads x on x.id = l.load_id
+       where l.id = p.line_id and l.sawmill_id = %s and x.load_date >= %s and p.rate is not null""", (gm, END_DAY - dt.timedelta(days=7)))
+raw("update public.load_billing set gst_mode = 'none' where gst_amount = 0")
+# freight paid to the transporter: by Aditya Traders, and on two loads partly by the party (sample)
+for i, (lid, tr_, fr) in enumerate(conn.execute("""select l.id, l.transporter_id, sum(c.amount) from public.loads l join public.load_costs c on c.load_id = l.id and c.cost_type = 'Truck Freight'
+                                                   where l.truck_stage in ('delivered', 'completed') and l.transporter_id is not null group by 1, 2 order by 1""").fetchall()):
+    pd_ = conn.execute("select coalesce(max(paid_on), max(load_date)) from public.loads l left join public.payments p on p.load_id = l.id where l.id = %s", (lid,)).fetchone()[0]
+    t = at_time(pd_, 17, 0)
+    if i % 3 == 1:
+        raw("insert into public.payments (load_id, party_kind, party_id, paid_by, amount, paid_on, mode, created_at, created_by, updated_at, updated_by) values (%s,'transporter',%s,'party',%s,%s,'cash',%s,%s,%s,%s)", (lid, tr_, round(float(fr) * .4), pd_, t, P["acc"], t, P["acc"]))
+        raw("insert into public.payments (load_id, party_kind, party_id, paid_by, amount, paid_on, mode, created_at, created_by, updated_at, updated_by) values (%s,'transporter',%s,'us',%s,%s,'bank',%s,%s,%s,%s)", (lid, tr_, float(fr) - round(float(fr) * .4), pd_, t, P["acc"], t, P["acc"]))
+    elif i % 3 == 0:
+        raw("insert into public.payments (load_id, party_kind, party_id, paid_by, amount, paid_on, mode, created_at, created_by, updated_at, updated_by) values (%s,'transporter',%s,'us',%s,%s,'bank',%s,%s,%s,%s)", (lid, tr_, fr, pd_, t, P["acc"], t, P["acc"]))
+print("mill book:", conn.execute("select unit_id, count(*) filter (where not holiday), count(*) filter (where holiday) from public.mill_days group by 1 order by 1").fetchall(),
+      "cash in hand:", conn.execute("select unit_id, sum(case when direction='in' then amount else -amount end) from public.v_mill_cash where not by_owner group by 1 order by 1").fetchall())
+
 tables = ["profiles", "sawmills", "sawmill_contacts", "parties", "app_settings", "wood_types", "expense_categories", "loads", "load_allocations", "load_tallies", "load_lines", "line_prices", "load_costs",
           "load_billing", "payments", "load_files", "sawmill_rates", "activity", "load_reviews",
           "attendance", "day_visits", "holidays", "weekly_targets", "attendance_history",
-          "mill_units", "mill_workers", "mill_attendance", "vehicles", "vehicle_runs", "mill_expenses", "mill_history"]
+          "mill_units", "mill_workers", "mill_attendance", "vehicles", "vehicle_runs", "mill_expenses", "mill_history",
+          "mill_suppliers", "mill_production", "mill_incoming", "mill_outgoing", "mill_cash", "mill_labour", "mill_days", "sawmill_tax"]
 data = {"generated": dt.datetime.now(IST).isoformat(), "now": END.isoformat(), "people": P, "tables": {}}
 for t in tables:
     data["tables"][t] = conn.execute(f"select coalesce(json_agg(r order by 1), '[]') from (select * from public.{t}) r").fetchone()[0]

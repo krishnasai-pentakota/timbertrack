@@ -22,17 +22,23 @@ subprocess.run([sys.executable, str(ROOT / "demo" / "make_sample.py")], check=Tr
 conn = psycopg.connect(DSN, autocommit=True)
 # one more Mill login with Mill entries only (no sheet, no vehicle)
 conn.execute("insert into auth.users (instance_id,id,aud,role,email) values ('00000000-0000-0000-0000-000000000000','d0000000-0000-0000-0000-000000000099','authenticated','authenticated','9848000099@staff.adityatraders.in')")
-conn.execute("update public.profiles set full_name='Gopal', role='mill', phone='9848000099', active=true, perm_mill=true where id='d0000000-0000-0000-0000-000000000099'")
+conn.execute("update public.profiles set full_name='Gopal', role='mill', phone='9848000099', active=true, perm_mill=true, mill_unit_id=(select id from public.mill_units where name='Ramachandrapuram Mill') where id='d0000000-0000-0000-0000-000000000099'")
 users = {e: [i, "qa-test-pass"] for i, e in conn.execute("select id::text, email from public.profiles")}
 json.dump(users, open("/tmp/qa_users.json", "w"))
 ROLES = [("owner", "owner@adityatraders.demo"), ("accountant", "accounts@adityatraders.demo"), ("staff", "9848000001@staff.adityatraders.in"),
-         ("supervisor", "9848000011@staff.adityatraders.in"), ("van", "9848000012@staff.adityatraders.in"), ("millclerk", "9848000099@staff.adityatraders.in")]
+         ("supervisor", "9848000011@staff.adityatraders.in"), ("van", "9848000012@staff.adityatraders.in"), ("millclerk", "9848000099@staff.adityatraders.in"),
+         ("supervisor2", "9848000013@staff.adityatraders.in")]
 ROUTES = ["#/", "#/loads", "#/updates", "#/mills", "#/parties", "#/day", "#/attendance", "#/more", "#/team", "#/settings", "#/export", "#/expenses", "#/rates",
           "#/register", "#/new", "#/m", "#/m/att", "#/m/veh", "#/m/exp", "#/m/sum", "#/m/setup"]
 # one load in every stage, one party of each kind and one sawmill's history: screens that look different by stage or kind
 FORCED = [f"#/load/{i}" for _, i in conn.execute("select distinct on (truck_stage) truck_stage, id from public.loads order by truck_stage, id desc")]
 FORCED += [f"#/party/{k}/{i}" for k, i in conn.execute("select distinct on (kind) kind, id from public.parties order by kind, id")]
 FORCED += [f"#/party/mill/{conn.execute('select min(id) from public.sawmills').fetchone()[0]}", f"#/mill/{conn.execute('select min(id) from public.sawmills').fetchone()[0]}"]
+# 3.18: each mill's book: month, today, an earlier saved day, the week's pay, suppliers (and one supplier), cash book
+for u, in conn.execute("select id from public.mill_units order by id").fetchall():
+    d0 = conn.execute("select max(day)::text from public.mill_days where unit_id=%s and not holiday", (u,)).fetchone()[0]
+    s0 = conn.execute("select min(id) from public.mill_suppliers where unit_id=%s", (u,)).fetchone()[0]
+    FORCED += [f"#/m/u/{u}", f"#/m/u/{u}/d/{conn.execute('select public.v2_today()::text').fetchone()[0]}", f"#/m/u/{u}/week", f"#/m/u/{u}/sup", f"#/m/u/{u}/cash"] + ([f"#/m/u/{u}/d/{d0}"] if d0 else []) + ([f"#/m/u/{u}/sup/{s0}"] if s0 else [])
 SKIP_TEXT = re.compile(r"^(Sign out|Reset)$|Block|Approve", re.I)
 BAD_WORDS = re.compile(r"\bundefined\b|\bNaN\b|Invalid Date|\[object Object\]|\bnull\b")
 CLICKABLE = """() => {
@@ -42,10 +48,10 @@ CLICKABLE = """() => {
   return els.map((e, i) => {
     const data = [...e.attributes].filter(a => a.name.startsWith('data-') || a.name === 'id').map(a => a.name).sort().join(',');
     const txt = (e.innerText || e.getAttribute('aria-label') || '').replace(/\\s+/g, ' ').replace(/[0-9₹,.]+/g, '#').trim().slice(0, 40);
-    return {i, cur: e.getAttribute('aria-current') === 'page' || e.getAttribute('aria-pressed') === 'true', sig: e.tagName + '|' + data + '|' + txt, text: (e.innerText || e.getAttribute('aria-label') || '').replace(/\\s+/g, ' ').trim().slice(0, 50)};
+    return {i, cur: e.getAttribute('aria-current') === 'page' || e.getAttribute('aria-pressed') === 'true' || e.getAttribute('aria-selected') === 'true', sig: e.tagName + '|' + data + '|' + txt, text: (e.innerText || e.getAttribute('aria-label') || '').replace(/\\s+/g, ' ').trim().slice(0, 50)};
   });
 }"""
-pattern = lambda h: re.sub(r"/[0-9a-f-]{36}", "/:uuid", re.sub(r"/\d+", "/:id", h))
+pattern = lambda h: re.sub(r"/[0-9a-f-]{36}", "/:uuid", re.sub(r"/\d+", "/:id", re.sub(r"\d{4}-\d{2}-\d{2}", ":date", h)))   # 3.18: one mill day page stands for all days
 report = {}
 subprocess.run("pkill -f 'fake_supabase.py 8781'", shell=True)
 srv = subprocess.Popen([sys.executable, str(ROOT / "tests" / "e2e" / "fake_supabase.py"), str(PORT)], env={**os.environ, "FAKE_SB_USERS": "/tmp/qa_users.json"},
@@ -76,7 +82,7 @@ with sync_playwright() as p:
         pg.on("download", lambda d: ev.__setitem__("download", ev["download"] + 1))
         pg.on("filechooser", lambda f: ev.__setitem__("chooser", ev["chooser"] + 1))
         ctx.on("page", lambda np: (ev.__setitem__("popup", ev["popup"] + 1), np.close()))
-        pg.goto(BASE); pg.fill("#lUser", email); pg.fill("#lPw", "qa-test-pass"); pg.click("#lBtn"); pg.wait_for_selector("#nav:not(.hidden)", timeout=15000)
+        pg.goto(BASE); pg.click(f"[data-pick='{'mill' if role in ('supervisor', 'van', 'millclerk', 'supervisor2') else 'loads'}']"); pg.fill("#lUser", email); pg.fill("#lPw", "qa-test-pass"); pg.click("#lBtn"); pg.wait_for_selector("#nav:not(.hidden)", timeout=15000)
 
         def settle():
             for _ in range(30):

@@ -65,7 +65,7 @@ def phone(tag):
 
 
 def login(pg, user, password):
-    pg.goto(BASE); pg.fill("#lUser", user); pg.fill("#lPw", password); pg.click("#lBtn")
+    pg.goto(BASE); pg.click("[data-pick='loads']"); pg.fill("#lUser", user); pg.fill("#lPw", password); pg.click("#lBtn")
     pg.wait_for_selector("#nav:not(.hidden)", timeout=10000); pg.wait_for_timeout(300)
 
 
@@ -361,7 +361,7 @@ try:
     # staff screens: no money anywhere
     body = s.locator("main").inner_text()
     check("T6 staff load page shows no ₹, rates, freight or expenses", lambda: truthy(not [w for w in ["₹", "Purchase", "Freight", "expense", "Billing", "Payments"] if w in body], [w for w in ["₹", "Purchase", "Freight", "expense", "Billing", "Payments"] if w in body]))
-    pr = phone("probe"); pr.goto(BASE); pr.wait_for_selector("#lUser")
+    pr = phone("probe"); pr.goto(BASE); pr.wait_for_selector("[data-pick]")
     leak = pr.evaluate("""async () => {
       const sb = window.supabase.createClient(location.origin, 'local-anon-key', {auth:{storageKey:'probe'}});
       await sb.auth.signInWithPassword({email:'9848000001@staff.adityatraders.in', password:'staff-test-pass-1'});
@@ -434,7 +434,7 @@ try:
         expect(s.locator("#setStage")).to_have_count(0), expect(s.locator(f"a[href='#/edit/{LID}']")).to_have_count(0)))
     check("3.8: staff do not get the end card or the final slip on screen", lambda: (expect(s.locator("#endCard")).to_have_count(0), expect(s.locator("main")).not_to_contain_text("Final weigh slip")))
     fpath = db("select storage_path from public.load_files where kind='Final weigh slip'")[0][0]
-    pr2 = phone("probe2"); pr2.goto(BASE); pr2.wait_for_selector("#lUser")
+    pr2 = phone("probe2"); pr2.goto(BASE); pr2.wait_for_selector("[data-pick]")
     sleak = pr2.evaluate("""async (path) => {
       const sb = window.supabase.createClient(location.origin, 'local-anon-key', {auth:{storageKey:'probe2'}});
       await sb.auth.signInWithPassword({email:'9848000001@staff.adityatraders.in', password:'staff-test-pass-1'});
@@ -589,19 +589,21 @@ try:
     a.goto(BASE + "#/attendance"); a.wait_for_timeout(600)
     check("3.15: only the owner opens everyone's attendance (others are sent to My day)", lambda: truthy(a.url.endswith("#/day"), a.url))
 
-    # ============================================================ 3.16: the Mill side (own mills, vehicles, attendance sheet, expenses)
-    o.goto(BASE + "#/team"); o.wait_for_selector("#addPerson")
-    add_person("Mill staff", "Kittu", "9848012345", "mill-test-pass-1", {"perm_mill_att": True})
-    add_person("Mill staff", "Raju", "9848012346", "mill-test-pass-2")
-    mp = {r[0]: r[1:] for r in db("select full_name, role, perm_mill, perm_mill_att, perm_finance from public.profiles where full_name in ('Kittu','Raju')")}
-    check("3.16: the owner adds Mill staff logins: Kittu (supervisor, attendance sheet) and Raju (Mill entries)", lambda: truthy(mp == {"Kittu": ("mill", True, True, False), "Raju": ("mill", True, False, False)}, mp))
-    KITTU, RAJU = [db("select id::text from public.profiles where full_name=%s", (n,))[0][0] for n in ("Kittu", "Raju")]
+    # ============================================================ 3.16 / 3.18: the Mills App (own mills, vehicles, the day book, expenses)
     o.goto(BASE + "#/"); o.wait_for_selector(".appsw")
     check("3.16: owner home has the Loads | Mill switch", lambda: truthy(o.locator(".appsw button").all_inner_texts() == ["Loads", "Mill"]))
-    o.click("[data-app=mill]"); o.wait_for_selector("text=Add your mill first")
-    check("3.16: the Mill side has its own menu bar (Home, Attendance, Vehicles, Expenses, More) and starts by asking for the mill", lambda: (
-        truthy([x for x in o.locator("#nav a:visible").all_inner_texts()] == ["Home", "Attendance", "Vehicles", "Expenses", "More"], o.locator("#nav a:visible").all_inner_texts()), expect(o.locator("#navLoads")).to_be_hidden()))
-    o.click("text=Our mills"); o.wait_for_selector("#addUnit"); o.click("#addUnit"); sheet(o, {"name": "RBM Mill", "place": "Rajanagaram"}); o.wait_for_selector("text=RBM Mill")
+    o.click("[data-app=mill]"); o.wait_for_selector("[data-addmill]")
+    check("3.18: the Mills App has its own menu bar (Home, Attendance, Vehicles, Expenses, More) and starts with Our mills: + Add New Mill", lambda: (
+        truthy([x for x in o.locator("#nav a:visible").all_inner_texts()] == ["Home", "Attendance", "Vehicles", "Expenses", "More"], o.locator("#nav a:visible").all_inner_texts()), expect(o.locator("#navLoads")).to_be_hidden(),
+        expect(o.locator("main")).to_contain_text("No mills yet")))
+    o.click("[data-addmill]"); sheet(o, {"name": "RBM Mill", "place": "Rajanagaram"}); o.wait_for_selector(".millcard")
+    RBM = db("select id from public.mill_units where name='RBM Mill'")[0][0]
+    o.goto(BASE + "#/team"); o.wait_for_selector("#addPerson")
+    add_person("Mill staff", "Kittu", "9848012345", "mill-test-pass-1", {"perm_mill_att": True})
+    add_person("Mill staff", "Raju", "9848012346", "mill-test-pass-2", {"perm_mill_att": False})
+    mp = {r[0]: r[1:] for r in db("select full_name, role, perm_mill, perm_mill_att, perm_finance, mill_unit_id from public.profiles where full_name in ('Kittu','Raju')")}
+    check("3.18: the owner adds Mill staff logins tied to RBM Mill: Kittu (supervisor, attendance) and Raju (mill entries)", lambda: truthy(mp == {"Kittu": ("mill", True, True, False, RBM), "Raju": ("mill", True, False, False, RBM)}, mp))
+    KITTU, RAJU = [db("select id::text from public.profiles where full_name=%s", (n,))[0][0] for n in ("Kittu", "Raju")]
     o.goto(BASE + "#/m/veh"); o.wait_for_selector("#addVeh")
     o.click("#addVeh"); sheet(o, {"vehicle_no": "ap 39 tv 1234", "kind": "van", "keeper_id": "Raju · Mill staff"}); o.wait_for_selector("text=AP39TV1234")
     o.click("#addVeh"); sheet(o, {"vehicle_no": "AP05TU7777", "kind": "lorry", "status": "repair"}); o.wait_for_selector("text=AP05TU7777")
@@ -610,43 +612,43 @@ try:
     o.goto(BASE + "#/m"); o.wait_for_selector(f"[data-fuel='{VAN}']")
     o.click(f"[data-fuel='{VAN}']"); sheet(o, {"qty": "20", "qty_unit": "L", "amount": "2000"}); o.wait_for_timeout(700)
     check("3.16: the owner enters the van's fuel", lambda: truthy(db("select kind, item, amount::int, vehicle_id from public.mill_expenses") == [("fuel", "Diesel", 2000, VAN)]))
+    o.click("#addExp"); sheet(o, {"kind": "Mill expense", "item": "Rope", "qty": "1", "qty_unit": "pcs", "amount": "100"}); o.wait_for_timeout(700)
     shot(o, "70_owner_mill_home", True)
 
-    k = phone("kittu"); login(k, "98480 12345", "mill-test-pass-1"); k.wait_for_selector("#millAtt")
-    check("3.16: a Mill staff login opens straight on the Mill side: no Loads, no switch, no My day", lambda: (truthy(k.url.endswith("#/m"), k.url), expect(k.locator(".appsw")).to_have_count(0),
-        truthy(k.locator("#nav a:visible").all_inner_texts() == ["Home", "Attendance", "Expenses", "More"], k.locator("#nav a:visible").all_inner_texts())))
+    k = phone("kittu"); k.goto(BASE); k.click("[data-pick='mill']"); k.fill("#lUser", "98480 12345"); k.fill("#lPw", "mill-test-pass-1"); k.click("#lBtn"); k.wait_for_selector(".mcal", timeout=10000)
+    check("3.18: a Mill staff login opens straight on its mill's month: no Loads, no switch, no My day", lambda: (truthy(k.url.endswith(f"#/m/u/{RBM}"), k.url), expect(k.locator(".appsw")).to_have_count(0),
+        truthy(k.locator("#nav a:visible").all_inner_texts() == ["Home", "Today", "Week", "Suppliers", "More"], k.locator("#nav a:visible").all_inner_texts())))
+    k.click(".bigday"); k.wait_for_selector("#addWorker")
     k.click("#addWorker"); sheet(k, {"name": "Ramu", "work": "Sawyer"}); k.wait_for_selector("text=Ramu")
     k.click("#addWorker"); sheet(k, {"name": "Lakshmi"}); k.wait_for_selector("text=Lakshmi")
     RAMU, LAKSHMI = [db("select id from public.mill_workers where name=%s", (n,))[0][0] for n in ("Ramu", "Lakshmi")]
     k.click(f"[data-wm='{RAMU}|present']"); k.wait_for_selector(f"[data-wm='{RAMU}|present'][aria-pressed=true]")
     k.click(f"[data-wm='{LAKSHMI}|half']"); k.wait_for_selector(f"[data-wm='{LAKSHMI}|half'][aria-pressed=true]")
-    k.click(f"[data-wmore='{RAMU}']"); sheet(k, {"overtime": True}); k.wait_for_selector("#millAtt .pill.ot")
+    k.click(f"[data-wmore='{RAMU}']"); sheet(k, {"overtime": True}); k.wait_for_selector(".steppane .pill.ot")
     check("3.16: the supervisor marks the sheet with one tap each (P, ½), and OT on a name", lambda: truthy(db("select w.name, a.mark, a.overtime, a.created_by::text from public.mill_attendance a join public.mill_workers w on w.id=a.worker_id order by w.name") ==
         [("Lakshmi", "half", False, KITTU), ("Ramu", "present", True, KITTU)]))
-    k.click("#addExp"); k.wait_for_selector("#sf_kind")
-    check("3.16: mill staff can only enter mill expenses", lambda: truthy(k.locator("#sf_kind option").all_inner_texts() == ["Mill expense"] and k.locator("#sf_day").count() == 0))
-    sheet(k, {"item": "Rope", "qty": "1", "qty_unit": "pcs", "amount": "100"}); k.wait_for_selector("text=Total today")
-    shot(k, "71_supervisor_mill_home", True)
+    shot(k, "71_supervisor_day_book", True)
     k.goto(BASE + "#/m/att"); k.wait_for_selector("table.attg")
     YDAY = db("select (public.v2_today() - 1)::text")[0][0]
+    if db("select extract(dow from public.v2_today())::int")[0][0] == 0: k.click("#msPrev"); k.wait_for_selector(f"[data-wcell='{LAKSHMI}|{YDAY}']")   # on a Sunday, yesterday is last week
     k.locator(f"[data-wcell='{LAKSHMI}|{YDAY}']").click(); k.wait_for_timeout(500)
     check("3.16: the supervisor's week sheet; an earlier day cannot be marked (ask the owner)", lambda: (truthy(k.locator("table.attg tbody tr").count() == 2), expect(k.locator(".toast")).to_contain_text("Only today"),
         truthy(db("select count(*) from public.mill_attendance where day=%s", (YDAY,))[0][0] == 0)))
     shot(k, "72_supervisor_sheet_week", True)
-    k.goto(BASE + "#/loads"); k.wait_for_timeout(600)
-    check("3.16: Mill staff opening a Loads screen are sent to the Mill side", lambda: truthy(k.url.endswith("#/m"), k.url))
+    k.goto(BASE + "#/loads"); k.wait_for_timeout(900)
+    check("3.16: Mill staff opening a Loads screen are sent to the Mills App", lambda: truthy("#/m" in k.url, k.url))
 
-    r = phone("raju"); login(r, "98480 12346", "mill-test-pass-2"); r.wait_for_selector(f"[data-trip='{VAN}']")
-    check("3.16: the van keeper sees only his van (no attendance sheet)", lambda: (expect(r.locator("#millAtt")).to_have_count(0), truthy(r.locator("text=AP05TU7777").count() == 0),
-        truthy(r.locator("#nav a:visible").all_inner_texts() == ["Home", "Vehicles", "Expenses", "More"], r.locator("#nav a:visible").all_inner_texts())))
-    r.click(f"[data-trip='{VAN}']"); sheet(r, {"to_place": "Rajahmundry", "purpose": "Planks to a buyer", "km_start": "10500", "km_end": "10562"}); r.wait_for_timeout(700)
-    r.click(f"[data-money='{VAN}']"); sheet(r, {"amount": "500"}); r.wait_for_timeout(700)
+    r = phone("raju"); r.goto(BASE); r.click("[data-pick='mill']"); r.fill("#lUser", "98480 12346"); r.fill("#lPw", "mill-test-pass-2"); r.click("#lBtn"); r.wait_for_selector(".mcal", timeout=10000)
+    check("3.18: the van keeper (Mill entries, no attendance) has his mill, his van and his expenses", lambda: (expect(r.locator(".qa a", has_text="My vehicle")).to_be_visible(), expect(r.locator("#navMAtt")).to_be_hidden(),
+        truthy(r.locator("#nav a:visible").all_inner_texts() == ["Home", "Today", "Suppliers", "Vehicles", "Expenses", "More"], r.locator("#nav a:visible").all_inner_texts())))
+    r.goto(BASE + f"#/m/veh/{VAN}"); r.wait_for_selector("#vTrip")
+    check("3.16: the keeper sees only his van", lambda: truthy(r.locator("text=AP05TU7777").count() == 0))
+    r.click("#vTrip"); sheet(r, {"to_place": "Rajahmundry", "purpose": "Planks to a buyer", "km_start": "10500", "km_end": "10562"}); r.wait_for_timeout(700)
+    r.click("#vMoney"); sheet(r, {"amount": "500"}); r.wait_for_timeout(700)
     check("3.16: the keeper adds today's trip (from the mill) and money given to the driver", lambda: (truthy(db("select from_place, to_place, km_end - km_start, created_by::text from public.vehicle_runs") == [("RBM Mill", "Rajahmundry", 62, RAJU)]),
         truthy(db("select kind, item, amount::int, created_by::text from public.mill_expenses where vehicle_id=%s and kind='driver'", (VAN,)) == [("driver", "Given to driver", 500, RAJU)])))
-    r.click("#addExp"); r.wait_for_selector("#sf_kind")
-    check("3.16: the keeper cannot enter vehicle fuel (the owner does)", lambda: truthy("Vehicle fuel" not in r.locator("#sf_kind option").all_inner_texts(), r.locator("#sf_kind option").all_inner_texts()))
-    r.click("#sheetCancel"); r.goto(BASE + "#/m/exp"); r.wait_for_selector(".tile")
-    check("3.16: the keeper sees only his own expense entries (not the owner's fuel or the supervisor's rope)", lambda: (expect(r.locator("main")).to_contain_text("Given to driver"), expect(r.locator("main")).not_to_contain_text("Rope"), expect(r.locator("main")).not_to_contain_text("2,000")))
+    r.goto(BASE + "#/m/exp"); r.wait_for_selector(".tile")
+    check("3.16: the keeper sees only his own expense entries (not the owner's fuel or rope)", lambda: (expect(r.locator("main")).to_contain_text("Given to driver"), expect(r.locator("main")).not_to_contain_text("Rope"), expect(r.locator("main")).not_to_contain_text("2,000")))
     r.goto(BASE + f"#/m/veh/{VAN}"); r.wait_for_selector("#vTrip")
     shot(r, "73_keeper_van_week", True)
 
@@ -690,15 +692,15 @@ try:
     # ============================================================ 3.16.1: sign out always works, and only on this phone
     so = phone("signout"); scopes = []
     so.on("request", lambda r: scopes.append(r.url.split("scope=")[-1]) if "/auth/v1/logout" in r.url else None)
-    login(so, *OWNER); so.goto(BASE + "#/more"); so.wait_for_selector("#signOut"); so.click("#signOut"); so.wait_for_selector("#loginForm", timeout=10000)
-    check("3.16.1: Sign out goes back to the login screen, signing out only this phone (the owner login is shared by two phones)", lambda: (expect(so.locator("#nav")).to_be_hidden(), truthy(scopes == ["local"], scopes)))
+    login(so, *OWNER); so.goto(BASE + "#/more"); so.wait_for_selector("#signOut"); so.click("#signOut"); so.wait_for_selector(".appchoices", timeout=10000)
+    check("3.16.1: Sign out goes back to the opening page (Loads App / Mills App), signing out only this phone (the owner login is shared by two phones)", lambda: (expect(so.locator("#nav")).to_be_hidden(), truthy(scopes == ["local"], scopes)))
     so.route("**/auth/v1/logout**", lambda r: r.fulfill(status=500, body='{"message":"server error"}', content_type="application/json"))
-    login(so, *OWNER); so.goto(BASE + "#/m"); so.wait_for_timeout(600); so.goto(BASE + "#/more"); so.wait_for_selector("#signOut"); so.click("#signOut"); so.wait_for_selector("#loginForm", timeout=10000)
-    so.reload(); so.wait_for_selector("#loginForm", timeout=10000)
-    check("3.16.1: Sign out still works when the server cannot sign out (Mill side), and stays signed out after reopening", lambda: expect(so.locator("#loginForm")).to_be_visible())
+    login(so, *OWNER); so.goto(BASE + "#/m"); so.wait_for_timeout(600); so.goto(BASE + "#/more"); so.wait_for_selector("#signOut"); so.click("#signOut"); so.wait_for_selector(".appchoices", timeout=10000)
+    so.reload(); so.wait_for_selector(".appchoices", timeout=10000)
+    check("3.16.1: Sign out still works when the server cannot sign out (Mill side), and stays signed out after reopening", lambda: expect(so.locator(".appchoices")).to_be_visible())
     so.unroute("**/auth/v1/logout**"); so.route("**/auth/v1/logout**", lambda r: None)   # the server never answers
     login(so, *OWNER); so.goto(BASE + "#/more"); so.wait_for_selector("#signOut"); so.click("#signOut")
-    check("3.16.1: the button shows it is working, and sign out finishes even if the server never answers", lambda: (expect(so.locator("#signOut")).to_have_text("Signing out…"), so.wait_for_selector("#loginForm", timeout=10000)))
+    check("3.16.1: the button shows it is working, and sign out finishes even if the server never answers", lambda: (expect(so.locator("#signOut")).to_have_text("Signing out…"), so.wait_for_selector(".appchoices", timeout=10000)))
     so.context.close()
 
     bad = [e for e in console_errors if "ERR_INTERNET_DISCONNECTED" not in e and "Failed to fetch" not in e]
