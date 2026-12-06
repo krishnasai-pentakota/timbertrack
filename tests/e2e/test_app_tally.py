@@ -80,7 +80,7 @@ def phone(tag):
 
 
 def login(pg, who):
-    pg.goto(BASE); pg.fill("#lUser", USERS[who][1].split("@staff")[0] if who == "staff" else USERS[who][1]); pg.fill("#lPw", USERS[who][2]); pg.click("#lBtn")
+    pg.goto(BASE); pg.click("[data-pick='loads']"); pg.fill("#lUser", USERS[who][1].split("@staff")[0] if who == "staff" else USERS[who][1]); pg.fill("#lPw", USERS[who][2]); pg.click("#lBtn")
     pg.wait_for_selector("#nav:not(.hidden)", timeout=10000); pg.wait_for_timeout(300)
 
 

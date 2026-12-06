@@ -39,11 +39,11 @@ def cdn(route):
 with sync_playwright() as p:
     br = p.chromium.launch(executable_path=CHROME, args=["--no-sandbox"])
 
-    def phone(email):
-        pg = br.new_context(viewport={"width": 390, "height": 844}).new_page()
+    def phone(email, app="loads"):
+        pg = br.new_context(viewport={"width": 390, "height": 844}, accept_downloads=True).new_page()
         pg.route("https://cdn.jsdelivr.net/**", cdn); pg.route("https://cdnjs.cloudflare.com/**", cdn)
         pg.route("https://fonts.googleapis.com/**", lambda r: r.fulfill(body="", content_type="text/css"))
-        pg.goto(BASE); pg.fill("#lUser", email); pg.fill("#lPw", "qa-test-pass"); pg.click("#lBtn"); pg.wait_for_selector("#nav:not(.hidden)", timeout=15000)
+        pg.goto(BASE); pg.click(f"[data-pick='{app}']"); pg.fill("#lUser", email); pg.fill("#lPw", "qa-test-pass"); pg.click("#lBtn"); pg.wait_for_selector("#nav:not(.hidden)", timeout=15000)
         return pg
 
     OW, AC = "owner@adityatraders.demo", "accounts@adityatraders.demo"
@@ -102,13 +102,31 @@ with sync_playwright() as p:
             tl = [t.locator(".n").inner_text() for t in pg.locator(".tiles .tile").all()]
             ok("owner: van page, week of 22 Nov: trips, km and money = the database", int(num(tl[0])) == vr[0] and abs(num(tl[1]) - float(vr[1])) < 0.05 and abs(money(tl[2]) - float(vx)) < 0.01, (tl, vr, vx))
         pg.context.close()
-    # a Mill staff member sees only his own total
+    # 3.18: the Mills App, as the Sabbavaram supervisor: the week of 22 Nov (pay) and cash in hand = the database
     KT = "9848000011@staff.adityatraders.in"
-    pg = phone(KT); pg.goto(BASE + "#/m/exp"); pg.wait_for_selector(".tile"); pg.click("[data-per=month]"); pg.wait_for_selector("[data-per=month][aria-pressed=true]"); pg.wait_for_timeout(400)
-    pg.click("#pPrev"); pg.wait_for_timeout(900)
-    mine = sql(KT, "select coalesce(sum(amount), 0) from public.mill_expenses where day between '2026-11-01' and '2026-11-30'")[0][0]
-    allx = sql(OW, "select coalesce(sum(amount), 0) from public.mill_expenses where day between '2026-11-01' and '2026-11-30' and created_by = %s", (ids[KT],))[0][0]
-    ok("supervisor: 'My total' for November = only his own entries", abs(money(pg.locator(".tile .n").first.inner_text()) - float(mine)) < 0.01 and float(mine) == float(allx), (pg.locator(".tile .n").first.inner_text(), mine, allx))
+    unit = sql(KT, "select id from public.mill_units")[0][0]
+    pg = phone(KT, "mill"); pg.wait_for_selector(".mcal")
+    cash = sql(KT, "select coalesce(sum(case when direction = 'in' then amount else -amount end), 0) from public.v_mill_cash where unit_id = %s and not by_owner", (unit,))[0][0]
+    ok("supervisor: cash in hand on his mill's page = the database", abs(money(pg.locator(".tile.money", has_text="Cash in hand").locator(".n").inner_text()) - float(cash)) < 0.01, (pg.locator(".tile.money", has_text="Cash in hand").inner_text(), cash))
+    pg.goto(BASE + f"#/m/u/{unit}/week"); pg.wait_for_selector("#mwPrev")
+    for _ in range(4):
+        if "22 Nov" in pg.locator(".card h3").first.inner_text(): break
+        pg.click("#mwPrev"); pg.wait_for_selector("#mwPrev"); pg.wait_for_timeout(400)
+    pay = sql(KT, """select coalesce(sum(case a.mark when 'present' then w.daily_wage when 'half' then w.daily_wage / 2 else 0 end + case when a.overtime then coalesce(w.ot_amount, 0) else 0 end), 0)
+                     from public.mill_attendance a join public.mill_workers w on w.id = a.worker_id where w.unit_id = %s and a.day between '2026-11-22' and '2026-11-28'""", (unit,))[0][0]
+    lab = sql(KT, "select coalesce(sum(amount), 0) from public.mill_labour where unit_id = %s and day between '2026-11-22' and '2026-11-28'", (unit,))[0][0]
+    ok("supervisor: pay for the week of 22 Nov (half day = half, OT fixed, outside labour) = the database", abs(money(pg.locator(".tile.money").first.locator(".n").inner_text()) - float(pay + lab)) < 0.01, (pg.locator(".tile.money").first.inner_text(), pay, lab))
+    wages = sql(KT, "select coalesce(sum(amount), 0) from public.mill_cash where unit_id = %s and category = 'Wages' and day = '2026-11-21'", (unit,))[0][0]
+    pay15 = sql(KT, """select coalesce(sum(case a.mark when 'present' then w.daily_wage when 'half' then w.daily_wage / 2 else 0 end + case when a.overtime then coalesce(w.ot_amount, 0) else 0 end), 0)
+                       from public.mill_attendance a join public.mill_workers w on w.id = a.worker_id where w.unit_id = %s and a.day between '2026-11-15' and '2026-11-21'""", (unit,))[0][0]
+    pg.click("#mwPrev"); pg.wait_for_function("document.querySelector('.card h3') && document.querySelector('.card h3').innerText.includes('15 Nov')"); pg.wait_for_timeout(300)
+    shown15 = money(pg.locator(".tile").nth(1).locator(".n").inner_text())
+    ok("supervisor: the week of 15 Nov: workers' pay on screen = the database = the Saturday wages in the sample cash book", abs(shown15 - float(pay15)) < 0.01 and abs(float(wages) - float(pay15)) < 0.01, (shown15, pay15, wages))
+    pg.goto(BASE + f"#/m/u/{unit}/sup"); pg.wait_for_selector("#addSup")
+    bal = sql(KT, """select s.name, coalesce((select sum(case when c.direction = 'out' then c.amount else -c.amount end) from public.mill_cash c where c.supplier_id = s.id), 0)
+                            - coalesce((select sum(i.amount) from public.mill_incoming i where i.supplier_id = s.id), 0) from public.mill_suppliers s where s.unit_id = %s""", (unit,))
+    shown = {r.locator(".no").inner_text(): money(r.locator(".t1 b.num").inner_text()) for r in pg.locator(".loadc").all()}
+    ok("supervisor: each wood supplier's balance = the database", all(abs(shown.get(n, -1) - abs(float(v))) < 0.01 for n, v in bal), (shown, bal))
     br.close()
 srv.terminate()
 print(f"\n{sum(res)} passed, {len(res) - sum(res)} failed")

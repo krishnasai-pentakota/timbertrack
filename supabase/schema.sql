@@ -1,4 +1,4 @@
--- TimberTrack (Aditya Traders): complete database for app version 3.16.1.
+-- TimberTrack (Aditya Traders): complete database for app version 3.18.
 --
 -- Builds everything from scratch on a new Supabase project:
 --   tables, views, row-level security, triggers, permission helpers,
@@ -27,6 +27,40 @@ SET check_function_bodies = false;
 SET xmloption = content;
 SET client_min_messages = warning;
 SET row_security = off;
+
+--
+-- Name: approve_password_reset(bigint); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.approve_password_reset(p_id bigint) RETURNS text
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare r public.password_resets; code text;
+begin
+  if not public.is_owner() then raise exception 'Only the owner can approve a password reset.' using errcode = 'P0001'; end if;
+  select * into r from public.password_resets where id = p_id for update;
+  if r.id is null or r.status not in ('pending', 'approved') then raise exception 'This request is closed. Ask them to tap Forgot password again.' using errcode = 'P0001'; end if;
+  if r.profile_id = auth.uid() then raise exception 'Another owner must approve your own reset.' using errcode = 'P0001'; end if;
+  code := lpad((('x' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 8))::bit(32)::bigint % 1000000)::text, 6, '0');
+  update public.password_resets set status = 'approved', approved_by = auth.uid(), approved_at = now(), expires_at = now() + interval '30 minutes',
+         attempts = 0, code_hash = encode(sha256(convert_to(code || ':' || r.id, 'UTF8')), 'hex')
+   where id = r.id;
+  return code;
+end $$;
+
+--
+-- Name: cancel_password_reset(bigint); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.cancel_password_reset(p_id bigint) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+begin
+  if not public.is_owner() then raise exception 'Only the owner can close a password request.' using errcode = 'P0001'; end if;
+  update public.password_resets set status = 'cancelled', done_at = now() where id = p_id and status in ('pending', 'approved');
+end $$;
 
 --
 -- Name: handle_new_user(); Type: FUNCTION; Schema: public; Owner: -
@@ -112,6 +146,52 @@ CREATE FUNCTION public.jsonb_diff(o jsonb, n jsonb, skip text[]) RETURNS jsonb
 $$;
 
 --
+-- Name: password_reset_redeem(text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.password_reset_redeem(p_login text, p_code text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare pid uuid; r public.password_resets; bad constant jsonb := '{"ok": false, "error": "Wrong code, or the code has expired."}';
+begin
+  select pr.id into pid from public.profiles pr where lower(pr.email) = lower(trim(p_login)) and pr.active;
+  if pid is null then return bad; end if;
+  select * into r from public.password_resets where profile_id = pid and status = 'approved' order by approved_at desc limit 1 for update;
+  if r.id is null or r.expires_at < now() then return bad; end if;
+  if r.attempts >= 5 then
+    update public.password_resets set status = 'cancelled', done_at = now() where id = r.id;
+    return '{"ok": false, "error": "Too many wrong tries. Ask the owner for a new code."}';
+  end if;
+  if r.code_hash is distinct from encode(sha256(convert_to(trim(p_code) || ':' || r.id, 'UTF8')), 'hex') then
+    update public.password_resets set attempts = attempts + 1 where id = r.id;
+    return bad;
+  end if;
+  update public.password_resets set status = 'used', done_at = now() where id = r.id;
+  return jsonb_build_object('ok', true, 'profile_id', pid);
+end $$;
+
+--
+-- Name: request_password_reset(text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.request_password_reset(p_login text) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare pid uuid; n int;
+begin
+  select pr.id into pid from public.profiles pr where lower(pr.email) = lower(trim(p_login)) and pr.active;
+  if pid is null then return; end if;
+  -- an open request already: nothing new; and at most 5 a day
+  if exists (select 1 from public.password_resets r where r.profile_id = pid and r.status in ('pending', 'approved')
+               and r.requested_at > now() - interval '24 hours' and (r.status = 'pending' or r.expires_at > now())) then return; end if;
+  select count(*) into n from public.password_resets r where r.profile_id = pid and r.requested_at > now() - interval '24 hours';
+  if n >= 5 then return; end if;
+  insert into public.password_resets (profile_id) values (pid);
+end $$;
+
+--
 -- Name: size_grade_for(numeric); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -162,6 +242,22 @@ begin
     new.reached_at := now();   -- a sawmill is added when the truck is there (app 3.5: no separate "Truck reached" step)
   end if;
   return coalesce(new, old);
+end $$;
+
+--
+-- Name: v2_bill_gst(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.v2_bill_gst() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+begin
+  if new.gst_mode = 'none' then new.gst_rate := null; new.gst_amount := 0;
+  elsif new.gst_mode in ('cgst_sgst', 'igst') and new.gst_rate is not null then
+    new.gst_amount := round(greatest(coalesce(new.sale_qty, 0) * coalesce(new.sale_rate, 0) + coalesce(new.sale_adjustment, 0), 0) * new.gst_rate / 100, 2);
+  end if;
+  return new;
 end $$;
 
 --
@@ -425,6 +521,50 @@ begin
 end $$;
 
 --
+-- Name: v2_mill_book(bigint); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.v2_mill_book(p_unit bigint) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select public.is_member() and (public.is_owner() or public.v2_office()
+         or ((public.has_perm('mill') or public.has_perm('mill_att')) and p_unit is not null and p_unit = public.v2_my_unit()));
+$$;
+
+--
+-- Name: v2_mill_day_check(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.v2_mill_day_check() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare missing text[] := '{}';
+begin
+  if new.holiday then return new; end if;
+  if not new.att_none and exists (select 1 from public.mill_workers w where w.unit_id = new.unit_id and w.active
+                                    and not exists (select 1 from public.mill_attendance a where a.worker_id = w.id and a.day = new.day)) then
+    missing := array_append(missing, 'attendance');
+  end if;
+  if not new.att_none and not exists (select 1 from public.mill_workers w where w.unit_id = new.unit_id and w.active)
+     and not exists (select 1 from public.mill_labour l where l.unit_id = new.unit_id and l.day = new.day) then
+    missing := array_append(missing, 'attendance');
+  end if;
+  if not new.prod_none and not exists (select 1 from public.mill_production x where x.unit_id = new.unit_id and x.day = new.day) then missing := array_append(missing, 'production'); end if;
+  if not new.in_none and not exists (select 1 from public.mill_incoming x where x.unit_id = new.unit_id and x.day = new.day) then missing := array_append(missing, 'incoming loads'); end if;
+  if not new.out_none and not exists (select 1 from public.mill_outgoing x where x.unit_id = new.unit_id and x.day = new.day) then missing := array_append(missing, 'outgoing loads'); end if;
+  if not new.cash_none and not exists (select 1 from public.mill_cash x where x.unit_id = new.unit_id and x.day = new.day)
+     and not exists (select 1 from public.mill_outgoing x where x.unit_id = new.unit_id and x.day = new.day and x.amount_received > 0) then
+    missing := array_append(missing, 'cash book');
+  end if;
+  if cardinality(missing) > 0 then
+    raise exception 'Fill in or mark "No data" for: %.', array_to_string(array(select distinct unnest(missing)), ', ') using errcode = 'P0001';
+  end if;
+  return new;
+end $$;
+
+--
 -- Name: v2_mill_history(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -497,6 +637,15 @@ begin
 end $$;
 
 --
+-- Name: v2_my_unit(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.v2_my_unit() RETURNS bigint
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$ select pr.mill_unit_id from public.profiles pr where pr.id = (select auth.uid()) and pr.active; $$;
+
+--
 -- Name: v2_office(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -542,6 +691,20 @@ begin
   end if;
   return new;
 end $$;
+
+--
+-- Name: v2_sees_profile(text, bigint); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.v2_sees_profile(p_role text, p_unit bigint) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select public.is_member() and (public.is_owner() or public.v2_office()
+         or case when (select pr.role from public.profiles pr where pr.id = (select auth.uid())) = 'mill'
+                 then p_role = 'owner' or (p_unit is not null and p_unit = public.v2_my_unit())
+                 else p_role <> 'mill' end);
+$$;
 
 --
 -- Name: v2_setting(text); Type: FUNCTION; Schema: public; Owner: -
@@ -768,6 +931,15 @@ begin
   on conflict (load_id, user_id) do update set reviewed_at = excluded.reviewed_at;
 end $$;
 
+--
+-- Name: v2_worker_unit(bigint); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.v2_worker_unit(p_worker bigint) RETURNS bigint
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$ select w.unit_id from public.mill_workers w where w.id = p_worker; $$;
+
 SET default_tablespace = '';
 
 SET default_table_access_method = heap;
@@ -970,6 +1142,11 @@ CREATE TABLE public.line_prices (
     change_reason text,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_by uuid,
+    gst_mode text DEFAULT 'none'::text NOT NULL,
+    gst_rate numeric(5,2),
+    CONSTRAINT line_prices_gst_mode_check CHECK ((gst_mode = ANY (ARRAY['none'::text, 'cgst_sgst'::text, 'igst'::text]))),
+    CONSTRAINT line_prices_gst_rate_check CHECK (((gst_rate IS NULL) OR ((gst_rate >= (0)::numeric) AND (gst_rate <= (100)::numeric)))),
+    CONSTRAINT line_prices_gst_rate_needed CHECK (((gst_mode = 'none'::text) OR (gst_rate IS NOT NULL))),
     CONSTRAINT line_prices_rate_check CHECK ((rate >= (0)::numeric))
 );
 
@@ -1025,12 +1202,23 @@ CREATE TABLE public.load_billing (
     change_reason text,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_by uuid,
+    gst_mode text,
+    gst_rate numeric(5,2),
     CONSTRAINT load_billing_credit_days_check CHECK (((credit_days >= 0) AND (credit_days <= 365))),
     CONSTRAINT load_billing_gst_amount_check CHECK ((gst_amount >= (0)::numeric)),
+    CONSTRAINT load_billing_gst_mode_check CHECK (((gst_mode IS NULL) OR (gst_mode = ANY (ARRAY['none'::text, 'cgst_sgst'::text, 'igst'::text])))),
+    CONSTRAINT load_billing_gst_rate_check CHECK (((gst_rate IS NULL) OR ((gst_rate >= (0)::numeric) AND (gst_rate <= (100)::numeric)))),
+    CONSTRAINT load_billing_gst_rate_needed CHECK (((gst_mode IS NULL) OR (gst_mode = 'none'::text) OR (gst_rate IS NOT NULL))),
     CONSTRAINT load_billing_sale_qty_check CHECK ((sale_qty >= (0)::numeric)),
     CONSTRAINT load_billing_sale_rate_check CHECK ((sale_rate >= (0)::numeric)),
     CONSTRAINT load_billing_sale_unit_check CHECK ((sale_unit = ANY (ARRAY['CFT'::text, 'CBM'::text, 'RFT'::text, 'SFT'::text, 'Tons'::text, 'Pieces'::text, 'Quintal'::text, 'Kg'::text])))
 );
+
+--
+-- Name: COLUMN load_billing.gst_mode; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.load_billing.gst_mode IS 'none = without GST; cgst_sgst or igst = with GST at gst_rate %. Empty = older bills with a typed GST amount.';
 
 --
 -- Name: load_costs; Type: TABLE; Schema: public; Owner: -
@@ -1287,6 +1475,91 @@ ALTER TABLE public.mill_attendance ALTER COLUMN id ADD GENERATED ALWAYS AS IDENT
 );
 
 --
+-- Name: mill_cash; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.mill_cash (
+    id bigint NOT NULL,
+    unit_id bigint NOT NULL,
+    day date NOT NULL,
+    direction text NOT NULL,
+    amount numeric(12,2) NOT NULL,
+    category text NOT NULL,
+    supplier_id bigint,
+    by_owner boolean DEFAULT false NOT NULL,
+    description text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by uuid DEFAULT auth.uid(),
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by uuid DEFAULT auth.uid(),
+    CONSTRAINT mill_cash_amount_check CHECK ((amount > (0)::numeric)),
+    CONSTRAINT mill_cash_category_check CHECK (((length(TRIM(BOTH FROM category)) >= 1) AND (length(TRIM(BOTH FROM category)) <= 40))),
+    CONSTRAINT mill_cash_check CHECK (((by_owner = false) OR ((direction = 'out'::text) AND (supplier_id IS NOT NULL)))),
+    CONSTRAINT mill_cash_description_check CHECK (((description IS NULL) OR (length(description) <= 300))),
+    CONSTRAINT mill_cash_direction_check CHECK ((direction = ANY (ARRAY['in'::text, 'out'::text])))
+);
+
+--
+-- Name: TABLE mill_cash; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.mill_cash IS 'The mill cash book: money in (from the owner, other) and out (expenses, advances, wages). by_owner: an advance the owner paid directly, outside the mill cash.';
+
+--
+-- Name: mill_cash_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.mill_cash ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.mill_cash_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+--
+-- Name: mill_days; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.mill_days (
+    id bigint NOT NULL,
+    unit_id bigint NOT NULL,
+    day date NOT NULL,
+    holiday boolean DEFAULT false NOT NULL,
+    att_none boolean DEFAULT false NOT NULL,
+    prod_none boolean DEFAULT false NOT NULL,
+    in_none boolean DEFAULT false NOT NULL,
+    out_none boolean DEFAULT false NOT NULL,
+    cash_none boolean DEFAULT false NOT NULL,
+    note text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by uuid DEFAULT auth.uid(),
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by uuid DEFAULT auth.uid(),
+    CONSTRAINT mill_days_note_check CHECK (((note IS NULL) OR (length(note) <= 1000)))
+);
+
+--
+-- Name: TABLE mill_days; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.mill_days IS 'A closed day of one mill''s book. It can be saved only when every part is filled or marked "No data", or the day is a holiday. note: what the supervisor did and where he went.';
+
+--
+-- Name: mill_days_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.mill_days ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.mill_days_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+--
 -- Name: mill_expenses; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1369,6 +1642,226 @@ ALTER TABLE public.mill_history ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY
 );
 
 --
+-- Name: mill_incoming; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.mill_incoming (
+    id bigint NOT NULL,
+    unit_id bigint NOT NULL,
+    day date NOT NULL,
+    vehicle_no text,
+    supplier_id bigint,
+    from_name text,
+    wood text NOT NULL,
+    qty numeric(12,3) NOT NULL,
+    qty_unit text DEFAULT 'Kg'::text NOT NULL,
+    rate numeric(12,2),
+    amount numeric(14,2) GENERATED ALWAYS AS (round((qty * rate), 2)) STORED,
+    note text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by uuid DEFAULT auth.uid(),
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by uuid DEFAULT auth.uid(),
+    CONSTRAINT mill_incoming_check CHECK (((supplier_id IS NOT NULL) OR (from_name IS NOT NULL))),
+    CONSTRAINT mill_incoming_from_name_check CHECK (((from_name IS NULL) OR (length(from_name) <= 80))),
+    CONSTRAINT mill_incoming_note_check CHECK (((note IS NULL) OR (length(note) <= 500))),
+    CONSTRAINT mill_incoming_qty_check CHECK ((qty > (0)::numeric)),
+    CONSTRAINT mill_incoming_qty_unit_check CHECK ((qty_unit = ANY (ARRAY['Kg'::text, 'Tons'::text, 'CFT'::text, 'Pieces'::text, 'RFT'::text, 'SFT'::text, 'CBM'::text]))),
+    CONSTRAINT mill_incoming_rate_check CHECK (((rate IS NULL) OR (rate >= (0)::numeric))),
+    CONSTRAINT mill_incoming_vehicle_no_check CHECK (((vehicle_no IS NULL) OR (length(vehicle_no) <= 20))),
+    CONSTRAINT mill_incoming_wood_check CHECK (((length(TRIM(BOTH FROM wood)) >= 1) AND (length(TRIM(BOTH FROM wood)) <= 80)))
+);
+
+--
+-- Name: TABLE mill_incoming; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.mill_incoming IS 'Wood brought into the mill: from whom, what, how much; rate (owner or mill staff) gives the amount.';
+
+--
+-- Name: mill_incoming_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.mill_incoming ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.mill_incoming_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+--
+-- Name: mill_labour; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.mill_labour (
+    id bigint NOT NULL,
+    unit_id bigint NOT NULL,
+    day date NOT NULL,
+    men integer NOT NULL,
+    work text,
+    amount numeric(12,2),
+    note text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by uuid DEFAULT auth.uid(),
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by uuid DEFAULT auth.uid(),
+    CONSTRAINT mill_labour_amount_check CHECK (((amount IS NULL) OR (amount >= (0)::numeric))),
+    CONSTRAINT mill_labour_men_check CHECK (((men >= 1) AND (men <= 500))),
+    CONSTRAINT mill_labour_note_check CHECK (((note IS NULL) OR (length(note) <= 300))),
+    CONSTRAINT mill_labour_work_check CHECK (((work IS NULL) OR (length(work) <= 120)))
+);
+
+--
+-- Name: TABLE mill_labour; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.mill_labour IS 'Outside labourers called for a day: how many, for what, how much they were paid.';
+
+--
+-- Name: mill_labour_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.mill_labour ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.mill_labour_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+--
+-- Name: mill_outgoing; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.mill_outgoing (
+    id bigint NOT NULL,
+    unit_id bigint NOT NULL,
+    day date NOT NULL,
+    vehicle_no text,
+    buyer text,
+    item text NOT NULL,
+    qty numeric(12,3) NOT NULL,
+    qty_unit text DEFAULT 'Tons'::text NOT NULL,
+    amount_received numeric(12,2) DEFAULT 0 NOT NULL,
+    note text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by uuid DEFAULT auth.uid(),
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by uuid DEFAULT auth.uid(),
+    CONSTRAINT mill_outgoing_amount_received_check CHECK ((amount_received >= (0)::numeric)),
+    CONSTRAINT mill_outgoing_buyer_check CHECK (((buyer IS NULL) OR (length(buyer) <= 80))),
+    CONSTRAINT mill_outgoing_item_check CHECK (((length(TRIM(BOTH FROM item)) >= 1) AND (length(TRIM(BOTH FROM item)) <= 120))),
+    CONSTRAINT mill_outgoing_note_check CHECK (((note IS NULL) OR (length(note) <= 500))),
+    CONSTRAINT mill_outgoing_qty_check CHECK ((qty > (0)::numeric)),
+    CONSTRAINT mill_outgoing_qty_unit_check CHECK ((qty_unit = ANY (ARRAY['Tons'::text, 'Kg'::text, 'CFT'::text, 'Pieces'::text, 'RFT'::text, 'SFT'::text, 'CBM'::text]))),
+    CONSTRAINT mill_outgoing_vehicle_no_check CHECK (((vehicle_no IS NULL) OR (length(vehicle_no) <= 20)))
+);
+
+--
+-- Name: TABLE mill_outgoing; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.mill_outgoing IS 'What left the mill (firewood, planks, small village sales) and the money received for it (it goes into the cash book).';
+
+--
+-- Name: mill_outgoing_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.mill_outgoing ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.mill_outgoing_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+--
+-- Name: mill_production; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.mill_production (
+    id bigint NOT NULL,
+    unit_id bigint NOT NULL,
+    day date NOT NULL,
+    item text NOT NULL,
+    qty numeric(12,3) NOT NULL,
+    qty_unit text DEFAULT 'CFT'::text NOT NULL,
+    note text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by uuid DEFAULT auth.uid(),
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by uuid DEFAULT auth.uid(),
+    CONSTRAINT mill_production_item_check CHECK (((length(TRIM(BOTH FROM item)) >= 1) AND (length(TRIM(BOTH FROM item)) <= 120))),
+    CONSTRAINT mill_production_note_check CHECK (((note IS NULL) OR (length(note) <= 500))),
+    CONSTRAINT mill_production_qty_check CHECK ((qty > (0)::numeric)),
+    CONSTRAINT mill_production_qty_unit_check CHECK ((qty_unit = ANY (ARRAY['CFT'::text, 'Pieces'::text, 'Tons'::text, 'Kg'::text, 'RFT'::text, 'SFT'::text, 'CBM'::text])))
+);
+
+--
+-- Name: TABLE mill_production; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.mill_production IS 'What the mill cut that day (e.g. planks 3×2) and how much. Quantities are typed; no formula is assumed.';
+
+--
+-- Name: mill_production_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.mill_production ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.mill_production_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+--
+-- Name: mill_suppliers; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.mill_suppliers (
+    id bigint NOT NULL,
+    unit_id bigint NOT NULL,
+    name text NOT NULL,
+    phone text,
+    place text,
+    notes text,
+    active boolean DEFAULT true NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by uuid DEFAULT auth.uid(),
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by uuid DEFAULT auth.uid(),
+    CONSTRAINT mill_suppliers_name_check CHECK (((length(TRIM(BOTH FROM name)) >= 1) AND (length(TRIM(BOTH FROM name)) <= 80))),
+    CONSTRAINT mill_suppliers_notes_check CHECK (((notes IS NULL) OR (length(notes) <= 500))),
+    CONSTRAINT mill_suppliers_phone_check CHECK (((phone IS NULL) OR (length(phone) <= 20))),
+    CONSTRAINT mill_suppliers_place_check CHECK (((place IS NULL) OR (length(place) <= 120)))
+);
+
+--
+-- Name: TABLE mill_suppliers; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.mill_suppliers IS 'People who bring wood to one of our mills. Their ledger: advances given and wood received.';
+
+--
+-- Name: mill_suppliers_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.mill_suppliers ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.mill_suppliers_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+--
 -- Name: mill_units; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1416,7 +1909,11 @@ CREATE TABLE public.mill_workers (
     created_by uuid DEFAULT auth.uid(),
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_by uuid DEFAULT auth.uid(),
+    daily_wage numeric(10,2),
+    ot_amount numeric(10,2),
+    CONSTRAINT mill_workers_daily_wage_check CHECK (((daily_wage IS NULL) OR (daily_wage >= (0)::numeric))),
     CONSTRAINT mill_workers_name_check CHECK (((length(TRIM(BOTH FROM name)) >= 1) AND (length(TRIM(BOTH FROM name)) <= 80))),
+    CONSTRAINT mill_workers_ot_amount_check CHECK (((ot_amount IS NULL) OR (ot_amount >= (0)::numeric))),
     CONSTRAINT mill_workers_work_check CHECK (((work IS NULL) OR (length(work) <= 120)))
 );
 
@@ -1474,6 +1971,43 @@ ALTER TABLE public.parties ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
 );
 
 --
+-- Name: password_resets; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.password_resets (
+    id bigint NOT NULL,
+    profile_id uuid NOT NULL,
+    requested_at timestamp with time zone DEFAULT now() NOT NULL,
+    status text DEFAULT 'pending'::text NOT NULL,
+    code_hash text,
+    approved_by uuid,
+    approved_at timestamp with time zone,
+    expires_at timestamp with time zone,
+    attempts integer DEFAULT 0 NOT NULL,
+    done_at timestamp with time zone,
+    CONSTRAINT password_resets_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'used'::text, 'cancelled'::text])))
+);
+
+--
+-- Name: TABLE password_resets; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.password_resets IS 'Forgot-password requests. An owner approves one and gets a 6-digit code (only its hash is kept).';
+
+--
+-- Name: password_resets_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.password_resets ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.password_resets_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+--
 -- Name: payments; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1493,11 +2027,20 @@ CREATE TABLE public.payments (
     created_by uuid DEFAULT auth.uid(),
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_by uuid,
+    paid_by text DEFAULT 'us'::text NOT NULL,
     CONSTRAINT payments_amount_check CHECK ((amount > (0)::numeric)),
     CONSTRAINT payments_check CHECK ((((party_kind = 'mill'::text) AND (sawmill_id IS NOT NULL) AND (party_id IS NULL)) OR ((party_kind = ANY (ARRAY['buyer'::text, 'transporter'::text])) AND (party_id IS NOT NULL) AND (sawmill_id IS NULL)))),
     CONSTRAINT payments_mode_check CHECK ((mode = ANY (ARRAY['cash'::text, 'upi'::text, 'bank'::text, 'cheque'::text, 'other'::text]))),
+    CONSTRAINT payments_paid_by_check CHECK ((paid_by = ANY (ARRAY['us'::text, 'party'::text]))),
+    CONSTRAINT payments_paid_by_transporter CHECK (((paid_by = 'us'::text) OR (party_kind = 'transporter'::text))),
     CONSTRAINT payments_party_kind_check CHECK ((party_kind = ANY (ARRAY['buyer'::text, 'mill'::text, 'transporter'::text])))
 );
+
+--
+-- Name: COLUMN payments.paid_by; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.payments.paid_by IS 'Payments to the transporter: us = Aditya Traders paid; party = the buyer paid the transporter. The buyer''s balance is not changed (accountant to decide).';
 
 --
 -- Name: payments_id_seq; Type: SEQUENCE; Schema: public; Owner: -
@@ -1531,8 +2074,15 @@ CREATE TABLE public.profiles (
     perm_rates boolean DEFAULT false NOT NULL,
     perm_mill boolean DEFAULT false NOT NULL,
     perm_mill_att boolean DEFAULT false NOT NULL,
+    mill_unit_id bigint,
     CONSTRAINT profiles_role_check CHECK ((role = ANY (ARRAY['owner'::text, 'accountant'::text, 'freight'::text, 'staff'::text, 'mill'::text])))
 );
+
+--
+-- Name: COLUMN profiles.mill_unit_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.profiles.mill_unit_id IS 'For mill people: the one mill whose book they keep. Owner and office: empty (all mills).';
 
 --
 -- Name: sawmill_contacts; Type: TABLE; Schema: public; Owner: -
@@ -1579,6 +2129,27 @@ ALTER TABLE public.sawmill_rates ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTIT
     NO MAXVALUE
     CACHE 1
 );
+
+--
+-- Name: sawmill_tax; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.sawmill_tax (
+    sawmill_id bigint NOT NULL,
+    gst_mode text DEFAULT 'none'::text NOT NULL,
+    gst_rate numeric(5,2),
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by uuid DEFAULT auth.uid(),
+    CONSTRAINT sawmill_tax_check CHECK (((gst_mode = 'none'::text) OR (gst_rate IS NOT NULL))),
+    CONSTRAINT sawmill_tax_gst_mode_check CHECK ((gst_mode = ANY (ARRAY['none'::text, 'cgst_sgst'::text, 'igst'::text]))),
+    CONSTRAINT sawmill_tax_gst_rate_check CHECK (((gst_rate IS NULL) OR ((gst_rate >= (0)::numeric) AND (gst_rate <= (100)::numeric))))
+);
+
+--
+-- Name: TABLE sawmill_tax; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.sawmill_tax IS 'Whether a sawmill gives a GST bill, and at what slab. The default for its item rates. Owner only; staff never see it.';
 
 --
 -- Name: sawmills; Type: TABLE; Schema: public; Owner: -
@@ -1696,7 +2267,25 @@ CREATE VIEW public.v_lines WITH (security_invoker='true') AS
             ELSE round(((COALESCE(ll.quantity, (0)::numeric) * lp.rate) + COALESCE(lp.adjustment, (0)::numeric)), 2)
         END AS amount,
     ll.tally_id,
-    ll.details
+    ll.details,
+    lp.gst_mode,
+    lp.gst_rate,
+        CASE
+            WHEN ((lp.rate IS NULL) OR (lp.gst_mode = 'none'::text)) THEN
+            CASE
+                WHEN (lp.rate IS NULL) THEN NULL::numeric
+                ELSE (0)::numeric
+            END
+            ELSE round(((((COALESCE(ll.quantity, (0)::numeric) * lp.rate) + COALESCE(lp.adjustment, (0)::numeric)) * lp.gst_rate) / (100)::numeric), 2)
+        END AS gst_amount,
+        CASE
+            WHEN (lp.rate IS NULL) THEN NULL::numeric
+            ELSE (round(((COALESCE(ll.quantity, (0)::numeric) * lp.rate) + COALESCE(lp.adjustment, (0)::numeric)), 2) +
+            CASE
+                WHEN (lp.gst_mode = 'none'::text) THEN (0)::numeric
+                ELSE round(((((COALESCE(ll.quantity, (0)::numeric) * lp.rate) + COALESCE(lp.adjustment, (0)::numeric)) * lp.gst_rate) / (100)::numeric), 2)
+            END)
+        END AS amount_with_gst
    FROM (((public.load_lines ll
      JOIN public.load_allocations a ON ((a.id = ll.allocation_id)))
      JOIN public.sawmills s ON ((s.id = ll.sawmill_id)))
@@ -1833,6 +2422,46 @@ CREATE VIEW public.v_loads WITH (security_invoker='true') AS
           WHERE ((a.load_id = l.id) AND a.major)
           ORDER BY a.at DESC, a.id DESC
          LIMIT 1) la ON (true));
+
+--
+-- Name: v_mill_cash; Type: VIEW; Schema: public; Owner: -
+--
+
+CREATE VIEW public.v_mill_cash WITH (security_invoker='true') AS
+ SELECT c.id,
+    'cash'::text AS source,
+    c.unit_id,
+    c.day,
+    c.direction,
+    c.amount,
+    c.category,
+    c.supplier_id,
+    c.by_owner,
+    c.description,
+    c.created_at,
+    c.created_by
+   FROM public.mill_cash c
+UNION ALL
+ SELECT o.id,
+    'sale'::text AS source,
+    o.unit_id,
+    o.day,
+    'in'::text AS direction,
+    o.amount_received AS amount,
+    'Sale'::text AS category,
+    NULL::bigint AS supplier_id,
+    false AS by_owner,
+    (o.item || COALESCE((' · '::text || o.buyer), ''::text)) AS description,
+    o.created_at,
+    o.created_by
+   FROM public.mill_outgoing o
+  WHERE (o.amount_received > (0)::numeric);
+
+--
+-- Name: VIEW v_mill_cash; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON VIEW public.v_mill_cash IS 'The mill cash book: cash entries and sale receipts. Running balance = in − out, leaving out advances the owner paid directly.';
 
 --
 -- Name: vehicle_runs; Type: TABLE; Schema: public; Owner: -
@@ -2115,6 +2744,27 @@ ALTER TABLE ONLY public.mill_attendance
     ADD CONSTRAINT mill_attendance_worker_id_day_key UNIQUE (worker_id, day);
 
 --
+-- Name: mill_cash mill_cash_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mill_cash
+    ADD CONSTRAINT mill_cash_pkey PRIMARY KEY (id);
+
+--
+-- Name: mill_days mill_days_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mill_days
+    ADD CONSTRAINT mill_days_pkey PRIMARY KEY (id);
+
+--
+-- Name: mill_days mill_days_unit_id_day_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mill_days
+    ADD CONSTRAINT mill_days_unit_id_day_key UNIQUE (unit_id, day);
+
+--
 -- Name: mill_expenses mill_expenses_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2127,6 +2777,41 @@ ALTER TABLE ONLY public.mill_expenses
 
 ALTER TABLE ONLY public.mill_history
     ADD CONSTRAINT mill_history_pkey PRIMARY KEY (id);
+
+--
+-- Name: mill_incoming mill_incoming_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mill_incoming
+    ADD CONSTRAINT mill_incoming_pkey PRIMARY KEY (id);
+
+--
+-- Name: mill_labour mill_labour_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mill_labour
+    ADD CONSTRAINT mill_labour_pkey PRIMARY KEY (id);
+
+--
+-- Name: mill_outgoing mill_outgoing_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mill_outgoing
+    ADD CONSTRAINT mill_outgoing_pkey PRIMARY KEY (id);
+
+--
+-- Name: mill_production mill_production_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mill_production
+    ADD CONSTRAINT mill_production_pkey PRIMARY KEY (id);
+
+--
+-- Name: mill_suppliers mill_suppliers_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mill_suppliers
+    ADD CONSTRAINT mill_suppliers_pkey PRIMARY KEY (id);
 
 --
 -- Name: mill_units mill_units_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -2148,6 +2833,13 @@ ALTER TABLE ONLY public.mill_workers
 
 ALTER TABLE ONLY public.parties
     ADD CONSTRAINT parties_pkey PRIMARY KEY (id);
+
+--
+-- Name: password_resets password_resets_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.password_resets
+    ADD CONSTRAINT password_resets_pkey PRIMARY KEY (id);
 
 --
 -- Name: payments payments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -2176,6 +2868,13 @@ ALTER TABLE ONLY public.sawmill_contacts
 
 ALTER TABLE ONLY public.sawmill_rates
     ADD CONSTRAINT sawmill_rates_pkey PRIMARY KEY (id);
+
+--
+-- Name: sawmill_tax sawmill_tax_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sawmill_tax
+    ADD CONSTRAINT sawmill_tax_pkey PRIMARY KEY (sawmill_id);
 
 --
 -- Name: sawmills sawmills_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -2315,6 +3014,18 @@ CREATE INDEX loads_trans_idx ON public.loads USING btree (transporter_id);
 CREATE INDEX mill_attendance_day ON public.mill_attendance USING btree (day);
 
 --
+-- Name: mill_cash_day; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX mill_cash_day ON public.mill_cash USING btree (unit_id, day);
+
+--
+-- Name: mill_cash_supplier; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX mill_cash_supplier ON public.mill_cash USING btree (supplier_id);
+
+--
 -- Name: mill_expenses_day; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -2333,6 +3044,42 @@ CREATE INDEX mill_expenses_vehicle_day ON public.mill_expenses USING btree (vehi
 CREATE INDEX mill_history_day ON public.mill_history USING btree (entity, day);
 
 --
+-- Name: mill_incoming_day; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX mill_incoming_day ON public.mill_incoming USING btree (unit_id, day);
+
+--
+-- Name: mill_incoming_supplier; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX mill_incoming_supplier ON public.mill_incoming USING btree (supplier_id);
+
+--
+-- Name: mill_labour_day; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX mill_labour_day ON public.mill_labour USING btree (unit_id, day);
+
+--
+-- Name: mill_outgoing_day; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX mill_outgoing_day ON public.mill_outgoing USING btree (unit_id, day);
+
+--
+-- Name: mill_production_day; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX mill_production_day ON public.mill_production USING btree (unit_id, day);
+
+--
+-- Name: mill_suppliers_name; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX mill_suppliers_name ON public.mill_suppliers USING btree (unit_id, lower(TRIM(BOTH FROM name)));
+
+--
 -- Name: mill_units_name; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -2343,6 +3090,12 @@ CREATE UNIQUE INDEX mill_units_name ON public.mill_units USING btree (lower(TRIM
 --
 
 CREATE UNIQUE INDEX mill_workers_name ON public.mill_workers USING btree (unit_id, lower(TRIM(BOTH FROM name)));
+
+--
+-- Name: password_resets_profile; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX password_resets_profile ON public.password_resets USING btree (profile_id, requested_at DESC);
 
 --
 -- Name: payments_load_idx; Type: INDEX; Schema: public; Owner: -
@@ -2408,7 +3161,7 @@ UNION ALL
     s.name,
     s.place,
     c.phone,
-    COALESCE(( SELECT sum(z.amount) AS sum
+    COALESCE(( SELECT sum(z.amount_with_gst) AS sum
            FROM public.v_lines z
           WHERE (z.sawmill_id = s.id)), (0)::numeric) AS total_due,
     COALESCE(( SELECT sum(x.amount) AS sum
@@ -2453,6 +3206,12 @@ CREATE TRIGGER attendance_history_log AFTER DELETE OR UPDATE ON public.attendanc
 --
 
 CREATE TRIGGER attendance_rules BEFORE INSERT OR DELETE OR UPDATE ON public.attendance FOR EACH ROW EXECUTE FUNCTION public.v2_day_rules();
+
+--
+-- Name: load_billing billing_gst; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER billing_gst BEFORE INSERT OR UPDATE ON public.load_billing FOR EACH ROW EXECUTE FUNCTION public.v2_bill_gst();
 
 --
 -- Name: load_billing billing_log; Type: TRIGGER; Schema: public; Owner: -
@@ -2617,6 +3376,36 @@ CREATE TRIGGER mill_attendance_history AFTER DELETE OR UPDATE ON public.mill_att
 CREATE TRIGGER mill_attendance_rules BEFORE INSERT OR DELETE OR UPDATE ON public.mill_attendance FOR EACH ROW EXECUTE FUNCTION public.v2_mill_rules();
 
 --
+-- Name: mill_cash mill_cash_history; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER mill_cash_history AFTER DELETE OR UPDATE ON public.mill_cash FOR EACH ROW EXECUTE FUNCTION public.v2_mill_history();
+
+--
+-- Name: mill_cash mill_cash_rules; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER mill_cash_rules BEFORE INSERT OR DELETE OR UPDATE ON public.mill_cash FOR EACH ROW EXECUTE FUNCTION public.v2_mill_rules();
+
+--
+-- Name: mill_days mill_days_check; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER mill_days_check BEFORE INSERT OR UPDATE ON public.mill_days FOR EACH ROW EXECUTE FUNCTION public.v2_mill_day_check();
+
+--
+-- Name: mill_days mill_days_history; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER mill_days_history AFTER DELETE OR UPDATE ON public.mill_days FOR EACH ROW EXECUTE FUNCTION public.v2_mill_history();
+
+--
+-- Name: mill_days mill_days_rules; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER mill_days_rules BEFORE INSERT OR DELETE OR UPDATE ON public.mill_days FOR EACH ROW EXECUTE FUNCTION public.v2_mill_rules();
+
+--
 -- Name: mill_expenses mill_expenses_history; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -2627,6 +3416,60 @@ CREATE TRIGGER mill_expenses_history AFTER DELETE OR UPDATE ON public.mill_expen
 --
 
 CREATE TRIGGER mill_expenses_rules BEFORE INSERT OR DELETE OR UPDATE ON public.mill_expenses FOR EACH ROW EXECUTE FUNCTION public.v2_mill_rules();
+
+--
+-- Name: mill_incoming mill_incoming_history; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER mill_incoming_history AFTER DELETE OR UPDATE ON public.mill_incoming FOR EACH ROW EXECUTE FUNCTION public.v2_mill_history();
+
+--
+-- Name: mill_incoming mill_incoming_rules; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER mill_incoming_rules BEFORE INSERT OR DELETE OR UPDATE ON public.mill_incoming FOR EACH ROW EXECUTE FUNCTION public.v2_mill_rules();
+
+--
+-- Name: mill_labour mill_labour_history; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER mill_labour_history AFTER DELETE OR UPDATE ON public.mill_labour FOR EACH ROW EXECUTE FUNCTION public.v2_mill_history();
+
+--
+-- Name: mill_labour mill_labour_rules; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER mill_labour_rules BEFORE INSERT OR DELETE OR UPDATE ON public.mill_labour FOR EACH ROW EXECUTE FUNCTION public.v2_mill_rules();
+
+--
+-- Name: mill_outgoing mill_outgoing_history; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER mill_outgoing_history AFTER DELETE OR UPDATE ON public.mill_outgoing FOR EACH ROW EXECUTE FUNCTION public.v2_mill_history();
+
+--
+-- Name: mill_outgoing mill_outgoing_rules; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER mill_outgoing_rules BEFORE INSERT OR DELETE OR UPDATE ON public.mill_outgoing FOR EACH ROW EXECUTE FUNCTION public.v2_mill_rules();
+
+--
+-- Name: mill_production mill_production_history; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER mill_production_history AFTER DELETE OR UPDATE ON public.mill_production FOR EACH ROW EXECUTE FUNCTION public.v2_mill_history();
+
+--
+-- Name: mill_production mill_production_rules; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER mill_production_rules BEFORE INSERT OR DELETE OR UPDATE ON public.mill_production FOR EACH ROW EXECUTE FUNCTION public.v2_mill_rules();
+
+--
+-- Name: mill_suppliers mill_suppliers_stamp; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER mill_suppliers_stamp BEFORE UPDATE ON public.mill_suppliers FOR EACH ROW EXECUTE FUNCTION public.v2_mill_stamp();
 
 --
 -- Name: mill_workers mill_workers_stamp; Type: TRIGGER; Schema: public; Owner: -
@@ -2663,6 +3506,12 @@ CREATE TRIGGER sawmill_contacts_stamp BEFORE UPDATE ON public.sawmill_contacts F
 --
 
 CREATE TRIGGER sawmill_rates_log AFTER INSERT ON public.sawmill_rates FOR EACH ROW EXECUTE FUNCTION public.v2_log('finance');
+
+--
+-- Name: sawmill_tax sawmill_tax_stamp; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER sawmill_tax_stamp BEFORE UPDATE ON public.sawmill_tax FOR EACH ROW EXECUTE FUNCTION public.v2_mill_stamp();
 
 --
 -- Name: vehicle_runs vehicle_runs_history; Type: TRIGGER; Schema: public; Owner: -
@@ -2990,6 +3839,55 @@ ALTER TABLE ONLY public.mill_attendance
     ADD CONSTRAINT mill_attendance_worker_id_fkey FOREIGN KEY (worker_id) REFERENCES public.mill_workers(id) ON DELETE RESTRICT;
 
 --
+-- Name: mill_cash mill_cash_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mill_cash
+    ADD CONSTRAINT mill_cash_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(id) ON DELETE SET NULL;
+
+--
+-- Name: mill_cash mill_cash_supplier_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mill_cash
+    ADD CONSTRAINT mill_cash_supplier_id_fkey FOREIGN KEY (supplier_id) REFERENCES public.mill_suppliers(id) ON DELETE RESTRICT;
+
+--
+-- Name: mill_cash mill_cash_unit_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mill_cash
+    ADD CONSTRAINT mill_cash_unit_id_fkey FOREIGN KEY (unit_id) REFERENCES public.mill_units(id) ON DELETE RESTRICT;
+
+--
+-- Name: mill_cash mill_cash_updated_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mill_cash
+    ADD CONSTRAINT mill_cash_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES public.profiles(id) ON DELETE SET NULL;
+
+--
+-- Name: mill_days mill_days_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mill_days
+    ADD CONSTRAINT mill_days_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(id) ON DELETE SET NULL;
+
+--
+-- Name: mill_days mill_days_unit_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mill_days
+    ADD CONSTRAINT mill_days_unit_id_fkey FOREIGN KEY (unit_id) REFERENCES public.mill_units(id) ON DELETE RESTRICT;
+
+--
+-- Name: mill_days mill_days_updated_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mill_days
+    ADD CONSTRAINT mill_days_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES public.profiles(id) ON DELETE SET NULL;
+
+--
 -- Name: mill_expenses mill_expenses_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3016,6 +3914,118 @@ ALTER TABLE ONLY public.mill_expenses
 
 ALTER TABLE ONLY public.mill_expenses
     ADD CONSTRAINT mill_expenses_vehicle_id_fkey FOREIGN KEY (vehicle_id) REFERENCES public.vehicles(id) ON DELETE RESTRICT;
+
+--
+-- Name: mill_incoming mill_incoming_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mill_incoming
+    ADD CONSTRAINT mill_incoming_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(id) ON DELETE SET NULL;
+
+--
+-- Name: mill_incoming mill_incoming_supplier_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mill_incoming
+    ADD CONSTRAINT mill_incoming_supplier_id_fkey FOREIGN KEY (supplier_id) REFERENCES public.mill_suppliers(id) ON DELETE RESTRICT;
+
+--
+-- Name: mill_incoming mill_incoming_unit_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mill_incoming
+    ADD CONSTRAINT mill_incoming_unit_id_fkey FOREIGN KEY (unit_id) REFERENCES public.mill_units(id) ON DELETE RESTRICT;
+
+--
+-- Name: mill_incoming mill_incoming_updated_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mill_incoming
+    ADD CONSTRAINT mill_incoming_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES public.profiles(id) ON DELETE SET NULL;
+
+--
+-- Name: mill_labour mill_labour_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mill_labour
+    ADD CONSTRAINT mill_labour_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(id) ON DELETE SET NULL;
+
+--
+-- Name: mill_labour mill_labour_unit_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mill_labour
+    ADD CONSTRAINT mill_labour_unit_id_fkey FOREIGN KEY (unit_id) REFERENCES public.mill_units(id) ON DELETE RESTRICT;
+
+--
+-- Name: mill_labour mill_labour_updated_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mill_labour
+    ADD CONSTRAINT mill_labour_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES public.profiles(id) ON DELETE SET NULL;
+
+--
+-- Name: mill_outgoing mill_outgoing_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mill_outgoing
+    ADD CONSTRAINT mill_outgoing_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(id) ON DELETE SET NULL;
+
+--
+-- Name: mill_outgoing mill_outgoing_unit_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mill_outgoing
+    ADD CONSTRAINT mill_outgoing_unit_id_fkey FOREIGN KEY (unit_id) REFERENCES public.mill_units(id) ON DELETE RESTRICT;
+
+--
+-- Name: mill_outgoing mill_outgoing_updated_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mill_outgoing
+    ADD CONSTRAINT mill_outgoing_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES public.profiles(id) ON DELETE SET NULL;
+
+--
+-- Name: mill_production mill_production_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mill_production
+    ADD CONSTRAINT mill_production_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(id) ON DELETE SET NULL;
+
+--
+-- Name: mill_production mill_production_unit_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mill_production
+    ADD CONSTRAINT mill_production_unit_id_fkey FOREIGN KEY (unit_id) REFERENCES public.mill_units(id) ON DELETE RESTRICT;
+
+--
+-- Name: mill_production mill_production_updated_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mill_production
+    ADD CONSTRAINT mill_production_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES public.profiles(id) ON DELETE SET NULL;
+
+--
+-- Name: mill_suppliers mill_suppliers_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mill_suppliers
+    ADD CONSTRAINT mill_suppliers_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(id) ON DELETE SET NULL;
+
+--
+-- Name: mill_suppliers mill_suppliers_unit_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mill_suppliers
+    ADD CONSTRAINT mill_suppliers_unit_id_fkey FOREIGN KEY (unit_id) REFERENCES public.mill_units(id) ON DELETE RESTRICT;
+
+--
+-- Name: mill_suppliers mill_suppliers_updated_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mill_suppliers
+    ADD CONSTRAINT mill_suppliers_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES public.profiles(id) ON DELETE SET NULL;
 
 --
 -- Name: mill_units mill_units_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -3051,6 +4061,20 @@ ALTER TABLE ONLY public.mill_workers
 
 ALTER TABLE ONLY public.parties
     ADD CONSTRAINT parties_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(id) ON DELETE SET NULL;
+
+--
+-- Name: password_resets password_resets_approved_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.password_resets
+    ADD CONSTRAINT password_resets_approved_by_fkey FOREIGN KEY (approved_by) REFERENCES public.profiles(id) ON DELETE SET NULL;
+
+--
+-- Name: password_resets password_resets_profile_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.password_resets
+    ADD CONSTRAINT password_resets_profile_id_fkey FOREIGN KEY (profile_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
 
 --
 -- Name: payments payments_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -3095,6 +4119,13 @@ ALTER TABLE ONLY public.profiles
     ADD CONSTRAINT profiles_id_fkey FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
 --
+-- Name: profiles profiles_mill_unit_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.profiles
+    ADD CONSTRAINT profiles_mill_unit_id_fkey FOREIGN KEY (mill_unit_id) REFERENCES public.mill_units(id) ON DELETE SET NULL;
+
+--
 -- Name: sawmill_contacts sawmill_contacts_sawmill_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3121,6 +4152,20 @@ ALTER TABLE ONLY public.sawmill_rates
 
 ALTER TABLE ONLY public.sawmill_rates
     ADD CONSTRAINT sawmill_rates_sawmill_id_fkey FOREIGN KEY (sawmill_id) REFERENCES public.sawmills(id) ON DELETE RESTRICT;
+
+--
+-- Name: sawmill_tax sawmill_tax_sawmill_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sawmill_tax
+    ADD CONSTRAINT sawmill_tax_sawmill_id_fkey FOREIGN KEY (sawmill_id) REFERENCES public.sawmills(id) ON DELETE CASCADE;
+
+--
+-- Name: sawmill_tax sawmill_tax_updated_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sawmill_tax
+    ADD CONSTRAINT sawmill_tax_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES public.profiles(id) ON DELETE SET NULL;
 
 --
 -- Name: sawmills sawmills_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -3375,6 +4420,12 @@ CREATE POLICY "finance reads item rates" ON public.line_prices FOR SELECT TO aut
 CREATE POLICY "finance reads rate cards" ON public.sawmill_rates FOR SELECT TO authenticated USING ((( SELECT public.has_perm('finance'::text) AS has_perm) OR ( SELECT public.has_perm('rates'::text) AS has_perm)));
 
 --
+-- Name: sawmill_tax finance reads sawmill GST; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "finance reads sawmill GST" ON public.sawmill_tax FOR SELECT TO authenticated USING ((( SELECT public.has_perm('finance'::text) AS has_perm) OR ( SELECT public.has_perm('rates'::text) AS has_perm)));
+
+--
 -- Name: holidays; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -3447,12 +4498,6 @@ CREATE POLICY "members add sawmills" ON public.sawmills FOR INSERT TO authentica
 CREATE POLICY "members read holidays" ON public.holidays FOR SELECT TO authenticated USING (( SELECT public.is_member() AS is_member));
 
 --
--- Name: mill_units members read mill units; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY "members read mill units" ON public.mill_units FOR SELECT TO authenticated USING (( SELECT public.is_member() AS is_member));
-
---
 -- Name: sawmills members read sawmills; Type: POLICY; Schema: public; Owner: -
 --
 
@@ -3477,6 +4522,18 @@ CREATE POLICY "members read wood types" ON public.wood_types FOR SELECT TO authe
 ALTER TABLE public.mill_attendance ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: mill_cash; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.mill_cash ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: mill_days; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.mill_days ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: mill_expenses; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -3487,6 +4544,36 @@ ALTER TABLE public.mill_expenses ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE public.mill_history ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: mill_incoming; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.mill_incoming ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: mill_labour; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.mill_labour ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: mill_outgoing; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.mill_outgoing ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: mill_production; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.mill_production ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: mill_suppliers; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.mill_suppliers ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: mill_units; Type: ROW SECURITY; Schema: public; Owner: -
@@ -3747,6 +4834,42 @@ CREATE POLICY "owner or own edits mill expenses" ON public.mill_expenses FOR UPD
 CREATE POLICY "owner or own removes mill expenses" ON public.mill_expenses FOR DELETE TO authenticated USING ((( SELECT public.is_owner() AS is_owner) OR ((created_by = ( SELECT auth.uid() AS uid)) AND ( SELECT public.is_member() AS is_member))));
 
 --
+-- Name: mill_cash owner or the writer removes mill_cash; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "owner or the writer removes mill_cash" ON public.mill_cash FOR DELETE TO authenticated USING ((public.v2_mill_book(unit_id) AND (( SELECT public.is_owner() AS is_owner) OR (created_by = ( SELECT auth.uid() AS uid)))));
+
+--
+-- Name: mill_days owner or the writer removes mill_days; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "owner or the writer removes mill_days" ON public.mill_days FOR DELETE TO authenticated USING ((public.v2_mill_book(unit_id) AND (( SELECT public.is_owner() AS is_owner) OR (created_by = ( SELECT auth.uid() AS uid)))));
+
+--
+-- Name: mill_incoming owner or the writer removes mill_incoming; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "owner or the writer removes mill_incoming" ON public.mill_incoming FOR DELETE TO authenticated USING ((public.v2_mill_book(unit_id) AND (( SELECT public.is_owner() AS is_owner) OR (created_by = ( SELECT auth.uid() AS uid)))));
+
+--
+-- Name: mill_labour owner or the writer removes mill_labour; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "owner or the writer removes mill_labour" ON public.mill_labour FOR DELETE TO authenticated USING ((public.v2_mill_book(unit_id) AND (( SELECT public.is_owner() AS is_owner) OR (created_by = ( SELECT auth.uid() AS uid)))));
+
+--
+-- Name: mill_outgoing owner or the writer removes mill_outgoing; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "owner or the writer removes mill_outgoing" ON public.mill_outgoing FOR DELETE TO authenticated USING ((public.v2_mill_book(unit_id) AND (( SELECT public.is_owner() AS is_owner) OR (created_by = ( SELECT auth.uid() AS uid)))));
+
+--
+-- Name: mill_production owner or the writer removes mill_production; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "owner or the writer removes mill_production" ON public.mill_production FOR DELETE TO authenticated USING ((public.v2_mill_book(unit_id) AND (( SELECT public.is_owner() AS is_owner) OR (created_by = ( SELECT auth.uid() AS uid)))));
+
+--
 -- Name: attendance_history owner reads attendance history; Type: POLICY; Schema: public; Owner: -
 --
 
@@ -3763,6 +4886,12 @@ CREATE POLICY "owner reads mill history" ON public.mill_history FOR SELECT TO au
 --
 
 CREATE POLICY "owner removes holidays" ON public.holidays FOR DELETE TO authenticated USING (( SELECT public.is_owner() AS is_owner));
+
+--
+-- Name: mill_suppliers owner removes mill suppliers; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "owner removes mill suppliers" ON public.mill_suppliers FOR DELETE TO authenticated USING (( SELECT public.is_owner() AS is_owner));
 
 --
 -- Name: mill_units owner removes mill units; Type: POLICY; Schema: public; Owner: -
@@ -3789,10 +4918,28 @@ CREATE POLICY "owner removes vehicles" ON public.vehicles FOR DELETE TO authenti
 CREATE POLICY "owner removes workers" ON public.mill_workers FOR DELETE TO authenticated USING (( SELECT public.is_owner() AS is_owner));
 
 --
+-- Name: mill_units owner, office or its people read a mill; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "owner, office or its people read a mill" ON public.mill_units FOR SELECT TO authenticated USING ((( SELECT public.is_owner() AS is_owner) OR ( SELECT public.v2_office() AS v2_office) OR (id = ( SELECT public.v2_my_unit() AS v2_my_unit))));
+
+--
+-- Name: password_resets owners read password requests; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "owners read password requests" ON public.password_resets FOR SELECT TO authenticated USING (( SELECT public.is_owner() AS is_owner));
+
+--
 -- Name: parties; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
 ALTER TABLE public.parties ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: password_resets; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.password_resets ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: payments; Type: ROW SECURITY; Schema: public; Owner: -
@@ -3849,6 +4996,18 @@ CREATE POLICY "rates people add item rates" ON public.line_prices FOR INSERT TO 
 CREATE POLICY "rates people add rate cards" ON public.sawmill_rates FOR INSERT TO authenticated WITH CHECK (( SELECT public.has_perm('rates'::text) AS has_perm));
 
 --
+-- Name: sawmill_tax rates people change sawmill GST; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "rates people change sawmill GST" ON public.sawmill_tax FOR UPDATE TO authenticated USING (( SELECT public.has_perm('rates'::text) AS has_perm)) WITH CHECK (( SELECT public.has_perm('rates'::text) AS has_perm));
+
+--
+-- Name: sawmill_tax rates people clear sawmill GST; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "rates people clear sawmill GST" ON public.sawmill_tax FOR DELETE TO authenticated USING (( SELECT public.has_perm('rates'::text) AS has_perm));
+
+--
 -- Name: line_prices rates people edit item rates; Type: POLICY; Schema: public; Owner: -
 --
 
@@ -3859,6 +5018,12 @@ CREATE POLICY "rates people edit item rates" ON public.line_prices FOR UPDATE TO
 --
 
 CREATE POLICY "rates people remove item rates" ON public.line_prices FOR DELETE TO authenticated USING (( SELECT public.has_perm('rates'::text) AS has_perm));
+
+--
+-- Name: sawmill_tax rates people set sawmill GST; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "rates people set sawmill GST" ON public.sawmill_tax FOR INSERT TO authenticated WITH CHECK (( SELECT public.has_perm('rates'::text) AS has_perm));
 
 --
 -- Name: activity read activity; Type: POLICY; Schema: public; Owner: -
@@ -3923,58 +5088,190 @@ ALTER TABLE public.sawmill_contacts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.sawmill_rates ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: sawmill_tax; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.sawmill_tax ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: sawmills; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
 ALTER TABLE public.sawmills ENABLE ROW LEVEL SECURITY;
 
 --
--- Name: profiles see own or team profiles; Type: POLICY; Schema: public; Owner: -
+-- Name: profiles see own or same-side profiles; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY "see own or team profiles" ON public.profiles FOR SELECT TO authenticated USING (((id = ( SELECT auth.uid() AS uid)) OR ( SELECT public.is_member() AS is_member)));
+CREATE POLICY "see own or same-side profiles" ON public.profiles FOR SELECT TO authenticated USING (((id = ( SELECT auth.uid() AS uid)) OR public.v2_sees_profile(role, mill_unit_id)));
 
 --
--- Name: mill_workers sheet keepers add workers; Type: POLICY; Schema: public; Owner: -
+-- Name: mill_workers sheet keepers of the mill add workers; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY "sheet keepers add workers" ON public.mill_workers FOR INSERT TO authenticated WITH CHECK (( SELECT public.has_perm('mill_att'::text) AS has_perm));
+CREATE POLICY "sheet keepers of the mill add workers" ON public.mill_workers FOR INSERT TO authenticated WITH CHECK ((( SELECT public.has_perm('mill_att'::text) AS has_perm) AND public.v2_mill_book(unit_id)));
 
 --
--- Name: mill_attendance sheet keepers change mill attendance; Type: POLICY; Schema: public; Owner: -
+-- Name: mill_attendance sheet keepers of the mill change attendance; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY "sheet keepers change mill attendance" ON public.mill_attendance FOR UPDATE TO authenticated USING (( SELECT public.has_perm('mill_att'::text) AS has_perm)) WITH CHECK (( SELECT public.has_perm('mill_att'::text) AS has_perm));
+CREATE POLICY "sheet keepers of the mill change attendance" ON public.mill_attendance FOR UPDATE TO authenticated USING ((( SELECT public.has_perm('mill_att'::text) AS has_perm) AND public.v2_mill_book(public.v2_worker_unit(worker_id)))) WITH CHECK ((( SELECT public.has_perm('mill_att'::text) AS has_perm) AND public.v2_mill_book(public.v2_worker_unit(worker_id))));
 
 --
--- Name: mill_attendance sheet keepers clear mill attendance; Type: POLICY; Schema: public; Owner: -
+-- Name: mill_attendance sheet keepers of the mill clear attendance; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY "sheet keepers clear mill attendance" ON public.mill_attendance FOR DELETE TO authenticated USING (( SELECT public.has_perm('mill_att'::text) AS has_perm));
+CREATE POLICY "sheet keepers of the mill clear attendance" ON public.mill_attendance FOR DELETE TO authenticated USING ((( SELECT public.has_perm('mill_att'::text) AS has_perm) AND public.v2_mill_book(public.v2_worker_unit(worker_id))));
 
 --
--- Name: mill_workers sheet keepers edit workers; Type: POLICY; Schema: public; Owner: -
+-- Name: mill_workers sheet keepers of the mill edit workers; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY "sheet keepers edit workers" ON public.mill_workers FOR UPDATE TO authenticated USING (( SELECT public.has_perm('mill_att'::text) AS has_perm)) WITH CHECK (( SELECT public.has_perm('mill_att'::text) AS has_perm));
+CREATE POLICY "sheet keepers of the mill edit workers" ON public.mill_workers FOR UPDATE TO authenticated USING ((( SELECT public.has_perm('mill_att'::text) AS has_perm) AND public.v2_mill_book(unit_id))) WITH CHECK ((( SELECT public.has_perm('mill_att'::text) AS has_perm) AND public.v2_mill_book(unit_id)));
 
 --
--- Name: mill_attendance sheet keepers mark mill attendance; Type: POLICY; Schema: public; Owner: -
+-- Name: mill_attendance sheet keepers of the mill mark attendance; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY "sheet keepers mark mill attendance" ON public.mill_attendance FOR INSERT TO authenticated WITH CHECK (( SELECT public.has_perm('mill_att'::text) AS has_perm));
+CREATE POLICY "sheet keepers of the mill mark attendance" ON public.mill_attendance FOR INSERT TO authenticated WITH CHECK ((( SELECT public.has_perm('mill_att'::text) AS has_perm) AND public.v2_mill_book(public.v2_worker_unit(worker_id))));
 
 --
--- Name: mill_attendance sheet keepers read mill attendance; Type: POLICY; Schema: public; Owner: -
+-- Name: mill_attendance sheet keepers of the mill read attendance; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY "sheet keepers read mill attendance" ON public.mill_attendance FOR SELECT TO authenticated USING (( SELECT public.has_perm('mill_att'::text) AS has_perm));
+CREATE POLICY "sheet keepers of the mill read attendance" ON public.mill_attendance FOR SELECT TO authenticated USING ((( SELECT public.has_perm('mill_att'::text) AS has_perm) AND public.v2_mill_book(public.v2_worker_unit(worker_id))));
 
 --
--- Name: mill_workers sheet keepers read workers; Type: POLICY; Schema: public; Owner: -
+-- Name: mill_workers sheet keepers of the mill read workers; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY "sheet keepers read workers" ON public.mill_workers FOR SELECT TO authenticated USING (( SELECT public.has_perm('mill_att'::text) AS has_perm));
+CREATE POLICY "sheet keepers of the mill read workers" ON public.mill_workers FOR SELECT TO authenticated USING ((( SELECT public.has_perm('mill_att'::text) AS has_perm) AND public.v2_mill_book(unit_id)));
+
+--
+-- Name: mill_cash the mill's people add mill_cash; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "the mill's people add mill_cash" ON public.mill_cash FOR INSERT TO authenticated WITH CHECK (public.v2_mill_book(unit_id));
+
+--
+-- Name: mill_days the mill's people add mill_days; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "the mill's people add mill_days" ON public.mill_days FOR INSERT TO authenticated WITH CHECK (public.v2_mill_book(unit_id));
+
+--
+-- Name: mill_incoming the mill's people add mill_incoming; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "the mill's people add mill_incoming" ON public.mill_incoming FOR INSERT TO authenticated WITH CHECK (public.v2_mill_book(unit_id));
+
+--
+-- Name: mill_labour the mill's people add mill_labour; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "the mill's people add mill_labour" ON public.mill_labour FOR INSERT TO authenticated WITH CHECK (public.v2_mill_book(unit_id));
+
+--
+-- Name: mill_outgoing the mill's people add mill_outgoing; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "the mill's people add mill_outgoing" ON public.mill_outgoing FOR INSERT TO authenticated WITH CHECK (public.v2_mill_book(unit_id));
+
+--
+-- Name: mill_production the mill's people add mill_production; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "the mill's people add mill_production" ON public.mill_production FOR INSERT TO authenticated WITH CHECK (public.v2_mill_book(unit_id));
+
+--
+-- Name: mill_suppliers the mill's people add mill_suppliers; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "the mill's people add mill_suppliers" ON public.mill_suppliers FOR INSERT TO authenticated WITH CHECK (public.v2_mill_book(unit_id));
+
+--
+-- Name: mill_cash the mill's people change mill_cash; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "the mill's people change mill_cash" ON public.mill_cash FOR UPDATE TO authenticated USING (public.v2_mill_book(unit_id)) WITH CHECK (public.v2_mill_book(unit_id));
+
+--
+-- Name: mill_days the mill's people change mill_days; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "the mill's people change mill_days" ON public.mill_days FOR UPDATE TO authenticated USING (public.v2_mill_book(unit_id)) WITH CHECK (public.v2_mill_book(unit_id));
+
+--
+-- Name: mill_incoming the mill's people change mill_incoming; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "the mill's people change mill_incoming" ON public.mill_incoming FOR UPDATE TO authenticated USING (public.v2_mill_book(unit_id)) WITH CHECK (public.v2_mill_book(unit_id));
+
+--
+-- Name: mill_labour the mill's people change mill_labour; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "the mill's people change mill_labour" ON public.mill_labour FOR UPDATE TO authenticated USING (public.v2_mill_book(unit_id)) WITH CHECK (public.v2_mill_book(unit_id));
+
+--
+-- Name: mill_outgoing the mill's people change mill_outgoing; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "the mill's people change mill_outgoing" ON public.mill_outgoing FOR UPDATE TO authenticated USING (public.v2_mill_book(unit_id)) WITH CHECK (public.v2_mill_book(unit_id));
+
+--
+-- Name: mill_production the mill's people change mill_production; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "the mill's people change mill_production" ON public.mill_production FOR UPDATE TO authenticated USING (public.v2_mill_book(unit_id)) WITH CHECK (public.v2_mill_book(unit_id));
+
+--
+-- Name: mill_suppliers the mill's people change mill_suppliers; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "the mill's people change mill_suppliers" ON public.mill_suppliers FOR UPDATE TO authenticated USING (public.v2_mill_book(unit_id)) WITH CHECK (public.v2_mill_book(unit_id));
+
+--
+-- Name: mill_cash the mill's people read mill_cash; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "the mill's people read mill_cash" ON public.mill_cash FOR SELECT TO authenticated USING (public.v2_mill_book(unit_id));
+
+--
+-- Name: mill_days the mill's people read mill_days; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "the mill's people read mill_days" ON public.mill_days FOR SELECT TO authenticated USING (public.v2_mill_book(unit_id));
+
+--
+-- Name: mill_incoming the mill's people read mill_incoming; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "the mill's people read mill_incoming" ON public.mill_incoming FOR SELECT TO authenticated USING (public.v2_mill_book(unit_id));
+
+--
+-- Name: mill_labour the mill's people read mill_labour; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "the mill's people read mill_labour" ON public.mill_labour FOR SELECT TO authenticated USING (public.v2_mill_book(unit_id));
+
+--
+-- Name: mill_outgoing the mill's people read mill_outgoing; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "the mill's people read mill_outgoing" ON public.mill_outgoing FOR SELECT TO authenticated USING (public.v2_mill_book(unit_id));
+
+--
+-- Name: mill_production the mill's people read mill_production; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "the mill's people read mill_production" ON public.mill_production FOR SELECT TO authenticated USING (public.v2_mill_book(unit_id));
+
+--
+-- Name: mill_suppliers the mill's people read mill_suppliers; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "the mill's people read mill_suppliers" ON public.mill_suppliers FOR SELECT TO authenticated USING (public.v2_mill_book(unit_id));
 
 --
 -- Name: vehicle_runs; Type: ROW SECURITY; Schema: public; Owner: -
@@ -4007,6 +5304,22 @@ ALTER TABLE public.wood_types ENABLE ROW LEVEL SECURITY;
 GRANT USAGE ON SCHEMA public TO anon;
 GRANT USAGE ON SCHEMA public TO authenticated;
 GRANT USAGE ON SCHEMA public TO service_role;
+
+--
+-- Name: FUNCTION approve_password_reset(p_id bigint); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.approve_password_reset(p_id bigint) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.approve_password_reset(p_id bigint) TO authenticated;
+GRANT ALL ON FUNCTION public.approve_password_reset(p_id bigint) TO service_role;
+
+--
+-- Name: FUNCTION cancel_password_reset(p_id bigint); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.cancel_password_reset(p_id bigint) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.cancel_password_reset(p_id bigint) TO authenticated;
+GRANT ALL ON FUNCTION public.cancel_password_reset(p_id bigint) TO service_role;
 
 --
 -- Name: FUNCTION handle_new_user(); Type: ACL; Schema: public; Owner: -
@@ -4056,6 +5369,22 @@ GRANT ALL ON FUNCTION public.jsonb_diff(o jsonb, n jsonb, skip text[]) TO authen
 GRANT ALL ON FUNCTION public.jsonb_diff(o jsonb, n jsonb, skip text[]) TO service_role;
 
 --
+-- Name: FUNCTION password_reset_redeem(p_login text, p_code text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.password_reset_redeem(p_login text, p_code text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.password_reset_redeem(p_login text, p_code text) TO service_role;
+
+--
+-- Name: FUNCTION request_password_reset(p_login text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.request_password_reset(p_login text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.request_password_reset(p_login text) TO anon;
+GRANT ALL ON FUNCTION public.request_password_reset(p_login text) TO authenticated;
+GRANT ALL ON FUNCTION public.request_password_reset(p_login text) TO service_role;
+
+--
 -- Name: FUNCTION size_grade_for(len numeric); Type: ACL; Schema: public; Owner: -
 --
 
@@ -4069,6 +5398,13 @@ GRANT ALL ON FUNCTION public.size_grade_for(len numeric) TO service_role;
 
 REVOKE ALL ON FUNCTION public.v2_alloc_rules() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.v2_alloc_rules() TO service_role;
+
+--
+-- Name: FUNCTION v2_bill_gst(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.v2_bill_gst() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.v2_bill_gst() TO service_role;
 
 --
 -- Name: FUNCTION v2_contact_stamp(); Type: ACL; Schema: public; Owner: -
@@ -4159,6 +5495,21 @@ GRANT ALL ON FUNCTION public.v2_mark_checked(p_load_ids bigint[]) TO authenticat
 GRANT ALL ON FUNCTION public.v2_mark_checked(p_load_ids bigint[]) TO service_role;
 
 --
+-- Name: FUNCTION v2_mill_book(p_unit bigint); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.v2_mill_book(p_unit bigint) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.v2_mill_book(p_unit bigint) TO authenticated;
+GRANT ALL ON FUNCTION public.v2_mill_book(p_unit bigint) TO service_role;
+
+--
+-- Name: FUNCTION v2_mill_day_check(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.v2_mill_day_check() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.v2_mill_day_check() TO service_role;
+
+--
 -- Name: FUNCTION v2_mill_history(); Type: ACL; Schema: public; Owner: -
 --
 
@@ -4178,6 +5529,14 @@ GRANT ALL ON FUNCTION public.v2_mill_rules() TO service_role;
 
 REVOKE ALL ON FUNCTION public.v2_mill_stamp() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.v2_mill_stamp() TO service_role;
+
+--
+-- Name: FUNCTION v2_my_unit(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.v2_my_unit() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.v2_my_unit() TO authenticated;
+GRANT ALL ON FUNCTION public.v2_my_unit() TO service_role;
 
 --
 -- Name: FUNCTION v2_office(); Type: ACL; Schema: public; Owner: -
@@ -4201,6 +5560,14 @@ GRANT ALL ON FUNCTION public.v2_post_note(p_load bigint, p_message text, p_admin
 
 REVOKE ALL ON FUNCTION public.v2_profile_guard() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.v2_profile_guard() TO service_role;
+
+--
+-- Name: FUNCTION v2_sees_profile(p_role text, p_unit bigint); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.v2_sees_profile(p_role text, p_unit bigint) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.v2_sees_profile(p_role text, p_unit bigint) TO authenticated;
+GRANT ALL ON FUNCTION public.v2_sees_profile(p_role text, p_unit bigint) TO service_role;
 
 --
 -- Name: FUNCTION v2_setting(p_key text); Type: ACL; Schema: public; Owner: -
@@ -4276,6 +5643,14 @@ GRANT ALL ON FUNCTION public.v2_today() TO service_role;
 
 REVOKE ALL ON FUNCTION public.v2_touch(p_load bigint) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.v2_touch(p_load bigint) TO service_role;
+
+--
+-- Name: FUNCTION v2_worker_unit(p_worker bigint); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.v2_worker_unit(p_worker bigint) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.v2_worker_unit(p_worker bigint) TO authenticated;
+GRANT ALL ON FUNCTION public.v2_worker_unit(p_worker bigint) TO service_role;
 
 --
 -- Name: TABLE activity; Type: ACL; Schema: public; Owner: -
@@ -4488,6 +5863,34 @@ GRANT ALL ON SEQUENCE public.mill_attendance_id_seq TO authenticated;
 GRANT ALL ON SEQUENCE public.mill_attendance_id_seq TO service_role;
 
 --
+-- Name: TABLE mill_cash; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.mill_cash TO authenticated;
+GRANT ALL ON TABLE public.mill_cash TO service_role;
+
+--
+-- Name: SEQUENCE mill_cash_id_seq; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON SEQUENCE public.mill_cash_id_seq TO authenticated;
+GRANT ALL ON SEQUENCE public.mill_cash_id_seq TO service_role;
+
+--
+-- Name: TABLE mill_days; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.mill_days TO authenticated;
+GRANT ALL ON TABLE public.mill_days TO service_role;
+
+--
+-- Name: SEQUENCE mill_days_id_seq; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON SEQUENCE public.mill_days_id_seq TO authenticated;
+GRANT ALL ON SEQUENCE public.mill_days_id_seq TO service_role;
+
+--
 -- Name: TABLE mill_expenses; Type: ACL; Schema: public; Owner: -
 --
 
@@ -4513,6 +5916,76 @@ GRANT ALL ON TABLE public.mill_history TO service_role;
 --
 
 GRANT ALL ON SEQUENCE public.mill_history_id_seq TO service_role;
+
+--
+-- Name: TABLE mill_incoming; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.mill_incoming TO authenticated;
+GRANT ALL ON TABLE public.mill_incoming TO service_role;
+
+--
+-- Name: SEQUENCE mill_incoming_id_seq; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON SEQUENCE public.mill_incoming_id_seq TO authenticated;
+GRANT ALL ON SEQUENCE public.mill_incoming_id_seq TO service_role;
+
+--
+-- Name: TABLE mill_labour; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.mill_labour TO authenticated;
+GRANT ALL ON TABLE public.mill_labour TO service_role;
+
+--
+-- Name: SEQUENCE mill_labour_id_seq; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON SEQUENCE public.mill_labour_id_seq TO authenticated;
+GRANT ALL ON SEQUENCE public.mill_labour_id_seq TO service_role;
+
+--
+-- Name: TABLE mill_outgoing; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.mill_outgoing TO authenticated;
+GRANT ALL ON TABLE public.mill_outgoing TO service_role;
+
+--
+-- Name: SEQUENCE mill_outgoing_id_seq; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON SEQUENCE public.mill_outgoing_id_seq TO authenticated;
+GRANT ALL ON SEQUENCE public.mill_outgoing_id_seq TO service_role;
+
+--
+-- Name: TABLE mill_production; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.mill_production TO authenticated;
+GRANT ALL ON TABLE public.mill_production TO service_role;
+
+--
+-- Name: SEQUENCE mill_production_id_seq; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON SEQUENCE public.mill_production_id_seq TO authenticated;
+GRANT ALL ON SEQUENCE public.mill_production_id_seq TO service_role;
+
+--
+-- Name: TABLE mill_suppliers; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.mill_suppliers TO authenticated;
+GRANT ALL ON TABLE public.mill_suppliers TO service_role;
+
+--
+-- Name: SEQUENCE mill_suppliers_id_seq; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON SEQUENCE public.mill_suppliers_id_seq TO authenticated;
+GRANT ALL ON SEQUENCE public.mill_suppliers_id_seq TO service_role;
 
 --
 -- Name: TABLE mill_units; Type: ACL; Schema: public; Owner: -
@@ -4555,6 +6028,19 @@ GRANT ALL ON TABLE public.parties TO service_role;
 
 GRANT ALL ON SEQUENCE public.parties_id_seq TO authenticated;
 GRANT ALL ON SEQUENCE public.parties_id_seq TO service_role;
+
+--
+-- Name: TABLE password_resets; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.password_resets TO authenticated;
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.password_resets TO service_role;
+
+--
+-- Name: SEQUENCE password_resets_id_seq; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON SEQUENCE public.password_resets_id_seq TO service_role;
 
 --
 -- Name: TABLE payments; Type: ACL; Schema: public; Owner: -
@@ -4601,6 +6087,13 @@ GRANT ALL ON SEQUENCE public.sawmill_rates_id_seq TO authenticated;
 GRANT ALL ON SEQUENCE public.sawmill_rates_id_seq TO service_role;
 
 --
+-- Name: TABLE sawmill_tax; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.sawmill_tax TO authenticated;
+GRANT ALL ON TABLE public.sawmill_tax TO service_role;
+
+--
 -- Name: TABLE sawmills; Type: ACL; Schema: public; Owner: -
 --
 
@@ -4641,6 +6134,13 @@ GRANT ALL ON TABLE public.v_lines TO service_role;
 
 GRANT ALL ON TABLE public.v_loads TO authenticated;
 GRANT ALL ON TABLE public.v_loads TO service_role;
+
+--
+-- Name: TABLE v_mill_cash; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.v_mill_cash TO authenticated;
+GRANT SELECT ON TABLE public.v_mill_cash TO service_role;
 
 --
 -- Name: TABLE vehicle_runs; Type: ACL; Schema: public; Owner: -
@@ -5092,5 +6592,92 @@ revoke all on function public.v2_mill_stamp() from public;
 revoke all on function public.v2_mill_stamp() from anon;
 revoke all on function public.v2_mill_stamp() from authenticated;
 revoke all on function public.v2_mill_stamp() from service_role; grant execute on function public.v2_mill_stamp() to service_role;
+
+-- 3.18 (021): logins for one mill, forgot password, freight paid by, bill GST, sawmill GST, the mill day book
+revoke all on function public.v2_my_unit() from public;
+revoke all on function public.v2_my_unit() from anon;
+revoke all on function public.v2_my_unit() from authenticated; grant execute on function public.v2_my_unit() to authenticated;
+revoke all on function public.v2_my_unit() from service_role; grant execute on function public.v2_my_unit() to service_role;
+revoke all on function public.v2_mill_book(p_unit bigint) from public;
+revoke all on function public.v2_mill_book(p_unit bigint) from anon;
+revoke all on function public.v2_mill_book(p_unit bigint) from authenticated; grant execute on function public.v2_mill_book(p_unit bigint) to authenticated;
+revoke all on function public.v2_mill_book(p_unit bigint) from service_role; grant execute on function public.v2_mill_book(p_unit bigint) to service_role;
+revoke all on function public.v2_worker_unit(p_worker bigint) from public;
+revoke all on function public.v2_worker_unit(p_worker bigint) from anon;
+revoke all on function public.v2_worker_unit(p_worker bigint) from authenticated; grant execute on function public.v2_worker_unit(p_worker bigint) to authenticated;
+revoke all on function public.v2_worker_unit(p_worker bigint) from service_role; grant execute on function public.v2_worker_unit(p_worker bigint) to service_role;
+revoke all on function public.v2_sees_profile(p_role text, p_unit bigint) from public;
+revoke all on function public.v2_sees_profile(p_role text, p_unit bigint) from anon;
+revoke all on function public.v2_sees_profile(p_role text, p_unit bigint) from authenticated; grant execute on function public.v2_sees_profile(p_role text, p_unit bigint) to authenticated;
+revoke all on function public.v2_sees_profile(p_role text, p_unit bigint) from service_role; grant execute on function public.v2_sees_profile(p_role text, p_unit bigint) to service_role;
+revoke all on function public.approve_password_reset(p_id bigint) from public;
+revoke all on function public.approve_password_reset(p_id bigint) from anon;
+revoke all on function public.approve_password_reset(p_id bigint) from authenticated; grant execute on function public.approve_password_reset(p_id bigint) to authenticated;
+revoke all on function public.approve_password_reset(p_id bigint) from service_role; grant execute on function public.approve_password_reset(p_id bigint) to service_role;
+revoke all on function public.cancel_password_reset(p_id bigint) from public;
+revoke all on function public.cancel_password_reset(p_id bigint) from anon;
+revoke all on function public.cancel_password_reset(p_id bigint) from authenticated; grant execute on function public.cancel_password_reset(p_id bigint) to authenticated;
+revoke all on function public.cancel_password_reset(p_id bigint) from service_role; grant execute on function public.cancel_password_reset(p_id bigint) to service_role;
+revoke all on function public.password_reset_redeem(p_login text, p_code text) from public;
+revoke all on function public.password_reset_redeem(p_login text, p_code text) from anon;
+revoke all on function public.password_reset_redeem(p_login text, p_code text) from authenticated;
+revoke all on function public.password_reset_redeem(p_login text, p_code text) from service_role; grant execute on function public.password_reset_redeem(p_login text, p_code text) to service_role;
+revoke all on function public.v2_bill_gst() from public;
+revoke all on function public.v2_bill_gst() from anon;
+revoke all on function public.v2_bill_gst() from authenticated;
+revoke all on function public.v2_bill_gst() from service_role; grant execute on function public.v2_bill_gst() to service_role;
+revoke all on function public.v2_mill_day_check() from public;
+revoke all on function public.v2_mill_day_check() from anon;
+revoke all on function public.v2_mill_day_check() from authenticated;
+revoke all on function public.v2_mill_day_check() from service_role; grant execute on function public.v2_mill_day_check() to service_role;
+revoke all on function public.request_password_reset(p_login text) from public;
+revoke all on function public.request_password_reset(p_login text) from anon; grant execute on function public.request_password_reset(p_login text) to anon;
+revoke all on function public.request_password_reset(p_login text) from authenticated; grant execute on function public.request_password_reset(p_login text) to authenticated;
+revoke all on function public.request_password_reset(p_login text) from service_role; grant execute on function public.request_password_reset(p_login text) to service_role;
+revoke all on table public.mill_production from anon, authenticated, service_role;
+grant select, insert, update, delete on table public.mill_production to authenticated;
+grant select, insert, update, delete, references, trigger, truncate on table public.mill_production to service_role;
+revoke all on sequence public.mill_production_id_seq from anon, authenticated, service_role;
+grant select, update, usage on sequence public.mill_production_id_seq to authenticated, service_role;
+revoke all on table public.mill_incoming from anon, authenticated, service_role;
+grant select, insert, update, delete on table public.mill_incoming to authenticated;
+grant select, insert, update, delete, references, trigger, truncate on table public.mill_incoming to service_role;
+revoke all on sequence public.mill_incoming_id_seq from anon, authenticated, service_role;
+grant select, update, usage on sequence public.mill_incoming_id_seq to authenticated, service_role;
+revoke all on table public.mill_outgoing from anon, authenticated, service_role;
+grant select, insert, update, delete on table public.mill_outgoing to authenticated;
+grant select, insert, update, delete, references, trigger, truncate on table public.mill_outgoing to service_role;
+revoke all on sequence public.mill_outgoing_id_seq from anon, authenticated, service_role;
+grant select, update, usage on sequence public.mill_outgoing_id_seq to authenticated, service_role;
+revoke all on table public.mill_cash from anon, authenticated, service_role;
+grant select, insert, update, delete on table public.mill_cash to authenticated;
+grant select, insert, update, delete, references, trigger, truncate on table public.mill_cash to service_role;
+revoke all on sequence public.mill_cash_id_seq from anon, authenticated, service_role;
+grant select, update, usage on sequence public.mill_cash_id_seq to authenticated, service_role;
+revoke all on table public.mill_labour from anon, authenticated, service_role;
+grant select, insert, update, delete on table public.mill_labour to authenticated;
+grant select, insert, update, delete, references, trigger, truncate on table public.mill_labour to service_role;
+revoke all on sequence public.mill_labour_id_seq from anon, authenticated, service_role;
+grant select, update, usage on sequence public.mill_labour_id_seq to authenticated, service_role;
+revoke all on table public.mill_days from anon, authenticated, service_role;
+grant select, insert, update, delete on table public.mill_days to authenticated;
+grant select, insert, update, delete, references, trigger, truncate on table public.mill_days to service_role;
+revoke all on sequence public.mill_days_id_seq from anon, authenticated, service_role;
+grant select, update, usage on sequence public.mill_days_id_seq to authenticated, service_role;
+revoke all on table public.mill_suppliers from anon, authenticated, service_role;
+grant select, insert, update, delete on table public.mill_suppliers to authenticated;
+grant select, insert, update, delete, references, trigger, truncate on table public.mill_suppliers to service_role;
+revoke all on sequence public.mill_suppliers_id_seq from anon, authenticated, service_role;
+grant select, update, usage on sequence public.mill_suppliers_id_seq to authenticated, service_role;
+revoke all on table public.sawmill_tax from anon, authenticated, service_role;
+grant select, insert, update, delete on table public.sawmill_tax to authenticated;
+grant select, insert, update, delete, references, trigger, truncate on table public.sawmill_tax to service_role;
+revoke all on table public.password_resets from anon, authenticated, service_role;
+grant select on table public.password_resets to authenticated;
+grant select, insert, update, delete on table public.password_resets to service_role;
+revoke all on sequence public.password_resets_id_seq from anon, authenticated, service_role;
+grant select, update, usage on sequence public.password_resets_id_seq to service_role;
+revoke all on table public.v_mill_cash from anon, authenticated, service_role;
+grant select on table public.v_mill_cash to authenticated, service_role;
 
 commit;

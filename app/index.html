@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Outfit:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
 <title>Aditya Traders</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='115.2' fill='%23FFFFFF'/%3E%3Cg transform='translate(51.2 56.3) scale(2.0480)'%3E%3Ccircle cx='100' cy='66' r='44' fill='%23C2652A'/%3E%3Cpath fill='%231D3B2A' fill-rule='evenodd' d='M92 16 L108 16 L194 184 L6 184 Z M58 116 L142 116 L142 138 L113 138 L113 184 L87 184 L87 138 L58 138 Z'/%3E%3Cpath fill='%23FFFFFF' d='M58 116 L142 116 L142 138 L113 138 L113 184 L87 184 L87 138 L58 138 Z'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='115.2' fill='%23FFFFFF'/%3E%3Cg transform='translate(25.6 30.7) scale(2.3040)'%3E%3Ccircle cx='100' cy='66' r='44' fill='%23C2652A'/%3E%3Cpath fill='%231D3B2A' fill-rule='evenodd' d='M92 16 L108 16 L194 184 L6 184 Z M58 116 L142 116 L142 138 L113 138 L113 184 L87 184 L87 138 L58 138 Z'/%3E%3Cpath fill='%23FFFFFF' d='M58 116 L142 116 L142 138 L113 138 L113 184 L87 184 L87 138 L58 138 Z'/%3E%3C/g%3E%3C/svg%3E">
 <style>
 /* Aditya Traders, version 2: one place for every load.
    Plain HTML/CSS/JS with system fonts, so it is fast on low-end Android over weak signal.
@@ -165,6 +165,8 @@ nav.bottom a .dot{position:absolute;top:6px;right:calc(50% - 20px);min-width:18p
 .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}
 .kv dt{color:var(--mut);font-size:14.5px}
 .kv dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.kv.calc{background:#f4f7f4;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 12px}
+.kv.calc dd{text-align:right}
 .line{border-top:1px solid var(--line);padding:12px 0}
 .line:first-of-type{border-top:0;padding-top:0}
 .line .h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -234,6 +236,20 @@ textarea.in{min-height:76px}
 .brandcard svg{display:block;width:142px;height:auto;margin:0 auto}
 .tagline{display:block;font:600 11.5px/1.3 "Outfit",system-ui,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#c2652a}
 .brandcard .tagline{margin-top:14px}
+/* Opening page (3.18, Krishna's sketch): the logo, then Loads App and Mills App, each with a picture and its own sign-in */
+.opening .brandcard{padding:22px 20px 16px}
+.appchoices{display:grid;gap:12px;margin:6px 0 14px}
+@media(min-width:560px){.appchoices{grid-template-columns:1fr 1fr}}
+.appchoice{display:flex;flex-direction:column;align-items:stretch;gap:6px;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:12px 14px 14px;cursor:pointer;font:inherit;color:var(--ink);min-height:44px}
+.appchoice svg{width:100%;height:auto;display:block;border-radius:10px}
+.appchoice b{font:600 21px/1.2 var(--serif);color:var(--brand);margin-top:4px}
+.appchoice span{font-size:14px;color:var(--mut);line-height:1.4}
+.appchoice:hover,.appchoice:focus-visible{border-color:var(--brand)}
+.apphead{display:flex;gap:12px;align-items:center;margin:10px 0 12px}
+.apphead .pic{width:120px;flex:none;background:#fff;border-radius:12px;padding:4px;border:1px solid var(--line)}
+.apphead .pic svg{width:100%;height:auto;display:block}
+.apphead h2{margin:0;font:600 22px/1.2 var(--serif)}
+.bigcode{font:700 40px/1.1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;text-align:center;padding:14px;border-radius:14px;background:var(--soft);border:1.5px dashed var(--line);margin:8px 0}
 table.t{width:100%;border-collapse:collapse;font-size:14.5px}
 table.t td,table.t th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
 table.t td.r,table.t th.r{text-align:right}
@@ -265,6 +281,31 @@ footer{text-align:center;color:var(--mut);font-size:12.5px;margin-top:18px}
 table.attg .wname b{color:var(--brand2);text-decoration:underline}
 .wseg{flex:none;gap:4px;flex-wrap:nowrap}.wseg button{flex:none;min-width:42px;min-height:40px;padding:0 6px;font-size:15px}
 .pill.ot{background:#7c3aed;color:#fff;font-size:11px;padding:1px 6px}.pill.grey{background:#eaecf0;color:#475467}
+/* Mills App day book (3.18) */
+.millcards{display:grid;gap:10px;margin-bottom:14px}
+.millcard{display:block;background:var(--card);border:1px solid var(--line);border-left:5px solid #6d4220;border-radius:var(--r);padding:12px 14px;color:var(--ink);text-decoration:none}
+.millcard .mname{font:600 19px/1.2 var(--serif)}
+.mstats{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font-size:14px;color:var(--mut)}.mstats b{color:var(--ink)}
+.bigday{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:58px;font-size:17px;margin-bottom:12px;text-decoration:none}.bigday .tiny{font-weight:500;opacity:.85}
+.mcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.mch{text-align:center;font-size:12px;font-weight:700;color:var(--mut)}.mch.sun{color:#b45309}
+.mc{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;aspect-ratio:1/1;max-height:54px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;font-size:14px}
+.mc b{font-weight:700}.mc i{font-style:normal;font-size:11px;font-weight:800;line-height:1}
+.mc-done{background:#dcfce7;border-color:#86efac;color:#166534}.mc-hol{background:#e0f2fe;border-color:#7dd3fc;color:#075985}
+.mc-part{background:var(--amberbg);border-color:#f0dba5;color:#854d0e}.mc-miss{background:var(--redbg);border-color:#f3c1bb;color:#991b1b}
+.mc-sun{background:#f7f3ee;border-style:dashed;color:#8a7a68}.mc-future,.mc-before{border-style:dashed;color:#b8ad9f;background:transparent}
+.mc-today{border-color:var(--brand)}.mc-now{box-shadow:0 0 0 2px var(--brand)}
+.mc.sm{display:inline-flex;width:22px;height:22px;aspect-ratio:auto;border-radius:6px;vertical-align:middle}
+.daynav{display:flex;align-items:center;gap:8px;margin-bottom:10px}.daynav a.grow{color:var(--ink);text-decoration:none;font-weight:700}
+.steps{display:flex;align-items:center;gap:2px;overflow-x:auto;margin:0 0 10px;padding:2px 0}
+.step{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:58px;background:none;border:0;padding:4px 2px;cursor:pointer;font:inherit;font-size:12px;font-weight:700;color:var(--mut)}
+.step i{font-style:normal;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);background:var(--card);font-size:14px;color:var(--mut)}
+.step.ok i{background:#16a34a;border-color:#16a34a;color:#fff}.step.on{color:var(--ink)}.step.on i{border-color:var(--brand);box-shadow:0 0 0 3px #cfe0d6}.step.on.ok i{box-shadow:0 0 0 3px #bbf7d0}
+.steps .arr{color:#c9b9a3;font-size:18px;font-weight:700;flex:none}
+.steppane{border-top:3px solid var(--brand)}
+.eline{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.ndrow{display:flex;align-items:center;gap:8px;margin-top:12px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;font-size:14.5px;cursor:pointer}.ndrow input{width:20px;height:20px}
+@media(min-width:760px){.millcards{grid-template-columns:repeat(2,minmax(0,1fr))}.mcal{max-width:620px;margin:0 auto}.mcal + .legend,.mcal ~ p{max-width:620px;margin-left:auto;margin-right:auto}}
 /* Laptop and tablet (3.17). Phones are unchanged; wider screens get more columns, a side menu and the loads list beside the open load. */
 .navbrand,.navfoot{display:none}
 #side{display:none}
@@ -335,7 +376,9 @@ table.attg .wname b{color:var(--brand2);text-decoration:underline}
   <a href="#/parties" data-nav="parties" id="navParties"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6"/></svg><span id="navPartiesLabel">Mills</span></a>
   <a href="#/day" data-nav="day" id="navDay" class="hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M9 15l2 2 4-4"/></svg><span id="navDayLabel">My day</span></a>
   <a href="#/m" data-nav="mhome" id="navMHome" class="hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
-  <a href="#/m/att" data-nav="matt" id="navMAtt" class="hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M8 14h2M12 14h2M16 14h0M8 17h2M12 17h2"/></svg>Attendance</a>
+  <a href="#/m" data-nav="mday" id="navMDay" class="hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/><path d="M9 15l2 2 4-4"/></svg>Today</a>
+  <a href="#/m/att" data-nav="matt" id="navMAtt" class="hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M8 14h2M12 14h2M16 14h0M8 17h2M12 17h2"/></svg><span id="navMAttLabel">Week</span></a>
+  <a href="#/m" data-nav="msup" id="navMSup" class="hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6"/></svg>Suppliers</a>
   <a href="#/m/veh" data-nav="mveh" id="navMVeh" class="hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h11v9H2zM13 10h4l3 3v3h-7z"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>Vehicles</a>
   <a href="#/m/exp" data-nav="mexp" id="navMExp" class="hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5h10M7 9h10M9 5c4 0 6 1.5 6 4s-2 4-6 4H7l7 6"/></svg>Expenses</a>
   <a href="#/more" data-nav="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>More</a>
@@ -354,8 +397,10 @@ table.attg .wname b{color:var(--brand2);text-decoration:underline}
 const CFG = window.ADITYA_CONFIG || {};
 const SUPABASE_URL = CFG.url || "https://yqcsmuycditxkhvdfwyz.supabase.co";
 const SUPABASE_KEY = CFG.key || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlxY3NtdXljZGl0eGtodmRmd3l6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzI3MzcsImV4cCI6MjExMTEwODczN30.qNVM2PJWVsK35nxS8da07YMh4xxrHpu4r2YNFpxSOJU";
-const APP_VERSION = "3.17.1 (5 Dec 2026)";
+const APP_VERSION = "3.18 (6 Dec 2026)";
 /* The Aditya Traders logo (5 Dec 2026): mark and name only. Its text is drawn as shapes, so it looks the same without fonts. */
+const LORRY_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 150" role="img" aria-label="A 16-tyre lorry loaded with wood"><rect x="0" y="134" width="320" height="16" fill="#E4D9C5"/><rect x="0" y="133" width="320" height="2" fill="#CDBE9F"/><path d="M14 120 V66 Q14 52 28 50 L64 48 Q74 48 76 58 L80 120 Z" fill="#1D3B2A"/><path d="M22 60 Q22 56 27 56 L58 55 Q64 55 65 61 L67 82 L22 82 Z" fill="#CFE3EA"/><circle cx="45" cy="66" r="6" fill="#7A4A2A"/><path d="M36 82 Q36 72 45 72 Q54 72 54 82 Z" fill="#C2652A"/><rect x="64" y="92" width="10" height="4" rx="2" fill="#F3B733"/><rect x="12" y="112" width="296" height="10" rx="3" fill="#2A2A2A"/><rect x="84" y="58" width="222" height="56" rx="3" fill="#2F5D46"/><g stroke="#8A3E14" stroke-width="1.2"><rect x="90" y="40" width="68" height="16" rx="2" fill="#D98A4E"/><rect x="160" y="40" width="68" height="16" rx="2" fill="#C2652A"/><rect x="230" y="40" width="70" height="16" rx="2" fill="#D98A4E"/><rect x="90" y="57" width="52" height="16" rx="2" fill="#C2652A"/><rect x="144" y="57" width="52" height="16" rx="2" fill="#E3A066"/><rect x="198" y="57" width="52" height="16" rx="2" fill="#C2652A"/><rect x="252" y="57" width="48" height="16" rx="2" fill="#D98A4E"/><rect x="90" y="74" width="68" height="16" rx="2" fill="#E3A066"/><rect x="160" y="74" width="68" height="16" rx="2" fill="#D98A4E"/><rect x="230" y="74" width="70" height="16" rx="2" fill="#C2652A"/><rect x="90" y="91" width="52" height="16" rx="2" fill="#D98A4E"/><rect x="144" y="91" width="52" height="16" rx="2" fill="#C2652A"/><rect x="198" y="91" width="52" height="16" rx="2" fill="#E3A066"/><rect x="252" y="91" width="48" height="16" rx="2" fill="#C2652A"/></g><path d="M88 40 V108 M302 40 V108" stroke="#1D3B2A" stroke-width="3"/><path d="M88 66 H302 M88 84 H302" stroke="#F3EEE4" stroke-width="1.5" stroke-dasharray="4 3" opacity=".8"/><g fill="#1F1F1F"><circle cx="36" cy="124" r="11"/><circle cx="64" cy="124" r="11"/><circle cx="130" cy="124" r="11"/><circle cx="156" cy="124" r="11"/><circle cx="226" cy="124" r="11"/><circle cx="252" cy="124" r="11"/><circle cx="278" cy="124" r="11"/><circle cx="104" cy="124" r="11"/></g><g fill="#9A9A9A"><circle cx="36" cy="124" r="4"/><circle cx="64" cy="124" r="4"/><circle cx="104" cy="124" r="4"/><circle cx="130" cy="124" r="4"/><circle cx="156" cy="124" r="4"/><circle cx="226" cy="124" r="4"/><circle cx="252" cy="124" r="4"/><circle cx="278" cy="124" r="4"/></g></svg>';
+const SAWMILL_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 150" role="img" aria-label="A saw mill with people cutting wood"><rect x="0" y="134" width="320" height="16" fill="#E4D9C5"/><rect x="0" y="133" width="320" height="2" fill="#CDBE9F"/><path d="M10 52 L160 14 L310 52 Z" fill="#1D3B2A"/><rect x="18" y="52" width="284" height="6" fill="#2F5D46"/><rect x="24" y="58" width="8" height="76" fill="#2F5D46"/><rect x="288" y="58" width="8" height="76" fill="#2F5D46"/><rect x="32" y="58" width="256" height="76" fill="#F7F2E8"/><g stroke="#8A3E14" stroke-width="1.2"><rect x="232" y="112" width="52" height="7" rx="2" fill="#D98A4E"/><rect x="232" y="104" width="52" height="7" rx="2" fill="#E3A066"/><rect x="232" y="96" width="52" height="7" rx="2" fill="#C2652A"/><rect x="236" y="88" width="44" height="7" rx="2" fill="#D98A4E"/><rect x="232" y="120" width="52" height="7" rx="2" fill="#C2652A"/></g><rect x="78" y="100" width="124" height="8" rx="2" fill="#5B5246"/><rect x="86" y="108" width="8" height="26" fill="#5B5246"/><rect x="186" y="108" width="8" height="26" fill="#5B5246"/><g transform="translate(140 92)"><path fill="#9AA5A8" d="M0-26 L4-20 L10-24 L12-17 L19-18 L18-11 L25-9 L21-3 L26 2 L20 6 L23 12 L16 13 L16 20 L9 18 L6 25 L0 20 L-6 25 L-9 18 L-16 20 L-16 13 L-23 12 L-20 6 L-26 2 L-21-3 L-25-9 L-18-11 L-19-18 L-12-17 L-10-24 L-4-20 Z"/><circle r="5" fill="#5B5246"/></g><rect x="66" y="88" width="62" height="12" rx="6" fill="#C2652A" stroke="#8A3E14" stroke-width="1.2"/><circle cx="72" cy="94" r="4" fill="#E3A066" stroke="#8A3E14"/><rect x="152" y="91" width="40" height="9" rx="2" fill="#E3A066" stroke="#8A3E14" stroke-width="1.2"/><g fill="#C2652A" opacity=".6"><circle cx="152" cy="84" r="1.4"/><circle cx="158" cy="80" r="1.1"/><circle cx="163" cy="86" r="1.3"/><circle cx="149" cy="78" r="1"/></g><g><circle cx="50" cy="70" r="7" fill="#7A4A2A"/><path d="M41 100 Q41 80 50 80 Q59 80 59 100 Z" fill="#1D3B2A"/><path d="M57 86 L70 92" stroke="#7A4A2A" stroke-width="4" stroke-linecap="round"/><rect x="43" y="100" width="5" height="34" fill="#3A3A3A"/><rect x="52" y="100" width="5" height="34" fill="#3A3A3A"/><path d="M42 66 Q50 58 58 66 Z" fill="#F3B733"/></g><g><circle cx="214" cy="72" r="7" fill="#7A4A2A"/><path d="M205 102 Q205 82 214 82 Q223 82 223 102 Z" fill="#C2652A"/><path d="M206 88 L193 94" stroke="#7A4A2A" stroke-width="4" stroke-linecap="round"/><rect x="207" y="102" width="5" height="32" fill="#3A3A3A"/><rect x="216" y="102" width="5" height="32" fill="#3A3A3A"/><path d="M206 68 Q214 60 222 68 Z" fill="#F3B733"/></g></svg>';
 const LOGO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="6 16 188 203.1" role="img" aria-label="Aditya Traders"><circle cx="100" cy="66" r="44" fill="#C2652A"/><path fill="#1D3B2A" fill-rule="evenodd" d="M92 16 L108 16 L194 184 L6 184 Z M58 116 L142 116 L142 138 L113 138 L113 184 L87 184 L87 138 L58 138 Z"/><path fill="#FFFFFF" d="M58 116 L142 116 L142 138 L113 138 L113 184 L87 184 L87 138 L58 138 Z"/><path fill="#1D3B2A" d="M6.37 219.08 11.66 205.94H13.74L19 219.08H16.29L12.22 208.3H13.16L9.03 219.08ZM9.18 216.63V214.5H16.24V216.63ZM24.68 219.08V216.82H28.03Q29.3 216.82 30.25 216.29Q31.2 215.75 31.74 214.78Q32.27 213.81 32.27 212.48Q32.27 211.19 31.73 210.23Q31.19 209.27 30.23 208.74Q29.28 208.2 28.03 208.2H24.63V205.94H28.07Q29.52 205.94 30.77 206.43Q32.01 206.92 32.93 207.8Q33.86 208.69 34.37 209.89Q34.89 211.08 34.89 212.5Q34.89 213.92 34.37 215.13Q33.86 216.33 32.94 217.22Q32.03 218.11 30.78 218.59Q29.54 219.08 28.1 219.08ZM22.95 219.08V205.94H25.49V219.08ZM39.15 219.08V205.94H41.69V219.08ZM49.87 219.08V206.22H52.43V219.08ZM45.69 208.2V205.94H56.62V208.2ZM64.69 214.02 59.6 205.94H62.54L66.48 212.41H64.8L68.74 205.94H71.64L66.5 214.02ZM64.35 219.08V212.65H66.91V219.08ZM74.57 219.08 79.86 205.94H81.93L87.2 219.08H84.49L80.42 208.3H81.35L77.22 219.08ZM77.37 216.63V214.5H84.44V216.63ZM100.28 219.08V206.22H102.84V219.08ZM96.1 208.2V205.94H107.03V208.2ZM112.89 213.59V211.61H115.94Q116.87 211.61 117.39 211.13Q117.9 210.65 117.9 209.81Q117.9 209.05 117.39 208.53Q116.87 208.02 115.94 208.02H112.89V205.94H116.16Q117.43 205.94 118.39 206.44Q119.36 206.93 119.89 207.79Q120.42 208.65 120.42 209.77Q120.42 210.93 119.89 211.78Q119.36 212.63 118.39 213.11Q117.41 213.59 116.12 213.59ZM111.02 219.08V205.94H113.56V219.08ZM118.2 219.08 113.86 213.4 116.2 212.67 121.28 219.08ZM124.25 219.08 129.54 205.94H131.61L136.88 219.08H134.17L130.1 208.3H131.03L126.91 219.08ZM127.05 216.63V214.5H134.12V216.63ZM142.56 219.08V216.82H145.91Q147.18 216.82 148.13 216.29Q149.08 215.75 149.62 214.78Q150.15 213.81 150.15 212.48Q150.15 211.19 149.61 210.23Q149.06 209.27 148.11 208.74Q147.16 208.2 145.91 208.2H142.51V205.94H145.94Q147.4 205.94 148.64 206.43Q149.89 206.92 150.81 207.8Q151.74 208.69 152.25 209.89Q152.76 211.08 152.76 212.5Q152.76 213.92 152.25 215.13Q151.74 216.33 150.82 217.22Q149.91 218.11 148.66 218.59Q147.42 219.08 145.98 219.08ZM140.82 219.08V205.94H143.37V219.08ZM157.02 219.08V205.94H159.57V219.08ZM158.89 219.08V216.84H166.16V219.08ZM158.89 213.45V211.29H165.51V213.45ZM158.89 208.19V205.94H166.07V208.19ZM172.38 213.59V211.61H175.43Q176.36 211.61 176.88 211.13Q177.39 210.65 177.39 209.81Q177.39 209.05 176.88 208.53Q176.36 208.02 175.43 208.02H172.38V205.94H175.65Q176.92 205.94 177.88 206.44Q178.85 206.93 179.38 207.79Q179.91 208.65 179.91 209.77Q179.91 210.93 179.38 211.78Q178.85 212.63 177.88 213.11Q176.9 213.59 175.61 213.59ZM170.51 219.08V205.94H173.06V219.08ZM177.69 219.08 173.35 213.4 175.69 212.67 180.77 219.08ZM188.53 219.27Q186.94 219.27 185.81 218.72Q184.68 218.18 183.76 217.1L185.44 215.42Q186.02 216.18 186.79 216.6Q187.55 217.02 188.66 217.02Q189.65 217.02 190.24 216.63Q190.82 216.24 190.82 215.55Q190.82 214.95 190.49 214.58Q190.15 214.2 189.6 213.94Q189.05 213.68 188.39 213.46Q187.72 213.25 187.06 212.97Q186.4 212.69 185.84 212.27Q185.29 211.85 184.96 211.18Q184.62 210.52 184.62 209.51Q184.62 208.32 185.2 207.48Q185.78 206.64 186.79 206.19Q187.8 205.74 189.07 205.74Q190.41 205.74 191.5 206.24Q192.58 206.75 193.27 207.55L191.59 209.23Q191.01 208.6 190.4 208.3Q189.8 208 189.03 208Q188.15 208 187.65 208.34Q187.14 208.67 187.14 209.31Q187.14 209.85 187.48 210.19Q187.82 210.52 188.37 210.76Q188.92 211.01 189.58 211.23Q190.24 211.46 190.91 211.74Q191.57 212.02 192.12 212.46Q192.67 212.91 193.01 213.61Q193.35 214.31 193.35 215.34Q193.35 217.17 192.06 218.22Q190.77 219.27 188.53 219.27Z"/></svg>';
 const JSPDF_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
 const AUTOTABLE_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js";
@@ -397,7 +442,7 @@ const MODES = {cash:"Cash", upi:"UPI", bank:"Bank", cheque:"Cheque", other:"Othe
 const FIELD = {details:"Item description", load_date:"Date",truck_stage:"Stage",vehicle_no:"Truck no",capacity_t:"Capacity (T)",driver_name:"Driver",driver_phone:"Driver phone",transporter_id:"Transporter",capacity_cft:"Capacity (CFT)",reached_at:"Truck reached",loading_done_at:"Loading done",slip_net_weight_t:"Slip net weight (T)",allocation_id:"Sawmill",owner_name:"Sawmill owner",party_name:"Party name",dimensions:"Item description (text)",pieces:"Pieces",receipt_path:"Receipt",effective_from:"Effective from",party_id:"Buyer",destination:"Destination",destination_state:"State",eway_bill_no:"E-way bill no",net_weight_t:"Kata net weight (T)",notes:"Notes",
   sawmill_id:"Mill",wood_type:"Wood",unit:"Unit",quantity:"Quantity",length_ft:"Length (ft)",size_grade:"Size",line_status:"Line status",loaded_on:"Loaded on",
   rate:"Rate (₹)",adjustment:"Adjustment (₹)",line_id:"Item",cost_type:"Category",amount:"Amount (₹)",paid_to:"Paid to",paid_on:"Paid on",note:"Note",
-  invoice_no:"Invoice no",invoice_date:"Invoice date",sale_unit:"Sale unit",sale_qty:"Sale qty",sale_rate:"Sale rate (₹)",sale_adjustment:"Sale adjustment (₹)",gst_amount:"GST (₹)",credit_days:"Credit days",
+  invoice_no:"Invoice no",invoice_date:"Invoice date",sale_unit:"Sale unit",sale_qty:"Sale qty",sale_rate:"Sale rate (₹)",sale_adjustment:"Sale adjustment (₹)",gst_amount:"GST (₹)",gst_mode:"GST",gst_rate:"GST rate",paid_by:"Paid by",credit_days:"Credit days",
   party_kind:"Paid by/to",mode:"Mode",reference:"Reference",kind:"Document",file_name:"File",storage_path:"File",mime_type:"Type",size_bytes:"Size",load_id:"Load"};
 const ENTITY = {load_tallies:"Piece tally", loads:"Load", load_allocations:"Sawmill", load_lines:"Wood item", line_prices:"Purchase rate", load_costs:"Expense", load_billing:"Bill", payments:"Payment", load_files:"Document", sawmill_rates:"Rate card", note:"Update"};
 
@@ -511,14 +556,14 @@ function sheet({title, intro = "", fields = [], ok = "Save", danger = null}){
       <form id="sheetForm" novalidate>${fields.map(field).join("")}<p class="small" id="sheetErr" style="color:var(--red);min-height:1em;margin:0 0 8px"></p>
       <div class="row"><button type="button" class="btn" id="sheetCancel">Cancel</button>${danger ? `<button type="button" class="btn red" id="sheetDanger">${esc(danger)}</button>` : ""}<button class="btn pri grow" id="sheetOk">${esc(ok)}</button></div></form></div>`;
     document.body.appendChild(bg);
-    const shown = f => !f.showIf || [].concat(f.showIf[1]).includes($("sf_" + f.showIf[0]).value);
+    const shown = f => !f.showIf || ([].concat(f.showIf[1]).includes($("sf_" + f.showIf[0]).value) && shown(fields.find(x => x.id === f.showIf[0]) || {}));   // a field under a hidden field is hidden too
     const showHide = () => fields.filter(f => f.showIf).forEach(f => { const el = $("sf_" + f.id); (el.closest(".f") || el.closest("label")).classList.toggle("hidden", !shown(f)); });
     bg.querySelectorAll("[data-seg]").forEach(b => b.onclick = () => {   // choice: one button pressed; its value goes to the hidden box
       const h = $("sf_" + b.dataset.seg); h.value = b.dataset.v;
       bg.querySelectorAll(`[data-seg="${b.dataset.seg}"]`).forEach(x => x.setAttribute("aria-pressed", String(x === b)));
       h.dispatchEvent(new Event("change"));
     });
-    fields.filter(f => f.showIf).forEach(f => $("sf_" + f.showIf[0]).addEventListener("change", () => { showHide(); if (shown(f)) $("sf_" + f.id).focus(); }));
+    fields.filter(f => f.showIf).forEach(f => $("sf_" + f.showIf[0]).addEventListener("change", () => { showHide(); if (shown(f) && f.type !== "choice") $("sf_" + f.id).focus(); }));
     showHide();
     fields.filter(f => f.type === "details").forEach(f => {
       const box = $("sf_" + f.id + "_rows"), add = $("sf_" + f.id + "_add");
@@ -610,24 +655,121 @@ async function signOutNow(btn){
   try { Object.keys(localStorage).filter(k => k.startsWith("sb-")).forEach(k => localStorage.removeItem(k)); } catch(e) {}
   history.replaceState(null, "", location.pathname + "#/"); location.reload();
 }
+/* Opening page (3.18, Krishna's sketch, 6 Dec 2026): logo and line, then two big choices with a picture each.
+   Each app has its own sign-in: a Mills App login does not open the Loads App, and the other way round.
+   The owner, Bharat and the office can use both. */
+const APPS = {loads:{name:"Loads App", line:"Trucks, sawmills, wood loaded, weigh slips, bills and freight", pic:() => LORRY_SVG},
+              mill:{name:"Mills App", line:"Our own saw mills: attendance, production, loads in and out, cash book", pic:() => SAWMILL_SVG}};
+let loginApp = null, pendingLoginMsg = "";
 function showLogin(msg){
   chrome("Aditya Traders");
+  if (!msg && pendingLoginMsg) { msg = pendingLoginMsg; pendingLoginMsg = ""; }   // a refusal message survives the sign-out redraw
+  if (!loginApp) return showOpening(msg);
+  const A = APPS[loginApp];
   $("app").innerHTML = `<div class="login">
-    <div class="brandcard"><svg xmlns="http://www.w3.org/2000/svg" viewBox="6 16 188 203.1" role="img" aria-label="Aditya Traders"><circle cx="100" cy="66" r="44" fill="#C2652A"/><path fill="#1D3B2A" fill-rule="evenodd" d="M92 16 L108 16 L194 184 L6 184 Z M58 116 L142 116 L142 138 L113 138 L113 184 L87 184 L87 138 L58 138 Z"/><path fill="#FFFFFF" d="M58 116 L142 116 L142 138 L113 138 L113 184 L87 184 L87 138 L58 138 Z"/><path fill="#1D3B2A" d="M6.37 219.08 11.66 205.94H13.74L19 219.08H16.29L12.22 208.3H13.16L9.03 219.08ZM9.18 216.63V214.5H16.24V216.63ZM24.68 219.08V216.82H28.03Q29.3 216.82 30.25 216.29Q31.2 215.75 31.74 214.78Q32.27 213.81 32.27 212.48Q32.27 211.19 31.73 210.23Q31.19 209.27 30.23 208.74Q29.28 208.2 28.03 208.2H24.63V205.94H28.07Q29.52 205.94 30.77 206.43Q32.01 206.92 32.93 207.8Q33.86 208.69 34.37 209.89Q34.89 211.08 34.89 212.5Q34.89 213.92 34.37 215.13Q33.86 216.33 32.94 217.22Q32.03 218.11 30.78 218.59Q29.54 219.08 28.1 219.08ZM22.95 219.08V205.94H25.49V219.08ZM39.15 219.08V205.94H41.69V219.08ZM49.87 219.08V206.22H52.43V219.08ZM45.69 208.2V205.94H56.62V208.2ZM64.69 214.02 59.6 205.94H62.54L66.48 212.41H64.8L68.74 205.94H71.64L66.5 214.02ZM64.35 219.08V212.65H66.91V219.08ZM74.57 219.08 79.86 205.94H81.93L87.2 219.08H84.49L80.42 208.3H81.35L77.22 219.08ZM77.37 216.63V214.5H84.44V216.63ZM100.28 219.08V206.22H102.84V219.08ZM96.1 208.2V205.94H107.03V208.2ZM112.89 213.59V211.61H115.94Q116.87 211.61 117.39 211.13Q117.9 210.65 117.9 209.81Q117.9 209.05 117.39 208.53Q116.87 208.02 115.94 208.02H112.89V205.94H116.16Q117.43 205.94 118.39 206.44Q119.36 206.93 119.89 207.79Q120.42 208.65 120.42 209.77Q120.42 210.93 119.89 211.78Q119.36 212.63 118.39 213.11Q117.41 213.59 116.12 213.59ZM111.02 219.08V205.94H113.56V219.08ZM118.2 219.08 113.86 213.4 116.2 212.67 121.28 219.08ZM124.25 219.08 129.54 205.94H131.61L136.88 219.08H134.17L130.1 208.3H131.03L126.91 219.08ZM127.05 216.63V214.5H134.12V216.63ZM142.56 219.08V216.82H145.91Q147.18 216.82 148.13 216.29Q149.08 215.75 149.62 214.78Q150.15 213.81 150.15 212.48Q150.15 211.19 149.61 210.23Q149.06 209.27 148.11 208.74Q147.16 208.2 145.91 208.2H142.51V205.94H145.94Q147.4 205.94 148.64 206.43Q149.89 206.92 150.81 207.8Q151.74 208.69 152.25 209.89Q152.76 211.08 152.76 212.5Q152.76 213.92 152.25 215.13Q151.74 216.33 150.82 217.22Q149.91 218.11 148.66 218.59Q147.42 219.08 145.98 219.08ZM140.82 219.08V205.94H143.37V219.08ZM157.02 219.08V205.94H159.57V219.08ZM158.89 219.08V216.84H166.16V219.08ZM158.89 213.45V211.29H165.51V213.45ZM158.89 208.19V205.94H166.07V208.19ZM172.38 213.59V211.61H175.43Q176.36 211.61 176.88 211.13Q177.39 210.65 177.39 209.81Q177.39 209.05 176.88 208.53Q176.36 208.02 175.43 208.02H172.38V205.94H175.65Q176.92 205.94 177.88 206.44Q178.85 206.93 179.38 207.79Q179.91 208.65 179.91 209.77Q179.91 210.93 179.38 211.78Q178.85 212.63 177.88 213.11Q176.9 213.59 175.61 213.59ZM170.51 219.08V205.94H173.06V219.08ZM177.69 219.08 173.35 213.4 175.69 212.67 180.77 219.08ZM188.53 219.27Q186.94 219.27 185.81 218.72Q184.68 218.18 183.76 217.1L185.44 215.42Q186.02 216.18 186.79 216.6Q187.55 217.02 188.66 217.02Q189.65 217.02 190.24 216.63Q190.82 216.24 190.82 215.55Q190.82 214.95 190.49 214.58Q190.15 214.2 189.6 213.94Q189.05 213.68 188.39 213.46Q187.72 213.25 187.06 212.97Q186.4 212.69 185.84 212.27Q185.29 211.85 184.96 211.18Q184.62 210.52 184.62 209.51Q184.62 208.32 185.2 207.48Q185.78 206.64 186.79 206.19Q187.8 205.74 189.07 205.74Q190.41 205.74 191.5 206.24Q192.58 206.75 193.27 207.55L191.59 209.23Q191.01 208.6 190.4 208.3Q189.8 208 189.03 208Q188.15 208 187.65 208.34Q187.14 208.67 187.14 209.31Q187.14 209.85 187.48 210.19Q187.82 210.52 188.37 210.76Q188.92 211.01 189.58 211.23Q190.24 211.46 190.91 211.74Q191.57 212.02 192.12 212.46Q192.67 212.91 193.01 213.61Q193.35 214.31 193.35 215.34Q193.35 217.17 192.06 218.22Q190.77 219.27 188.53 219.27Z"/></svg><span class="tagline">From sawmills to markets</span></div>
-    <p class="small mut" style="text-align:center;margin:0 0 12px">Loads, mills, billing and updates in one place</p>
+    <button class="btn sm" id="backApps" type="button">← Loads App or Mills App</button>
+    <div class="apphead"><div class="pic">${A.pic()}</div><div><h2>${esc(A.name)}</h2><p class="small mut" style="margin:2px 0 0">${esc(A.line)}</p></div></div>
     <form id="loginForm" class="card" novalidate>
-      <label class="f"><span>Phone number or email</span><input class="in" id="lUser" autocomplete="username" inputmode="email" required></label>
+      <label class="f"><span>Phone number or email</span><input class="in" id="lUser" autocomplete="username" inputmode="email" required value="${esc(lsGet("tt_last_login") || "")}"></label>
       <label class="f"><span>Password</span><input class="in" id="lPw" type="password" autocomplete="current-password" required></label>
       <p class="small" id="lMsg" style="color:var(--red);min-height:1em">${esc(msg || "")}</p>
-      <button class="btn pri block" id="lBtn">Sign in</button>
-      <p class="small mut">No login yet, or forgot your password? Ask the owner or accountant.</p>
+      <button class="btn pri block" id="lBtn">Sign in to ${esc(A.name)}</button>
+      <p class="small" style="margin:12px 0 0;text-align:center"><a href="#" id="lForgot">Forgot password?</a></p>
+      <p class="small mut" style="margin:8px 0 0">Logins are made by the owner. The owner approves a forgotten password.</p>
     </form>${installCard(true)}</div>`;
+  $("backApps").onclick = () => { loginApp = null; showOpening(); };
+  $("lForgot").onclick = e => { e.preventDefault(); showForgot($("lUser").value); };
   $("loginForm").onsubmit = async e => {
     e.preventDefault();
     const b = $("lBtn"); b.disabled = true; b.textContent = "Signing in…";
+    lsSet("tt_login_app", loginApp); lsSet("tt_last_login", $("lUser").value.trim());
     const { error } = await sb.auth.signInWithPassword({email: toLoginEmail($("lUser").value), password: $("lPw").value});
-    if (error) { $("lMsg").textContent = errText(error); b.disabled = false; b.textContent = "Sign in"; }
+    if (error) { lsSet("tt_login_app", null); $("lMsg").textContent = errText(error); b.disabled = false; b.textContent = "Sign in to " + A.name; }
   };
+}
+function showOpening(msg){
+  chrome("Aditya Traders");
+  $("app").innerHTML = `<div class="login opening">
+    <div class="brandcard">${LOGO_SVG}<span class="tagline">From sawmills to markets</span></div>
+    <p class="small mut" style="text-align:center;margin:0 0 10px">Loads, mills, billing and updates in one place</p>
+    ${msg ? `<p class="small" style="color:var(--red);text-align:center">${esc(msg)}</p>` : ""}
+    <div class="appchoices">${Object.entries(APPS).map(([k, A]) => `<button type="button" class="appchoice" data-pick="${k}">${A.pic()}<b>${esc(A.name)}</b><span>${esc(A.line)}</span></button>`).join("")}</div>
+    ${installCard(true)}</div>`;
+  document.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => { loginApp = b.dataset.pick; showLogin(); });
+}
+/* Forgot password (3.18): ask → an owner approves and gets a 6-digit code → the person types the code and a new password. */
+function showForgot(login, step){
+  chrome("Forgot password");
+  const A = APPS[loginApp] || APPS.loads;
+  $("app").innerHTML = `<div class="login">
+    <button class="btn sm" id="fgBack" type="button">← Back to sign in</button>
+    <div class="seg" role="group" aria-label="Step" style="margin:12px 0"><button type="button" data-fs="ask" aria-pressed="${step !== "code"}">1. Ask the owner</button><button type="button" data-fs="code" aria-pressed="${step === "code"}">2. I have the code</button></div>
+    <form id="fgForm" class="card" novalidate>
+      <label class="f"><span>Your phone number</span><input class="in" id="fgUser" inputmode="tel" autocomplete="username" required value="${esc(login || "")}"></label>
+      ${step === "code" ? `<label class="f"><span>6-digit code from the owner</span><input class="in" id="fgCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required></label>
+        <label class="f"><span>New password (at least 8 characters)</span><input class="in" id="fgPw" type="password" autocomplete="new-password" required></label>
+        <label class="f"><span>New password again</span><input class="in" id="fgPw2" type="password" autocomplete="new-password" required></label>`
+        : `<p class="small mut">The owner sees your request in the app, approves it and tells you a 6-digit code.</p>`}
+      <p class="small" id="fgMsg" style="min-height:1em"></p>
+      <button class="btn pri block" id="fgBtn">${step === "code" ? "Change password" : "Ask the owner"}</button>
+    </form></div>`;
+  const msg = (t, bad) => { $("fgMsg").textContent = t; $("fgMsg").style.color = bad ? "var(--red)" : "var(--green)"; };
+  $("fgBack").onclick = () => { if (!loginApp) loginApp = "loads"; showLogin(); };
+  document.querySelectorAll("[data-fs]").forEach(b => b.onclick = () => showForgot($("fgUser").value, b.dataset.fs));
+  $("fgForm").onsubmit = async e => {
+    e.preventDefault();
+    const user = $("fgUser").value.trim(), b = $("fgBtn");
+    if (!user) return msg("Type your phone number.", true);
+    b.disabled = true;
+    try {
+      if (step !== "code") {
+        await q(sb.rpc("request_password_reset", {p_login: toLoginEmail(user)}));
+        msg("Sent. When the owner gives you the 6-digit code, tap “2. I have the code”.");
+      } else {
+        const code = $("fgCode").value.replace(/\D/g, ""), pw = $("fgPw").value;
+        if (code.length !== 6) { b.disabled = false; return msg("Type the 6-digit code.", true); }
+        if (pw.length < 8) { b.disabled = false; return msg("The password must be at least 8 characters.", true); }
+        if (pw !== $("fgPw2").value) { b.disabled = false; return msg("The two passwords are not the same.", true); }
+        const { data, error } = await sb.functions.invoke("team-admin", {body:{action:"reset_with_code", login: toLoginEmail(user), code, password: pw}});
+        if (error) throw new Error((data && data.error) || (await readFnError(error)));
+        lsSet("tt_last_login", user); if (!loginApp) loginApp = "loads";
+        showLogin(); $("lMsg").style.color = "var(--green)"; $("lMsg").textContent = "Password changed. Sign in with the new password.";
+        return;
+      }
+    } catch(err) { msg(errText(err), true); }
+    b.disabled = false;
+  };
+}
+/* A login used in the wrong app: sign it out again and open the right app's sign-in. */
+async function refuseApp(msg, app){
+  loginApp = app; pendingLoginMsg = msg;
+  try { await Promise.race([sb.auth.signOut({scope:"local"}), new Promise(r => setTimeout(r, 4000))]); } catch(e) {}
+  try { Object.keys(localStorage).filter(k => k.startsWith("sb-")).forEach(k => localStorage.removeItem(k)); } catch(e) {}
+  S.user = null; S.me = null; showLogin(msg);
+}
+/* Owner: forgotten-password requests, on the home screen of both apps. */
+async function fillPwHelp(){
+  const box = $("pwHelp"); if (!box || !isOwner()) return;
+  let rs = [];
+  try { rs = await q(sb.from("password_resets").select("*").in("status", ["pending", "approved"]).gte("requested_at", new Date(Date.now() - 864e5).toISOString()).order("requested_at")); } catch(e) { return; }
+  if (!$("pwHelp")) return;
+  const who = id => (S.people[id] || {}).full_name || "Someone";
+  box.innerHTML = rs.filter(r => r.status === "pending" || new Date(r.expires_at) > new Date()).map(r => `<div class="banner ${r.status === "pending" ? "red" : "amber"}"><span class="grow"><b>Password help:</b> ${esc(who(r.profile_id))} ${r.status === "pending" ? "forgot the password." : "has a code until " + esc(new Date(r.expires_at).toLocaleTimeString("en-IN", {hour:"numeric", minute:"2-digit", timeZone:"Asia/Kolkata"})) + "."}</span>
+    <button class="btn sm" data-pwno="${r.id}">Close</button><button class="btn sm pri" data-pwok="${r.id}">${r.status === "pending" ? "Approve" : "New code"}</button></div>`).join("");
+  box.querySelectorAll("[data-pwok]").forEach(b => b.onclick = async () => {
+    const r = rs.find(x => x.id === Number(b.dataset.pwok)); b.disabled = true;
+    try {
+      const code = await q(sb.rpc("approve_password_reset", {p_id: r.id}));
+      await sheet({title:"Code for " + who(r.profile_id), intro:"Tell this code to " + who(r.profile_id) + " (call or WhatsApp). It works once, for 30 minutes. They type it in Forgot password → I have the code, with a new password.",
+        fields:[{id:"c", type:"html", html:`<div class="bigcode">${esc(code.slice(0, 3) + " " + code.slice(3))}</div>`}], ok:"Done"});
+    } catch(e) { toast(errText(e), true); }
+    fillPwHelp();
+  });
+  box.querySelectorAll("[data-pwno]").forEach(b => b.onclick = async () => {
+    if (!confirm("Close this request? They can ask again.")) return;
+    try { await q(sb.rpc("cancel_password_reset", {p_id: Number(b.dataset.pwno)})); } catch(e) { toast(errText(e), true); }
+    fillPwHelp();
+  });
 }
 
 async function afterLogin(){
@@ -644,6 +786,10 @@ async function afterLogin(){
     $("soBtn").onclick = () => signOutNow($("soBtn")); return;
   }
   await loadMasters();
+  const want = lsGet("tt_login_app"); lsSet("tt_login_app", null); pendingLoginMsg = "";
+  if (want === "mill" && !hasMill()) return refuseApp("This login is for the Loads App. Sign in here.", "loads");
+  if (want === "loads" && !hasLoads()) return refuseApp("This login is for the Mills App. Sign in here.", "mill");
+  if (want) { lsSet("tt_app_" + S.me.id, want); if (location.hash && location.hash !== "#/") history.replaceState(null, "", location.pathname + "#/"); }
   pickApp(); setNav();
   route();
   checkVersion();
@@ -655,7 +801,12 @@ function setNav(){
   $("navPartiesLabel").textContent = can("finance") ? "Parties" : "Mills"; $("navParties").href = can("finance") ? "#/parties" : "#/mills";
   /* Staff and the accountant: My day (their own attendance). Owner (4 Dec 2026): Attendance (everyone's week) in the same place. */
   show("navDay", !mill); $("navDay").href = isOwner() ? "#/attendance" : "#/day"; $("navDayLabel").textContent = isOwner() ? "Attendance" : "My day";
-  show("navMHome", mill); show("navMAtt", mill && can("mill_att")); show("navMVeh", mill && seesVehicles()); show("navMExp", mill && doesMillExp());
+  /* Mills App (3.18): Today's book, the Week (attendance and pay), Suppliers, for the mill last opened (a mill login: its own mill). */
+  const u = curUnit(), book = isOffice() || can("mill") || can("mill_att");
+  show("navMHome", mill); show("navMDay", mill && !!u && book); $("navMDay").href = u ? mbHref(u, "/d/" + today()) : "#/m";
+  show("navMAtt", mill && can("mill_att")); $("navMAtt").href = u ? mbHref(u, "/week") : "#/m/att"; $("navMAttLabel").textContent = u ? "Week" : "Attendance";
+  show("navMSup", mill && !!u && book && !isOffice()); $("navMSup").href = u ? mbHref(u, "/sup") : "#/m";
+  show("navMVeh", mill && seesVehicles()); show("navMExp", mill && (isOffice() || myVehicles().length > 0));
   const rn = ROLE_NAME[S.me.role] || S.me.role;
   $("navWho").textContent = [S.me.full_name, (S.me.full_name || "").toLowerCase().startsWith(String(rn).toLowerCase()) ? "" : rn].filter(Boolean).join(" · ");
   $("navVer").textContent = "Version " + APP_VERSION;
@@ -674,7 +825,7 @@ async function loadMasters(){
     const [mills, parties, ppl, sets, woods, cats] = await Promise.all([
       fetchMills(),
       isOffice() ? q(sb.from("parties").select("*").order("name")) : Promise.resolve([]),
-      q(sb.from("profiles").select("id,full_name,email,phone,role,active,created_at,perm_plan,perm_finance,perm_expenses,perm_people,perm_rates,perm_mill,perm_mill_att").order("created_at")),
+      q(sb.from("profiles").select("id,full_name,email,phone,role,active,created_at,perm_plan,perm_finance,perm_expenses,perm_people,perm_rates,perm_mill,perm_mill_att,mill_unit_id").order("created_at")),
       q(sb.from("app_settings").select("*")),
       q(sb.from("wood_types").select("*").order("sort").order("name")),
       canSeeExp() ? q(sb.from("expense_categories").select("*").order("sort").order("name")) : Promise.resolve([])
@@ -719,6 +870,12 @@ async function route(soft){
   else if (h !== "#/" && !/^#\/(more|team)$/.test(h)) { if (!hasLoads()) { location.hash = "#/m"; return; } useApp("loads"); }
   if (h === "#/" && S.app === "mill") { location.hash = "#/m"; return; }
   if (h === "#/m") return renderMillHome();
+  if ((m = h.match(/^#\/m\/u\/(\d+)$/))) return renderMillUnit(Number(m[1]));
+  if ((m = h.match(/^#\/m\/u\/(\d+)\/d\/(\d{4}-\d{2}-\d{2})$/))) return renderMillDay(Number(m[1]), m[2]);
+  if ((m = h.match(/^#\/m\/u\/(\d+)\/week$/))) return can("mill_att") ? renderMillWeek(Number(m[1])) : (location.hash = mbHref(m[1]));
+  if ((m = h.match(/^#\/m\/u\/(\d+)\/sup$/))) return renderMillSuppliers(Number(m[1]));
+  if ((m = h.match(/^#\/m\/u\/(\d+)\/sup\/(\d+)$/))) return renderMillSupplier(Number(m[1]), Number(m[2]));
+  if ((m = h.match(/^#\/m\/u\/(\d+)\/cash$/))) return renderMillCash(Number(m[1]));
   if (h === "#/m/att") return can("mill_att") ? renderMillSheet() : (location.hash = "#/m");
   if (h === "#/m/veh") return seesVehicles() ? renderVehicles() : (location.hash = "#/m");
   if ((m = h.match(/^#\/m\/veh\/(\d+)$/))) return seesVehicles() ? renderVehicle(Number(m[1])) : (location.hash = "#/m");
@@ -825,7 +982,7 @@ async function renderHome(){
   qa.push(qaItem("#/mills", "mill", "Mills", "#6d4220"));
   qa.push(qaItem("#/export", "sheet", "Excel", "#15803d"));
   if (can("people")) qa.push(qaItem("#/team", "people", "Team", "#475467"));
-  h += appSwitch() + installBanner() + `<div class="homegrid"><div class="hmain"><div class="qa" aria-label="Quick actions">${qa.join("")}</div><div id="attCard"></div>`;
+  h += appSwitch() + installBanner() + `<div id="pwHelp"></div><div class="homegrid"><div class="hmain"><div class="qa" aria-label="Quick actions">${qa.join("")}</div><div id="attCard"></div>`;
   const pending = can("people") ? Object.values(S.people).filter(p => !p.active).length : 0;
   if (pending) h += `<div class="banner amber"><span class="grow">${pending} ${pending === 1 ? "person is" : "people are"} waiting for approval.</span><a class="btn sm" href="#/team">Open team</a></div>`;
   if (toCheck.length) h += `<div class="banner red"><span class="grow"><b>${toCheck.length} load${toCheck.length > 1 ? "s" : ""} to check</b>${edited ? ` · ${edited} changed since you last looked` : ""}</span><button class="btn sm" data-goto="check">Show</button></div>`;
@@ -857,7 +1014,7 @@ async function renderHome(){
   h += `</div><div class="hside">`;
   if (seesHistory()) h += `<div class="sect"><h3>Latest updates</h3><a class="small" href="#/updates">All →</a></div>${upSearchBox("homeSearch")}<div id="homeFeed" class="card"><p class="mut small">Loading…</p></div>`;
   h += `</div></div><a class="btn acc block" href="${can("plan") ? "#/new" : "#/register"}">${can("plan") ? "+ New load" : "+ Add Truck"}</a><footer>Version ${APP_VERSION}${S.loadedAt ? " · updated " + esc(dShort(S.loadedAt)) : ""}</footer>`;
-  $("app").innerHTML = h; wireSwitch();
+  $("app").innerHTML = h; wireSwitch(); fillPwHelp();
   document.querySelectorAll("[data-goto]").forEach(b => b.onclick = () => { S.filter = b.dataset.goto; location.hash = "#/loads"; });
   wireUpSearch("homeSearch");
   homeAttCard();
@@ -1045,12 +1202,16 @@ async function renderLoad(id){
         const chg = freshIds.has("load_lines:" + ln.id) || freshIds.has("line_prices:" + ln.id);
         return `<div class="item" ${chg ? 'style="background:#fff7f6"' : ""}><div class="row"><b class="grow">${esc(ln.wood_type)}</b>${chg ? `<span class="flag edited">Changed</span>` : ""}${ln.tally_id && canTally() ? `<span class="na-pill">From tally</span>` : ""}</div>
           <div class="small"><b class="num">${esc(ln.tally_id ? cft2(ln.quantity) + " CFT" : qty(ln.quantity, ln.unit))}</b> · ${esc(GRADES[ln.size_grade] || (detailsOf(ln).length ? "Others" : "Size not set"))}</div>${detHtml(ln)}
-          ${canSeeRates() ? `<div class="price">Purchase: ${ln.rate != null ? `<b class="num">${inr(ln.rate)}</b> per ${esc(ln.unit)}${Number(ln.adjustment) ? ` ${Number(ln.adjustment) < 0 ? "−" : "+"} ${inr(Math.abs(Number(ln.adjustment)))} adj.` : ""} = <b class="num">${inr(ln.amount)}</b>` : `<span class="mut">no rate yet</span>`} ${can("rates") ? `<button class="btn sm" data-rate="${ln.id}" style="margin-left:6px">${ln.rate != null ? "Change rate" : "Set rate"}</button>` : ""}</div>` : ""}
+          ${canSeeRates() ? `<div class="price">Purchase: ${ln.rate != null ? `<b class="num">${inr(ln.rate)}</b> per ${esc(ln.unit)}${Number(ln.adjustment) ? ` ${Number(ln.adjustment) < 0 ? "−" : "+"} ${inr(Math.abs(Number(ln.adjustment)))} adj.` : ""} = <b class="num">${inr(ln.amount)}</b>${ln.gst_mode && ln.gst_mode !== "none" ? ` + ${esc(gstWord(ln.gst_mode, ln.gst_rate))} ${inr(ln.gst_amount)} = <b class="num">${inr(ln.amount_with_gst)}</b>` : ""}` : `<span class="mut">no rate yet</span>`} ${can("rates") ? `<button class="btn sm" data-rate="${ln.id}" style="margin-left:6px">${ln.rate != null ? "Change rate" : "Set rate"}</button>` : ""}</div>` : ""}
           <div class="row" style="margin-top:6px">${ln.tally_id ? (canTally() ? `<a class="btn sm" href="#/tally/${a.id}/${ln.tally_id}">Open tally</a>` : "") : (staffLocked ? "" : `<button class="btn sm" data-item="${ln.id}">Edit</button>`)}</div></div>`;
       }).join("") : `<p class="small mut">No wood items yet.</p>`}
       <div class="row" style="margin-top:8px">${addLocked ? "" : `<button class="btn sm ${its.length ? "" : "pri"}" data-additem="${a.id}">+ Add wood item</button>`}${!canTally() || ["loaded","in_transit","delivered","completed","cancelled"].includes(L.truck_stage) ? "" : `<a class="btn sm" href="#/tally/${a.id}/new" data-newtally="${a.id}">+ Piece tally</a>`}${L.truck_stage === "under_loading" && !a.loading_done_at && its.length ? `<button class="btn sm pri" data-ldone="${a.id}">Loading done here + weigh slip</button>` : ""}${staffLocked ? "" : `<button class="btn sm" data-alloc="${a.id}">Edit sawmill</button>`}</div></div>`;
   }).join("") : `<p class="mut small">No sawmills yet. Add each sawmill the truck loads from, then its wood items.</p>`;
-  if (can("finance") && L.purchase_total != null) h += `<div class="tot big"><span>Purchase total</span><span class="num">${inr(L.purchase_total)}</span></div>`;
+  if (can("finance") && L.purchase_total != null) {
+    const pg = lines.reduce((t, x) => t + Number(x.gst_amount || 0), 0);
+    h += pg ? `<div class="tot"><span>Purchase (before GST)</span><span class="num">${inr(L.purchase_total)}</span></div><div class="tot"><span>GST on purchases</span><span class="num">${inr(pg)}</span></div><div class="tot big"><span>Purchase total with GST</span><span class="num">${inr(Number(L.purchase_total) + pg)}</span></div>`
+      : `<div class="tot big"><span>Purchase total</span><span class="num">${inr(L.purchase_total)}</span></div>`;
+  }
   h += `</div>`;
 
   // ---- step 3: staff PDF
@@ -1083,24 +1244,44 @@ async function renderLoad(id){
       <p class="tiny mut" style="margin:6px 0 0">PDF: the owner copy with rates and amounts, with the final weigh slip on the last page. Excel: this load's details, wood items, documents${canSeeExp() ? ", expenses" : ""}, payments and history.</p></div>`;
   }
 
-  // ---- expenses (expense / finance people only)
+  // ---- billing and payments (finance). 3.18: the bill comes first, then freight (owner's sketch, 6 Dec 2026).
+  const payRow = p => `<tr><td>${esc(dDay(p.paid_on))}<div class="tiny mut">${esc(p.party_kind === "buyer" ? "From " + partyName(p.party_id) : p.party_kind === "mill" ? "To " + millName(p.sawmill_id) : "To " + partyName(p.party_id))}${p.party_kind === "transporter" ? ` · <b>${p.paid_by === "party" ? "paid by party" : "paid by Aditya Traders"}</b>` : ""} · ${esc(MODES[p.mode])}${p.reference ? " · " + esc(p.reference) : ""}</div></td><td class="r num">${p.party_kind === "buyer" ? "+" : "−"}${inr(p.amount)}</td><td class="r"><button class="btn sm" data-pay="${p.id}">Edit</button></td></tr>`;
+  if (can("finance")) {
+    h += `<div class="card"><div class="sect"><h3>Billing</h3>${billPill(L.bill_stage)}<button class="btn sm" id="editBill">${bill ? "Edit bill" : "+ Create bill"}</button></div>`;
+    if (bill) {
+      const taxable = Math.max(Number(bill.sale_qty || 0) * Number(bill.sale_rate || 0) + Number(bill.sale_adjustment || 0), 0);
+      const tax = bill.gst_mode == null ? (Number(bill.gst_amount) ? r("GST", `<span class="num">${inr(bill.gst_amount)}</span>`) : "")
+        : bill.gst_mode === "none" ? r("GST", "Without GST") : gstSplit(bill.gst_mode, bill.gst_rate, bill.gst_amount).map(([k, x]) => r(esc(k), `<span class="num">${inr(x)}</span>`)).join("");
+      h += `<dl class="kv">${r("Invoice", esc((bill.invoice_no || "—") + (bill.invoice_date ? " · " + dDay(bill.invoice_date) : "")))}
+      ${r("Sale", bill.sale_rate != null ? `<span class="num">${esc(qty(bill.sale_qty, bill.sale_unit))} × ${inr(bill.sale_rate)}</span>` : "—")}
+      ${Number(bill.sale_adjustment) ? r("Adjustment", `<span class="num">${inr(bill.sale_adjustment)}</span>`) : ""}${bill.gst_mode && bill.gst_mode !== "none" ? r("Taxable value", `<span class="num">${inr(taxable)}</span>`) : ""}${tax}
+      ${r("Invoice total", `<b class="num">${inr(L.invoice_total)}</b>`)}${r("Due date", esc(dDay(L.due_date)))}
+      ${r("Received", `<span class="num">${inr(L.received || 0)}</span>`)}${r("Balance", `<b class="num" style="color:${Number(L.invoice_total || 0) - Number(L.received || 0) > 0 ? "var(--red)" : "var(--green)"}">${inr(Number(L.invoice_total || 0) - Number(L.received || 0))}</b>`)}</dl>`;
+    }
+    else h += `<p class="mut small">${DONE_STAGES.includes(L.truck_stage) ? "Delivered and ready to bill." : "Create the bill when the load is delivered."}</p>`;
+    const bp = pays.filter(p => p.party_kind !== "transporter");
+    h += `<div class="sect" style="margin-top:12px"><h3>Payments on this load</h3><button class="btn sm" id="addPay">+ Record payment</button></div>
+      ${bp.length ? `<table class="t">${bp.map(payRow).join("")}</table>` : `<p class="mut small">No payments from the buyer or to the sawmills yet.</p>`}</div>`;
+  }
+
+  // ---- freight and expenses (expense / finance people only). Freight payments: who paid how much (owner's answer, 6 Dec 2026).
   if (canSeeExp()) {
     h += `<div class="card"><div class="sect"><h3>Freight and expenses</h3>${can("expenses") ? `<button class="btn sm" id="addExp">+ Add expense</button>` : ""}</div>
       ${costs.length ? costs.map(c => `<div class="tot"><span>${esc(c.cost_type)}${c.allocation_id ? `<span class="mut small"> · ${esc((allocs.find(a => a.id === c.allocation_id) || {}).sawmill_name || "sawmill")}</span>` : ""}${c.paid_to ? `<span class="mut small"> · ${esc(c.paid_to)}</span>` : ""}${c.receipt_path ? ` <a class="small" href="#" data-receipt="${esc(c.receipt_path)}">receipt</a>` : ""}${freshIds.has("load_costs:" + c.id) ? ' <span class="flag edited">Changed</span>' : ""}</span><span class="row"><span class="num">${inr(c.amount)}</span>${can("expenses") ? `<button class="btn sm" data-cost="${c.id}">Edit</button>` : ""}</span></div>`).join("") : `<p class="mut small">No freight or expenses recorded.</p>`}
-      <div class="tot big"><span>Total</span><span class="num">${inr(L.costs_total || 0)}</span></div></div>`;
-  }
-
-  // ---- billing and payments (finance)
-  if (can("finance")) {
-    h += `<div class="card"><div class="sect"><h3>Billing</h3>${billPill(L.bill_stage)}<button class="btn sm" id="editBill">${bill ? "Edit bill" : "+ Create bill"}</button></div>`;
-    if (bill) h += `<dl class="kv">${r("Invoice", esc((bill.invoice_no || "—") + (bill.invoice_date ? " · " + dDay(bill.invoice_date) : "")))}
-      ${r("Sale", bill.sale_rate != null ? `<span class="num">${esc(qty(bill.sale_qty, bill.sale_unit))} × ${inr(bill.sale_rate)}</span>` : "—")}
-      ${Number(bill.sale_adjustment) ? r("Adjustment", `<span class="num">${inr(bill.sale_adjustment)}</span>`) : ""}${Number(bill.gst_amount) ? r("GST", `<span class="num">${inr(bill.gst_amount)}</span>`) : ""}
-      ${r("Invoice total", `<b class="num">${inr(L.invoice_total)}</b>`)}${r("Due date", esc(dDay(L.due_date)))}
-      ${r("Received", `<span class="num">${inr(L.received || 0)}</span>`)}${r("Balance", `<b class="num" style="color:${Number(L.invoice_total || 0) - Number(L.received || 0) > 0 ? "var(--red)" : "var(--green)"}">${inr(Number(L.invoice_total || 0) - Number(L.received || 0))}</b>`)}</dl>`;
-    else h += `<p class="mut small">${DONE_STAGES.includes(L.truck_stage) ? "Delivered and ready to bill." : "Create the bill when the load is delivered."}</p>`;
-    h += `<div class="sect" style="margin-top:12px"><h3>Payments on this load</h3><button class="btn sm" id="addPay">+ Record payment</button></div>
-      ${pays.length ? `<table class="t">${pays.map(p => `<tr><td>${esc(dDay(p.paid_on))}<div class="tiny mut">${esc(p.party_kind === "buyer" ? "From " + partyName(p.party_id) : p.party_kind === "mill" ? "To " + millName(p.sawmill_id) : "To " + partyName(p.party_id))} · ${esc(MODES[p.mode])}${p.reference ? " · " + esc(p.reference) : ""}</div></td><td class="r num">${p.party_kind === "buyer" ? "+" : "−"}${inr(p.amount)}</td><td class="r"><button class="btn sm" data-pay="${p.id}">Edit</button></td></tr>`).join("")}</table>` : `<p class="mut small">No payments recorded.</p>`}</div>`;
+      <div class="tot big"><span>Total</span><span class="num">${inr(L.costs_total || 0)}</span></div>`;
+    if (can("finance")) {
+      const fr = costs.filter(c => c.cost_type === "Truck Freight").reduce((t, c) => t + Number(c.amount || 0), 0);
+      const tp = pays.filter(p => p.party_kind === "transporter");
+      const us = tp.filter(p => p.paid_by !== "party").reduce((t, p) => t + Number(p.amount || 0), 0), byParty = tp.filter(p => p.paid_by === "party").reduce((t, p) => t + Number(p.amount || 0), 0);
+      const left = Math.round((fr - us - byParty) * 100) / 100;
+      h += `<div class="sect" style="margin-top:14px"><h3>Freight paid</h3>${L.transporter_id ? `<button class="btn sm" id="addFrPay">+ Freight payment</button>` : ""}</div>
+        ${L.transporter_id ? `<p class="small mut" style="margin:-4px 0 8px">Transporter: <b>${esc(partyName(L.transporter_id))}</b></p>` : `<p class="small mut" style="margin:-4px 0 8px">Choose the transporter on this load (Edit truck) to record freight payments.</p>`}
+        <div class="freightkv"><div class="tot"><span>Freight amount</span><span class="num">${inr(fr)}</span></div><div class="tot"><span>Paid by Aditya Traders</span><span class="num">${inr(us)}</span></div>
+        <div class="tot"><span>Paid by party${L.party_id ? `<span class="mut small"> · ${esc(partyName(L.party_id))}</span>` : ""}</span><span class="num">${inr(byParty)}</span></div>
+        <div class="tot big"><span>${left < 0 ? "Paid more than the freight" : "Balance to transporter"}</span><span class="num" style="color:${left > 0 ? "var(--red)" : left < 0 ? "var(--amber)" : "var(--green)"}">${inr(Math.abs(left))}</span></div></div>
+        ${tp.length ? `<table class="t" style="margin-top:8px">${tp.map(payRow).join("")}</table>` : ""}`;
+    }
+    h += `</div>`;
   }
 
   // ---- other photos
@@ -1203,6 +1384,7 @@ async function renderLoad(id){
   // money
   const eb = $("editBill"); if (eb) eb.onclick = () => billForm(L, bill, reload, lines);
   const ap = $("addPay"); if (ap) ap.onclick = () => payForm({load: L, lines}, null, reload);
+  const afp = $("addFrPay"); if (afp) afp.onclick = () => payForm({load: L, lines, freight: true}, null, reload);
   document.querySelectorAll("[data-pay]").forEach(b => b.onclick = () => payForm({load: L, lines}, pays.find(x => x.id === Number(b.dataset.pay)), reload));
   if (files.length) showFileLinks(files);
   $("fPick").onchange = async () => {
@@ -1258,6 +1440,9 @@ function describe(a, lines, allocs){
     if (k === "sawmill_id") return millName(v);
     if (k === "party_id" || k === "transporter_id") return partyName(v);
     if (k === "mode") return MODES[v] || v;
+    if (k === "gst_mode") return GST_MODES[v] || v;
+    if (k === "gst_rate") return pct(v);
+    if (k === "paid_by") return v === "party" ? "Party" : "Aditya Traders";
     if (/amount|rate|adjustment|gst/.test(k)) return inr(v);
     if (/_at$/.test(k)) return dExact(v);
     if (/date|_on$/.test(k)) return dDay(v);
@@ -1290,7 +1475,7 @@ function describe(a, lines, allocs){
   }
   if (a.entity === "sawmill_rates" && a.action === "insert")
     return `Sawmill rate set: <b>${esc([millName(ch.sawmill_id), ch.wood_type, ch.size_grade ? GRADES[ch.size_grade] : "Any size", inr(ch.rate) + " per " + (ch.unit || "unit"), ch.effective_from ? "from " + dDay(ch.effective_from) : ""].filter(Boolean).join(" · "))}</b>`;
-  const keyBits = {loads: ["vehicle_no","truck_stage"], load_allocations:["sawmill_id","owner_name"], sawmill_rates:["sawmill_id","wood_type","rate","unit","effective_from"], load_lines:["sawmill_id","wood_type","size_grade","quantity","unit"], line_prices:["rate","adjustment"], load_costs:["cost_type","amount"], load_billing:["invoice_no","sale_rate","gst_amount"], payments:["party_kind","amount","mode"], load_files:["kind"]}[a.entity] || [];
+  const keyBits = {loads: ["vehicle_no","truck_stage"], load_allocations:["sawmill_id","owner_name"], sawmill_rates:["sawmill_id","wood_type","rate","unit","effective_from"], load_lines:["sawmill_id","wood_type","size_grade","quantity","unit"], line_prices:["rate","adjustment","gst_rate"], load_costs:["cost_type","amount"], load_billing:["invoice_no","sale_rate","gst_mode","gst_amount"], payments:["party_kind","amount","paid_by","mode"], load_files:["kind"]}[a.entity] || [];
   const bits = keyBits.filter(k => ch[k] !== undefined && !(k === "adjustment" && !Number(ch[k]))).map(k => k === "unit" ? "" : (k === "quantity" ? fmt(k, ch[k]) + " " + (ch.unit || "") : fmt(k, ch[k]))).filter(Boolean).join(" · ");
   return `${a.action === "insert" ? (a.entity === "load_files" ? "Uploaded" : "Added") : "Removed"} ${esc(ent.toLowerCase())}${a.entity === "line_prices" ? esc(lineLabel()) : ""}${bits ? ": <b>" + esc(bits) + "</b>" : ""}`;
 }
@@ -1430,20 +1615,73 @@ async function itemForm(a, ln, done){
   } catch(e) { toast(errText(e), true); }
 }
 /* Purchase rate for one item (finance). Suggests the sawmill's rate card effective on the load date, else its last rate. */
+/* ---------- GST (owner's answers, 6 Dec 2026): with or without GST; CGST + SGST inside the state, IGST to another state.
+   The rate is picked by the owner or accountant. 5% and 18% are the main slabs since 22 Sep 2025; "Other" for any other rate. */
+const GST_MODES = {none:"Without GST", cgst_sgst:"CGST + SGST", igst:"IGST"};
+const GST_SLABS = [5, 18];
+const pct = v => Number(Number(v).toFixed(3)) + "%";
+function gstFields(mode, rate, hint = ""){
+  const slab = rate == null || rate === "" ? "" : GST_SLABS.includes(Number(rate)) ? String(Number(rate)) : "other";
+  return [
+    {id:"gst_mode", label:"GST", type:"choice", options:Object.entries(GST_MODES), value:mode ?? "", required:true, requiredMsg:"Choose: without GST, CGST + SGST or IGST.", hint: hint || "CGST + SGST: inside the state. IGST: to another state."},
+    {id:"gst_slab", label:"GST rate", type:"choice", options:[...GST_SLABS.map(s => [String(s), s + "%"]), ["other", "Other"]], value:slab, showIf:["gst_mode", ["cgst_sgst", "igst"]], required:true, requiredMsg:"Choose the GST rate."},
+    {id:"gst_other", label:"GST rate (%)", type:"number", value: slab === "other" ? rate : "", min:0, showIf:["gst_slab", "other"], required:true}
+  ];
+}
+const gstRateOf = v => v.gst_mode !== "cgst_sgst" && v.gst_mode !== "igst" ? null : v.gst_slab === "other" ? num(v.gst_other) : Number(v.gst_slab);
+/* The tax lines for a GST amount: CGST and SGST are half each (any odd paisa goes to SGST). */
+function gstSplit(mode, rate, amount){
+  const a = Math.round(Number(amount || 0) * 100) / 100;
+  if (mode === "cgst_sgst") { const c = Math.round(a * 50) / 100; return [["CGST " + pct(rate / 2), c], ["SGST " + pct(rate / 2), Math.round((a - c) * 100) / 100]]; }
+  if (mode === "igst") return [["IGST " + pct(rate), a]];
+  return [];
+}
+const gstWord = (mode, rate) => mode === "cgst_sgst" || mode === "igst" ? `GST ${pct(rate)} (${GST_MODES[mode]})` : "Without GST";
+/* Live sums under a form: call after sheet() has drawn it. */
+function liveCalc(boxId, ids, calc){
+  const box = $(boxId); if (!box) return;
+  const run = () => { try { box.innerHTML = calc(); } catch(e) { box.innerHTML = ""; } };
+  ids.forEach(i => { const el = $("sf_" + i); if (el) { el.addEventListener("input", run); el.addEventListener("change", run); } });
+  run();
+}
+const sv = i => { const el = $("sf_" + i); return el ? el.value.trim() : ""; };
+const calcRows = rows => `<dl class="kv calc">${rows.filter(Boolean).map(([k, v, big]) => `<dt>${esc(k)}</dt><dd class="num">${big ? `<b>${inr(v)}</b>` : inr(v)}</dd>`).join("")}</dl>`;
+/* The form values for GST, or an error message. */
+function gstPick(v){
+  const rate = gstRateOf(v);
+  if (rate != null && (isNaN(rate) || rate < 0 || rate > 100)) return {err:"GST rate must be between 0 and 100."};
+  return {gst_mode: v.gst_mode === "typed" ? null : v.gst_mode, gst_rate: rate};
+}
+const gstLive = () => { const m = sv("gst_mode"), sl = sv("gst_slab"), r = sl === "other" ? sv("gst_other") : sl; return {mode:m, rate: (m === "cgst_sgst" || m === "igst") && r !== "" && !isNaN(Number(r)) ? Number(r) : null}; };
+
 async function rateForm(L, ln, done){
-  let card = null, last = null;
+  let card = null, last = null, tax = null;
   try {
-    const cards = await q(sb.from("sawmill_rates").select("*").eq("sawmill_id", ln.sawmill_id).eq("wood_type", ln.wood_type).eq("unit", ln.unit).lte("effective_from", L.load_date).order("effective_from", {ascending:false}).order("id", {ascending:false}).limit(20));
+    const [cards, taxes] = await Promise.all([
+      q(sb.from("sawmill_rates").select("*").eq("sawmill_id", ln.sawmill_id).eq("wood_type", ln.wood_type).eq("unit", ln.unit).lte("effective_from", L.load_date).order("effective_from", {ascending:false}).order("id", {ascending:false}).limit(20)),
+      q(sb.from("sawmill_tax").select("*").eq("sawmill_id", ln.sawmill_id))]);
+    tax = taxes[0] || null;
     card = cards.find(c => c.size_grade === ln.size_grade) || cards.find(c => !c.size_grade) || null;
     if (!card) { const prev = await q(sb.from("v_lines").select("rate").eq("sawmill_id", ln.sawmill_id).eq("wood_type", ln.wood_type).eq("unit", ln.unit).order("id", {ascending:false}).limit(10)); last = (prev.find(p => p.rate != null) || {}).rate ?? null; }
   } catch(e) {}
   const sug = card ? card.rate : last;
-  const v = await sheet({title:"Purchase rate · " + ln.sawmill_name, intro:`${esc(ln.wood_type)} · ${esc(GRADES[ln.size_grade] || "")} · ${esc(qty(ln.quantity, ln.unit))}. Amount = quantity × rate ± adjustment. Saved on this item only: later rate-card changes do not alter it.`, fields:[
+  const isNew = ln.rate == null;   // a new rate takes the sawmill's GST setting; a saved one keeps its own
+  const g0 = isNew ? (tax || {gst_mode:"none", gst_rate:null}) : {gst_mode: ln.gst_mode || "none", gst_rate: ln.gst_rate};
+  const pr = sheet({title:"Purchase rate · " + ln.sawmill_name, intro:`${esc(ln.wood_type)} · ${esc(GRADES[ln.size_grade] || "")} · ${esc(qty(ln.quantity, ln.unit))}. Amount = quantity × rate ± adjustment, then GST if the sawmill gives a GST bill. Saved on this item only: later rate-card changes do not alter it.`, fields:[
     {id:"rate", label:"Rate (₹ per " + ln.unit + ")", type:"number", value:ln.rate ?? sug ?? "", required:true, min:0, hint: ln.rate == null && sug != null ? (card ? `From the rate card effective ${dDay(card.effective_from)}: ${inr(card.rate)}` : "This sawmill's last rate: " + inr(last)) : ""},
     {id:"adjustment", label:"Adjustment (₹, + or −)", type:"number", value:ln.adjustment ?? 0, hint:"The small difference agreed with the sawmill."},
+    ...gstFields(g0.gst_mode, g0.gst_rate, isNew && tax ? "From this sawmill's GST setting (Sawmill rates)." : ""),
+    {id:"calc", type:"html", html:`<div id="rateCalc"></div>`},
     reasonField(ln.rate != null, ln.rate != null ? "" : (card ? "From rate card" : "Rate agreed with sawmill"))], ok:"Save rate"});
+  liveCalc("rateCalc", ["rate", "adjustment", "gst_mode", "gst_slab", "gst_other"], () => {
+    const base = Number(ln.quantity || 0) * Number(sv("rate") || 0) + Number(sv("adjustment") || 0), g = gstLive();
+    const gst = g.rate == null ? 0 : Math.round(base * g.rate) / 100;
+    return calcRows([["Amount", base], ...gstSplit(g.mode, g.rate, gst), ["With GST", base + gst, true]].filter((r, i, a) => a.length > 2 || i === 0));
+  });
+  const v = await pr;
   if (!v) return;
-  try { await q(sb.from("line_prices").upsert({line_id:ln.id, rate:num(v.rate), adjustment:num(v.adjustment) || 0, change_reason:v.change_reason || null}, {onConflict:"line_id"})); toast("Rate saved."); done(); }
+  const g = gstPick(v); if (g.err) return toast(g.err, true);
+  try { await q(sb.from("line_prices").upsert({line_id:ln.id, rate:num(v.rate), adjustment:num(v.adjustment) || 0, gst_mode:g.gst_mode || "none", gst_rate:g.gst_rate, change_reason:v.change_reason || null}, {onConflict:"line_id"})); toast("Rate saved."); done(); }
   catch(e) { toast(errText(e), true); }
 }
 /* Freight and travel expense (expense permission). Optional sawmill link and receipt photo. */
@@ -1471,35 +1709,55 @@ async function billForm(L, b, done, lines = []){
   // Default sale unit/quantity: CFT if the load has CFT lines, else the unit its lines use (e.g. Teak in Tons).
   const unit0 = L.cft_total != null ? "CFT" : ((lines.find(x => x.quantity != null) || {}).unit || "CFT");
   const qty0 = L.cft_total != null ? L.cft_total : Math.round(lines.filter(x => x.unit === unit0).reduce((a, x) => a + Number(x.quantity || 0), 0) * 1000) / 1000 || "";
-  const v = await sheet({title: b ? "Edit bill" : "Create bill", intro:`Invoice total = quantity × rate ± adjustment + GST. Due date = invoice date + credit days.`, fields:[
+  const old = b && b.gst_mode == null && Number(b.gst_amount) > 0;   // a bill from before 3.18 with a typed GST amount
+  const gf = gstFields(b ? (b.gst_mode ?? (old ? "typed" : "none")) : "", b?.gst_rate);
+  if (old) gf[0].options = [...gf[0].options, ["typed", "Typed amount (old bill)"]];
+  const pr = sheet({title: b ? "Edit bill" : "Create bill", intro:`Invoice total = quantity × rate ± adjustment + GST. Due date = invoice date + credit days.`, fields:[
     {id:"invoice_no", label:"Invoice no", type:"text", value:b?.invoice_no ?? "", required:true},
     {id:"invoice_date", label:"Invoice date", type:"date", value:b?.invoice_date ?? today(), required:true},
     {id:"sale_unit", label:"Sale unit", type:"select", options:UNITS.map(u => [u, u]), value:b?.sale_unit ?? unit0},
     {id:"sale_qty", label:"Sale quantity", type:"number", value:b?.sale_qty ?? qty0, required:true, min:0},
     {id:"sale_rate", label:"Sale rate (₹ per unit)", type:"number", value:b?.sale_rate ?? "", required:true, min:0},
     {id:"sale_adjustment", label:"Adjustment (₹, + or −)", type:"number", value:b?.sale_adjustment ?? 0},
-    {id:"gst_amount", label:"GST amount (₹)", type:"number", value:b?.gst_amount ?? 0, min:0},
+    ...gf,
+    ...(old ? [{id:"gst_amount", label:"GST amount (₹)", type:"number", value:b.gst_amount, min:0, showIf:["gst_mode", "typed"]}] : []),
+    {id:"calc", type:"html", html:`<div id="billCalc"></div>`},
     {id:"credit_days", label:"Credit days", type:"number", value:b?.credit_days ?? buyer?.credit_days ?? 30, min:0, hint: buyer ? buyer.name + "'s usual: " + buyer.credit_days + " days" : ""},
     reasonField(!!b, b ? "" : "Bill created")], ok:"Save bill"});
+  liveCalc("billCalc", ["sale_qty", "sale_rate", "sale_adjustment", "gst_mode", "gst_slab", "gst_other", "gst_amount"], () => {
+    const base = Math.max(Number(sv("sale_qty") || 0) * Number(sv("sale_rate") || 0) + Number(sv("sale_adjustment") || 0), 0), g = gstLive();
+    const gst = sv("gst_mode") === "typed" ? Number(sv("gst_amount") || 0) : g.rate == null ? 0 : Math.round(base * g.rate) / 100;
+    return calcRows([["Taxable value", base], ...(sv("gst_mode") === "typed" ? [["GST", gst]] : gstSplit(g.mode, g.rate, gst)), ["Invoice total", base + gst, true]]);
+  });
+  const v = await pr;
   if (!v) return;
-  try { await q(sb.from("load_billing").upsert({load_id:L.id, invoice_no:v.invoice_no, invoice_date:v.invoice_date, sale_unit:v.sale_unit, sale_qty:num(v.sale_qty), sale_rate:num(v.sale_rate), sale_adjustment:num(v.sale_adjustment) || 0, gst_amount:num(v.gst_amount) || 0, credit_days:num(v.credit_days), change_reason:v.change_reason || null}, {onConflict:"load_id"})); toast("Bill saved."); done(); }
+  const g = gstPick(v); if (g.err) return toast(g.err, true);
+  const rec = {load_id:L.id, invoice_no:v.invoice_no, invoice_date:v.invoice_date, sale_unit:v.sale_unit, sale_qty:num(v.sale_qty), sale_rate:num(v.sale_rate), sale_adjustment:num(v.sale_adjustment) || 0, gst_mode:g.gst_mode, gst_rate:g.gst_rate, credit_days:num(v.credit_days), change_reason:v.change_reason || null};
+  if (v.gst_mode === "typed") rec.gst_amount = num(v.gst_amount) || 0;   // with GST the database works out the amount
+  try { await q(sb.from("load_billing").upsert(rec, {onConflict:"load_id"})); toast("Bill saved."); done(); }
   catch(e) { toast(errText(e), true); }
 }
-/* Payment in (buyer) or out (mill / transporter). ctx: {load, lines} or {kind, partyId, sawmillId} */
+/* Payment in (buyer) or out (mill / transporter). ctx: {load, lines, freight} or {kind, partyId, sawmillId}.
+   Freight to the transporter (owner's answer, 6 Dec 2026): paid by Aditya Traders or by the party. Only who paid is recorded;
+   the buyer's bill is not changed (the accountant decides that). */
 async function payForm(ctx, p, done){
   const L = ctx.load;
   const opts = [];
   if (L) {
-    if (L.party_id) opts.push(["buyer:" + L.party_id, "Received from buyer: " + partyName(L.party_id)]);
-    [...new Set((ctx.lines || []).map(x => x.sawmill_id))].forEach(m => opts.push(["mill:" + m, "Paid to mill: " + millName(m)]));
-    if (L.transporter_id) opts.push(["transporter:" + L.transporter_id, "Paid to transporter: " + partyName(L.transporter_id)]);
+    if (!ctx.freight && L.party_id) opts.push(["buyer:" + L.party_id, "Received from buyer: " + partyName(L.party_id)]);
+    if (!ctx.freight) [...new Set((ctx.lines || []).map(x => x.sawmill_id))].forEach(m => opts.push(["mill:" + m, "Paid to mill: " + millName(m)]));
+    if (L.transporter_id) opts.push(["transporter:" + L.transporter_id, "Freight to transporter: " + partyName(L.transporter_id)]);
   } else {
     opts.push([ctx.kind + ":" + (ctx.sawmillId || ctx.partyId), (ctx.kind === "buyer" ? "Received from " : "Paid to ") + (ctx.kind === "mill" ? millName(ctx.sawmillId) : partyName(ctx.partyId))]);
   }
-  if (!opts.length) return toast("Add the buyer, mills or transporter first.", true);
+  if (p && !opts.some(o => o[0] === p.party_kind + ":" + (p.sawmill_id || p.party_id))) opts.push([p.party_kind + ":" + (p.sawmill_id || p.party_id), (p.party_kind === "buyer" ? "Received from " : "Paid to ") + (p.party_kind === "mill" ? millName(p.sawmill_id) : partyName(p.party_id))]);
+  if (!opts.length) return toast(ctx.freight ? "Choose the transporter on this load first (Edit truck)." : "Add the buyer, mills or transporter first.", true);
   const cur = p ? p.party_kind + ":" + (p.sawmill_id || p.party_id) : opts[0][0];
-  const v = await sheet({title: p ? "Edit payment" : "Record payment", fields:[
+  const tOpts = opts.filter(o => o[0].startsWith("transporter:")).map(o => o[0]);
+  const partyLabel = L && L.party_id ? "Party (" + partyName(L.party_id) + ")" : "Party (buyer)";
+  const v = await sheet({title: p ? "Edit payment" : ctx.freight ? "Freight payment" : "Record payment", fields:[
     {id:"who", label:"Payment", type:"select", options:opts, value:cur},
+    ...(tOpts.length ? [{id:"paid_by", label:"Paid by", type:"choice", options:[["us", "Aditya Traders"], ["party", partyLabel]], value:p?.paid_by ?? "us", showIf:["who", tOpts], required:true, hint:"Party: the buyer paid the lorry directly. This only records who paid; the buyer's bill is not changed."}] : []),
     {id:"amount", label:"Amount (₹)", type:"number", value:p?.amount ?? "", required:true, min:0.01},
     {id:"paid_on", label:"Date", type:"date", value:p?.paid_on ?? today(), required:true},
     {id:"mode", label:"Mode", type:"select", options:Object.entries(MODES), value:p?.mode ?? "bank"},
@@ -1510,7 +1768,7 @@ async function payForm(ctx, p, done){
   try {
     if (v.__danger) { if (!confirm("Remove this payment?")) return; await q(sb.from("payments").delete().eq("id", p.id)); toast("Removed."); return done(); }
     const [kind, idv] = v.who.split(":");
-    const rec = {party_kind:kind, party_id: kind === "mill" ? null : Number(idv), sawmill_id: kind === "mill" ? Number(idv) : null, amount:num(v.amount), paid_on:v.paid_on, mode:v.mode, reference:v.reference || null, note:v.note || null, change_reason:v.change_reason || null};
+    const rec = {party_kind:kind, party_id: kind === "mill" ? null : Number(idv), sawmill_id: kind === "mill" ? Number(idv) : null, paid_by: kind === "transporter" && v.paid_by === "party" ? "party" : "us", amount:num(v.amount), paid_on:v.paid_on, mode:v.mode, reference:v.reference || null, note:v.note || null, change_reason:v.change_reason || null};
     if (p) await q(sb.from("payments").update(rec).eq("id", p.id)); else await q(sb.from("payments").insert({...rec, load_id: L ? L.id : null}));
     toast("Payment saved."); done();
   } catch(e) { toast(errText(e), true); }
@@ -1700,7 +1958,7 @@ function loadDoc(L, allocs, lines, owner){
     its.forEach((x, i) => rows.push({sl: ++sl, mill: a.sawmill_name, millOwner: millOwnerOf(a), first: i === 0, span: its.length,
       product: (ds => x.wood_type + (ds.length === 1 ? " – " + detailText(ds) : ds.length ? "\n" + ds.map(y => "- " + detailText([y])).join("\n") : ""))(detailsOf(x)), size: GRADES[x.size_grade] || (detailsOf(x).length ? "Others" : "-"),
       qty: x.tally_id ? cft2(x.quantity) : (x.quantity == null ? "-" : Number(x.quantity).toLocaleString("en-IN", {maximumFractionDigits:3})), unit: x.unit,
-      rate: owner && x.rate != null ? Number(x.rate) : null, amount: owner && x.amount != null ? Number(x.amount) : null}));
+      rate: owner && x.rate != null ? Number(x.rate) : null, amount: owner && x.amount != null ? Number(x.amount) : null, gst: owner && x.gst_amount != null ? Number(x.gst_amount) : 0}));
   });
   const byUnit = {}; lines.forEach(x => { if (x.quantity != null) byUnit[x.unit] = (byUnit[x.unit] || 0) + Number(x.quantity); });
   const qtyByUnit = Object.keys(byUnit).sort().map(u => Number(byUnit[u]).toLocaleString("en-IN", {maximumFractionDigits:2}) + " " + u).join(" + ") || "-";
@@ -1789,7 +2047,9 @@ async function exportStaffPdf(L, allocs, lines, files, {owner = false, finalSlip
     body, columnStyles:cols});
   if (owner) {
     const tot = d.rows.reduce((a, r) => a + (r.amount || 0), 0), missing = d.rows.filter(r => r.rate == null).length;
-    doc.autoTable({...grid, startY:doc.lastAutoTable.finalY, body:[[{content:"Purchase amount" + (missing ? ` (${missing} item${missing > 1 ? "s" : ""} without a rate)` : ""), styles:{fontStyle:"bold"}}, {content:rs(tot), styles:{fontStyle:"bold", halign:"right"}}]],
+    const gst = Math.round(d.rows.reduce((a, r) => a + (r.gst || 0), 0) * 100) / 100;   // sawmills that give a GST bill (3.18)
+    const bold = (t, v) => [{content:t, styles:{fontStyle:"bold"}}, {content:rs(v), styles:{fontStyle:"bold", halign:"right"}}];
+    doc.autoTable({...grid, startY:doc.lastAutoTable.finalY, body:[bold("Purchase amount" + (gst ? " (before GST)" : "") + (missing ? ` (${missing} item${missing > 1 ? "s" : ""} without a rate)` : ""), tot), ...(gst ? [["GST on purchases", {content:rs(gst), styles:{halign:"right"}}], bold("Purchase amount with GST", tot + gst)] : [])],
       columnStyles:{0:{cellWidth:W - 24}, 1:{cellWidth:24}}});
   }
 
@@ -2183,8 +2443,8 @@ async function renderParty(kind, pid){
     const remind = `Namaskaram ${P.name}, from Aditya Traders. Balance as on ${dDay(today())}: ${inr(due)}. Please arrange payment. Thank you.`;
     $("app").innerHTML = `<div class="card"><div class="tiles" style="margin:0"><div class="tile"><div class="n num" style="font-size:20px">${inr(bal.total_due)}</div><div class="l">${kind === "buyer" ? "Billed" : kind === "mill" ? "Purchases" : "Freight"}</div></div><div class="tile"><div class="n num" style="font-size:20px">${inr(bal.total_paid)}</div><div class="l">${kind === "buyer" ? "Received" : "Paid"}</div></div><div class="tile ${due > 0 ? "alert" : ""}"><div class="n num" style="font-size:20px">${inr(due)}</div><div class="l">${kind === "buyer" ? "To collect" : "To pay"}</div></div></div>
       <div class="row" style="margin-top:12px"><button class="btn pri" id="payP">+ Record payment</button>${kind === "buyer" && phone && due > 0 ? `<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/91${phone}?text=${encodeURIComponent(remind)}">Send reminder</a>` : ""}${phone ? `<a class="btn" href="tel:${phone}">Call</a>` : ""}<button class="btn" id="editP">Edit details</button></div></div>
-      <div class="card"><div class="sect"><h3>${kind === "mill" ? "Loads from this mill" : "Loads"}</h3>${kind === "mill" ? `<a class="small" href="#/mill/${pid}">By date →</a>` : ""}</div>${loads.length ? `<table class="t">${kind === "mill" ? loads.map(l => `<tr><td><a href="#/load/${l.load_id}">${esc((S.loads.find(x => x.id === l.load_id) || {}).load_no || "Load")}</a><div class="tiny mut">${esc(l.wood_type)} · ${esc(qty(l.quantity, l.unit))}${l.rate != null ? " @ " + inr(l.rate) : ""}</div></td><td class="r num">${inr(l.amount)}</td></tr>`).join("") : loads.map(l => `<tr><td><a href="#/load/${l.id}">${esc(l.load_no)}</a> ${billPill(l.bill_stage)}<div class="tiny mut">${esc(dDay(l.load_date))}${l.invoice_no ? " · " + esc(l.invoice_no) : ""}${l.due_date ? " · due " + esc(dDay(l.due_date)) : ""}</div></td><td class="r num">${kind === "buyer" ? inr(l.invoice_total) : inr(l.freight_total)}</td></tr>`).join("")}</table>` : `<p class="mut small">No loads yet.</p>`}</div>
-      <div class="card"><h3>Payments</h3>${pays.length ? `<table class="t">${pays.map(p => `<tr><td>${esc(dDay(p.paid_on))}<div class="tiny mut">${esc(MODES[p.mode])}${p.reference ? " · " + esc(p.reference) : ""}${p.note ? " · " + esc(p.note) : ""}</div></td><td class="r num">${inr(p.amount)}</td></tr>`).join("")}</table>` : `<p class="mut small">No payments yet.</p>`}</div>`;
+      <div class="card"><div class="sect"><h3>${kind === "mill" ? "Loads from this mill" : "Loads"}</h3>${kind === "mill" ? `<a class="small" href="#/mill/${pid}">By date →</a>` : ""}</div>${loads.length ? `<table class="t">${kind === "mill" ? loads.map(l => `<tr><td><a href="#/load/${l.load_id}">${esc((S.loads.find(x => x.id === l.load_id) || {}).load_no || "Load")}</a><div class="tiny mut">${esc(l.wood_type)} · ${esc(qty(l.quantity, l.unit))}${l.rate != null ? " @ " + inr(l.rate) : ""}${l.gst_mode && l.gst_mode !== "none" ? " + " + esc(gstWord(l.gst_mode, l.gst_rate)) : ""}</div></td><td class="r num">${inr(l.amount_with_gst ?? l.amount)}</td></tr>`).join("") : loads.map(l => `<tr><td><a href="#/load/${l.id}">${esc(l.load_no)}</a> ${billPill(l.bill_stage)}<div class="tiny mut">${esc(dDay(l.load_date))}${l.invoice_no ? " · " + esc(l.invoice_no) : ""}${l.due_date ? " · due " + esc(dDay(l.due_date)) : ""}</div></td><td class="r num">${kind === "buyer" ? inr(l.invoice_total) : inr(l.freight_total)}</td></tr>`).join("")}</table>` : `<p class="mut small">No loads yet.</p>`}</div>
+      <div class="card"><h3>Payments</h3>${pays.length ? `<table class="t">${pays.map(p => `<tr><td>${esc(dDay(p.paid_on))}<div class="tiny mut">${kind === "transporter" ? (p.paid_by === "party" ? "<b>Paid by party</b> · " : "Paid by Aditya Traders · ") : ""}${esc(MODES[p.mode])}${p.reference ? " · " + esc(p.reference) : ""}${p.note ? " · " + esc(p.note) : ""}</div></td><td class="r num">${inr(p.amount)}</td></tr>`).join("")}</table>` : `<p class="mut small">No payments yet.</p>`}</div>`;
     $("payP").onclick = () => payForm({kind, partyId: kind === "mill" ? null : pid, sawmillId: kind === "mill" ? pid : null}, null, () => renderParty(kind, pid));
     $("editP").onclick = async () => { const r = kind === "mill" ? await millForm(P) : await partyForm(kind, P); if (r) renderParty(kind, pid); };
   } catch(e) { $("app").innerHTML = `<div class="empty">${esc(errText(e))}</div>`; }
@@ -2237,21 +2497,32 @@ async function renderRates(){
   const millId = S.rateMill || (S.sawmills[0] || {}).id;
   let h = `<div class="card"><label class="f" style="margin:0"><span>Sawmill</span><select class="in" id="rMill">${S.sawmills.map(m => `<option value="${m.id}" ${m.id === millId ? "selected" : ""}>${esc(m.name + (m.place ? ", " + m.place : ""))}</option>`).join("")}</select></label></div>`;
   if (!millId) { $("app").innerHTML = h + `<div class="empty">Add sawmills first.</div>`; return; }
-  let rates = [], bal = null;
+  let rates = [], bal = null, tax = null;
   try {
     rates = await q(sb.from("sawmill_rates").select("*").eq("sawmill_id", millId).order("effective_from", {ascending:false}).order("id", {ascending:false}));
     bal = (await q(sb.from("v_balances").select("*").eq("party_kind", "mill").eq("sawmill_id", millId)))[0];
+    tax = (await q(sb.from("sawmill_tax").select("*").eq("sawmill_id", millId)))[0] || null;
   } catch(e) { $("app").innerHTML = h + `<div class="empty">${esc(errText(e))}</div>`; return; }
   if (here() !== "#/rates") return;
   const key = r => [r.wood_type, r.size_grade || "", r.unit].join("|"), seen = new Set(), current = [];
   rates.filter(r => r.effective_from <= today()).forEach(r => { if (!seen.has(key(r))) { seen.add(key(r)); current.push(r); } });
   if (bal) h += `<div class="tiles"><a class="tile money" href="#/party/mill/${millId}"><div class="n num">${inr(bal.total_due)}</div><div class="l">Purchases from this sawmill</div></a><a class="tile money" href="#/party/mill/${millId}"><div class="n num">${inr(bal.total_paid)}</div><div class="l">Paid</div></a><a class="tile ${Number(bal.total_due) - Number(bal.total_paid) > 0 ? "alert" : ""}" href="#/party/mill/${millId}"><div class="n num">${inr(Number(bal.total_due) - Number(bal.total_paid))}</div><div class="l">Payable</div></a></div>`;
+  h += `<div class="card"><div class="sect"><h3>GST bill from this sawmill</h3>${can("rates") ? `<button class="btn sm" id="rTax">Change</button>` : ""}</div>
+    <p style="margin:0"><b>${esc(tax ? gstWord(tax.gst_mode, tax.gst_rate) : "Without GST")}</b></p>
+    <p class="tiny mut" style="margin:6px 0 0">New purchase rates for this sawmill start with this. Each item can still be changed; items already priced keep their own GST.</p></div>`;
   h += `<div class="card"><div class="sect"><h3>Current rates</h3>${can("rates") ? `<button class="btn sm pri" id="rAdd">+ New rate</button>` : `<span class="small mut">entered by the owner</span>`}</div>
     ${current.length ? `<table class="t"><tr><th>Wood</th><th>Size</th><th class="r">Rate</th><th>From</th></tr>${current.map(r => `<tr><td>${esc(r.wood_type)}</td><td>${esc(GRADES[r.size_grade] || "Any")}</td><td class="r num">${inr(r.rate)} / ${esc(r.unit)}</td><td>${esc(dDay(r.effective_from))}</td></tr>`).join("")}</table>` : `<p class="mut small">No rates yet.</p>`}
     <p class="small mut">A new rate applies from its date. Rates already saved on past loads never change.</p></div>
     <div class="card"><h3>Rate history</h3>${rates.length ? rates.map(r => `<div class="tl"><div class="when">${avatar(r.created_by)}<b>${esc(dExact(r.created_at))}</b> · ${esc(person(r.created_by))}</div><div class="what">${esc(r.wood_type)} · ${esc(GRADES[r.size_grade] || "Any size")} · <b class="num">${inr(r.rate)} / ${esc(r.unit)}</b> from ${esc(dDay(r.effective_from))}</div>${r.change_reason ? `<div class="why">Reason: ${esc(r.change_reason)}</div>` : ""}</div>`).join("") : `<p class="mut small">No history.</p>`}</div>`;
   $("app").innerHTML = h;
   $("rMill").onchange = () => { S.rateMill = Number($("rMill").value); renderRates(); };
+  if ($("rTax")) $("rTax").onclick = async () => {
+    const v = await sheet({title:"GST · " + millName(millId), intro:"Does this sawmill give a GST bill? New item rates for it start with this.", fields: gstFields(tax ? tax.gst_mode : "none", tax?.gst_rate), ok:"Save"});
+    if (!v) return;
+    const g = gstPick(v); if (g.err) return toast(g.err, true);
+    try { await q(sb.from("sawmill_tax").upsert({sawmill_id:millId, gst_mode:g.gst_mode, gst_rate:g.gst_rate}, {onConflict:"sawmill_id"})); toast("GST setting saved."); renderRates(); }
+    catch(e) { toast(errText(e), true); }
+  };
   if ($("rAdd")) $("rAdd").onclick = async () => {
     const v = await sheet({title:"New rate · " + millName(millId), intro:"The previous rate stays in the history.", fields:[
       {id:"wood_type", label:"Wood type", type:"select", options:S.woods.map(w => [w, w])},
@@ -2665,17 +2936,21 @@ async function workerDayForm(w, day, rec){
     toast("Saved."); return true;
   } catch(e) { toast(errText(e), true); return false; }
 }
-async function workerForm(w){
+async function workerForm(w, unitId = null){
   const units = S.units.filter(u => u.active || (w && u.id === w.unit_id));
-  if (!units.length) { toast(isOwner() ? "Add your mill first (More → Our mills)." : "The owner has not added the mill yet.", true); return false; }
-  const v = await sheet({title: w ? "Edit worker" : "Add worker", fields:[
+  if (!units.length) { toast(isOwner() ? "Add your mill first (Mills App → + Add New Mill)." : "The owner has not added the mill yet.", true); return false; }
+  const u0 = w?.unit_id ?? unitId ?? myUnit() ?? units[0].id;
+  const v = await sheet({title: w ? "Edit worker" : "Add worker", intro:"Pay for the week = daily wage × days worked (a half day is half) + the OT amount for each overtime day.", fields:[
     {id:"name", label:"Name", type:"text", value: w?.name ?? "", required:true},
     {id:"work", label:"Work (optional)", type:"text", value: w?.work ?? "", placeholder:"e.g. Sawyer, helper, loader"},
-    ...(units.length > 1 ? [{id:"unit_id", label:"Mill", type:"select", value: w?.unit_id ?? units[0].id, options: units.map(u => [u.id, u.name])}] : []),
+    {id:"daily_wage", label:"Daily wage (₹)", type:"number", min:0, value: w?.daily_wage ?? "", hint:"Set by the owner or the mill supervisor."},
+    {id:"ot_amount", label:"Overtime amount for one OT day (₹)", type:"number", min:0, value: w?.ot_amount ?? ""},
+    ...(units.length > 1 && !unitId ? [{id:"unit_id", label:"Mill", type:"select", value: u0, options: units.map(u => [u.id, u.name])}] : []),
     ...(w ? [{id:"active", label:"Still working here", type:"check", value: w.active}] : [])
   ], ok: w ? "Save" : "Add worker"});
   if (!v) return false;
-  const rec = {name: v.name.replace(/\s+/g, " "), work: v.work || null, unit_id: units.length > 1 ? Number(v.unit_id) : units[0].id};
+  const rec = {name: v.name.replace(/\s+/g, " "), work: v.work || null, unit_id: v.unit_id ? Number(v.unit_id) : u0,
+    daily_wage: v.daily_wage === "" ? null : Number(v.daily_wage), ot_amount: v.ot_amount === "" ? null : Number(v.ot_amount)};
   if (w) rec.active = !!v.active;
   try { if (w) await q(sb.from("mill_workers").update(rec).eq("id", w.id)); else await q(sb.from("mill_workers").insert(rec)); toast(w ? "Saved." : "Worker added."); return true; }
   catch(e) { toast(/duplicate/.test(errText(e)) ? "A worker with this name is already on the sheet." : errText(e), true); return false; }
@@ -2705,6 +2980,567 @@ const runLine = (r, canEdit) => `<div class="line" style="padding:9px 0;border-t
   ${r.purpose || r.note ? `<div class="small">${esc([r.purpose, r.note].filter(Boolean).join(" · "))}</div>` : ""}<div class="tiny mut">${esc(hhmm(r.created_at))}${isOffice() && r.created_by !== S.me.id ? " · " + esc(personName(r.created_by)) : ""}${r.km_start != null ? " · km " + esc(fmtKm(r.km_start)) + (r.km_end != null ? "–" + esc(fmtKm(r.km_end)) : "") : ""}</div></div>`;
 const canEditRun = (r, veh) => isOwner() || (veh.keeper_id === S.me.id && r.day === today());
 
+/* =====================================================================
+   Mills App day book (3.18; Krishna's sketches and the owner's answers, 6 Dec 2026)
+   Each mill keeps a book. Pick a date in the month, then fill five parts in order:
+   1 Attendance (workers P / ½ / A and OT; outside labourers) → 2 Production → 3 Incoming loads → 4 Outgoing loads → 5 Cash book.
+   A part with nothing that day is marked "No data"; a closed mill is a Holiday. "Save the day" works only when all five are done,
+   and the database checks the same (021). A mill login sees only its own mill. Earlier days: only the owner changes them.
+   Weekly pay (Sunday to Saturday): daily wage × days (a half day is half) + a fixed amount for each OT day.
+   ===================================================================== */
+const MB_STEPS = [["att", "Attendance"], ["prod", "Production"], ["in", "Incoming"], ["out", "Outgoing"], ["cash", "Cash book"]];
+const MB_UNITS = {prod:["CFT", "Pieces", "Tons", "Kg", "RFT", "SFT", "CBM"], in:["Kg", "Tons", "CFT", "Pieces", "RFT", "SFT", "CBM"], out:["Tons", "Kg", "CFT", "Pieces", "RFT", "SFT", "CBM"]};
+const CASH_IN = ["From owner", "Other"];
+const CASH_OUT = ["Expense", "Advance to supplier", "Wages", "Outside labour", "Other"];
+const myUnit = () => S.me && S.me.mill_unit_id ? Number(S.me.mill_unit_id) : null;
+const curUnit = () => myUnit() || S.curUnit || ((S.units || []).find(u => u.active) || {}).id || null;
+const canBookDay = d => isOwner() || d === today();   // the database: everyone else changes only today's entries
+const canDropEntry = (x, d) => isOwner() || (x.created_by === S.me.id && d === today());
+const qn = v => Number(v || 0).toLocaleString("en-IN", {maximumFractionDigits:3});
+const ndKey = (u, d) => "tt_nd_" + u + "_" + d;   // "No data" marks and the note, kept on this phone until the day is saved
+const monthEnd = mo => { const [y, m] = mo.split("-").map(Number); return mo + "-" + String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, "0"); };
+const monthName = mo => new Date(mo + "-01T00:00:00Z").toLocaleDateString("en-IN", {month:"long", year:"numeric", timeZone:"UTC"});
+const addMonths = (mo, n) => { const [y, m] = mo.split("-").map(Number), d = new Date(Date.UTC(y, m - 1 + n, 1)); return d.toISOString().slice(0, 7); };
+const isSunday = d => new Date(d + "T00:00:00Z").getUTCDay() === 0;
+const mbHref = (u, rest = "") => "#/m/u/" + u + rest;
+const cashBal = rows => Math.round(rows.filter(x => !x.by_owner).reduce((a, x) => a + (x.direction === "in" ? 1 : -1) * Number(x.amount || 0), 0) * 100) / 100;
+const unitsList = (k, cur) => (cur && !MB_UNITS[k].includes(cur) ? [cur] : []).concat(MB_UNITS[k]).map(u => [u, u]);
+async function pastWords(table, col, uid){ try { return [...new Set((await q(sb.from(table).select(col).eq("unit_id", uid).order("id", {ascending:false}).limit(200))).map(x => x[col]).filter(Boolean))].slice(0, 30); } catch(e) { return []; } }
+
+/* Weekly pay for one mill: half day = half the daily wage; OT = the worker's fixed amount for each OT day (owner, 6 Dec 2026). */
+function weekPay(workers, att, labour, days){
+  const rows = workers.map(w => {
+    let pr = 0, hf = 0, ab = 0, ot = 0;
+    days.forEach(d => { const r = att.find(a => a.worker_id === w.id && a.day === d); if (r) { r.mark === "present" ? pr++ : r.mark === "half" ? hf++ : ab++; if (r.overtime) ot++; } });
+    const wage = Number(w.daily_wage || 0), ota = Number(w.ot_amount || 0);
+    return {w, pr, hf, ab, ot, worked: pr + hf / 2, days: Math.round((pr * wage + hf * wage / 2) * 100) / 100, otPay: Math.round(ot * ota * 100) / 100,
+      pay: Math.round((pr * wage + hf * wage / 2 + ot * ota) * 100) / 100, noWage: w.daily_wage == null && (pr + hf) > 0};
+  });
+  const lab = labour.reduce((a, l) => a + Number(l.amount || 0), 0), men = labour.reduce((a, l) => a + Number(l.men || 0), 0), wk = rows.reduce((a, r) => a + r.pay, 0);
+  return {rows, workers: Math.round(wk * 100) / 100, lab, men, total: Math.round((wk + lab) * 100) / 100, missingWage: rows.filter(r => r.noWage).map(r => r.w.name)};
+}
+
+/* ---------- Owner and office: the mills (sketch: Sabbavaram Mill, Ramachandrapuram Mill, + Add New Mill) ---------- */
+async function millCardsHtml(){
+  const t = today(), ws = weekStartOf(t), days = weekDays(ws), units = S.units.filter(u => u.active);
+  if (!units.length) return isOwner() ? `<div class="card"><h3>Our mills</h3><p class="small mut">No mills yet.</p><button class="btn pri" data-addmill>+ Add New Mill</button></div>` : "";
+  let closed = [], workers = [], att = [], labour = [], cash = [];
+  try {
+    [closed, workers, att, labour, cash] = await Promise.all([
+      q(sb.from("mill_days").select("unit_id,day,holiday").gte("day", addDays(t, -6)).lte("day", t)),
+      can("mill_att") ? q(sb.from("mill_workers").select("*")) : [],
+      can("mill_att") ? q(sb.from("mill_attendance").select("worker_id,day,mark,overtime").gte("day", ws).lte("day", addDays(ws, 6))) : [],
+      q(sb.from("mill_labour").select("unit_id,day,men,amount").gte("day", ws).lte("day", addDays(ws, 6))),
+      q(sb.from("v_mill_cash").select("unit_id,direction,amount,by_owner"))]);
+  } catch(e) { /* a mill card without numbers is still useful */ }
+  return `<div class="sect"><h3>Our mills</h3>${isOwner() ? `<button class="btn sm" data-addmill>+ Add New Mill</button>` : ""}</div><div class="millcards">` + units.map(u => {
+    const ws_ = workers.filter(w => w.unit_id === u.id), wp = weekPay(ws_.filter(w => w.active || att.some(a => a.worker_id === w.id)), att, labour.filter(l => l.unit_id === u.id), days);
+    const td = closed.find(x => x.unit_id === u.id && x.day === t), here = att.filter(a => a.day === t && ws_.some(w => w.id === a.worker_id) && a.mark !== "absent").length;
+    const missed = [1, 2, 3, 4, 5, 6].map(i => addDays(t, -i)).filter(d => d >= String(u.created_at).slice(0, 10) && !isSunday(d) && !closed.some(x => x.unit_id === u.id && x.day === d)).length;
+    return `<a class="millcard" href="${mbHref(u.id)}"><div class="row"><b class="grow mname">${esc(u.name)}</b>${td ? `<span class="pill ${td.holiday ? "grey" : "l-done"}">${td.holiday ? "Holiday" : "Today saved"}</span>` : `<span class="pill l-loading">Today open</span>`}</div>
+      ${u.place ? `<div class="small mut">${esc(u.place)}</div>` : ""}
+      <div class="mstats">${can("mill_att") ? `<span><b class="num">${here}</b> of ${ws_.filter(w => w.active).length} at work</span><span>Week's pay <b class="num">${inr(wp.total)}</b></span>` : ""}<span>Cash in hand <b class="num">${inr(cashBal(cash.filter(x => x.unit_id === u.id)))}</b></span></div>
+      ${missed ? `<div class="small" style="color:var(--red);margin-top:4px">${missed} day${missed > 1 ? "s" : ""} not saved in the last 6 days</div>` : ""}</a>`;
+  }).join("") + `</div>`;
+}
+async function addMillForm(){
+  const v = await sheet({title:"Add New Mill", fields:[{id:"name", label:"Mill name", type:"text", required:true, placeholder:"e.g. Sabbavaram Mill"}, {id:"place", label:"Place (optional)", type:"text"}], ok:"Add mill"});
+  if (!v) return false;
+  try { await q(sb.from("mill_units").insert({name: v.name.replace(/\s+/g, " "), place: v.place || null})); toast("Mill added. Now add its workers and give its supervisor a login (More → Team)."); await loadMill(); return true; }
+  catch(e) { toast(/duplicate/.test(errText(e)) ? "A mill with this name is already added." : errText(e), true); return false; }
+}
+
+/* ---------- One mill: the month (sketch: the mill's name and the dates of the month) ---------- */
+async function renderMillUnit(uid){
+  const h0 = here(), t = today();
+  chrome("Mill", {nav:"mhome"});
+  $("app").innerHTML = `<div class="empty">Loading…</div>`;
+  await loadMill();
+  if (here() !== h0) return;
+  const U = S.units.find(u => u.id === uid);
+  if (!U) { if (myUnit() && myUnit() !== uid) { location.replace(mbHref(myUnit())); return; } $("app").innerHTML = `<div class="empty">This mill is not open to your login.</div>`; return; }
+  if (S.curUnit !== uid) { S.curUnit = uid; setNav(); }
+  chrome(U.name, {back: isOffice(), nav:"mhome", sub: U.place || ""});
+  const mo = (S.mbMonth && S.mbMonth[uid]) || t.slice(0, 7), first = mo + "-01", last = monthEnd(mo), ws = weekStartOf(t), wdays = weekDays(ws);
+  let mdays = [], hols = [], used = [], workers = [], att = [], labour = [], cash = [];
+  try {
+    const dayCol = tb => q(sb.from(tb).select("day").eq("unit_id", uid).gte("day", first).lte("day", last));
+    let p, i, o, c, l;
+    [mdays, hols, p, i, o, c, l, workers, cash] = await Promise.all([
+      q(sb.from("mill_days").select("*").eq("unit_id", uid).gte("day", first).lte("day", last)),
+      q(sb.from("holidays").select("*").gte("day", first).lte("day", last)),
+      dayCol("mill_production"), dayCol("mill_incoming"), dayCol("mill_outgoing"), dayCol("mill_cash"), dayCol("mill_labour"),
+      can("mill_att") ? q(sb.from("mill_workers").select("*").eq("unit_id", uid).order("name")) : [],
+      q(sb.from("v_mill_cash").select("direction,amount,by_owner").eq("unit_id", uid))]);
+    used = [...p, ...i, ...o, ...c, ...l].map(x => x.day);
+    const wid = workers.map(w => w.id);
+    [att, labour] = await Promise.all([
+      wid.length ? q(sb.from("mill_attendance").select("worker_id,day,mark,overtime").in("worker_id", wid).gte("day", first < ws ? first : ws).lte("day", last > addDays(ws, 6) ? last : addDays(ws, 6))) : [],
+      q(sb.from("mill_labour").select("day,men,amount").eq("unit_id", uid).gte("day", ws).lte("day", addDays(ws, 6)))]);
+    used = used.concat(att.map(a => a.day));
+  } catch(e) { if (here() === h0) $("app").innerHTML = `<div class="empty">${esc(errText(e))}</div>`; return; }
+  if (here() !== h0) return;
+  const start = String(U.created_at || "").slice(0, 10), D = Object.fromEntries(mdays.map(x => [x.day, x])), H = Object.fromEntries(hols.map(x => [x.day, x]));
+  const stateOf = d => {
+    if (d > t) return {cls:"mc-future", label:"Not yet"};
+    if (D[d]) return D[d].holiday ? {cls:"mc-hol", label:"Holiday", sym:"H"} : {cls:"mc-done", label:"Saved", sym:"✓"};
+    if (d < start) return {cls:"mc-before", label:"Before the book started"};
+    if (d === t) return {cls:"mc-today", label:"Today: not saved yet"};
+    if (used.includes(d)) return {cls:"mc-part", label:"Started, not saved", sym:"…"};
+    if (H[d] || isSunday(d)) return {cls:"mc-sun", label: H[d] ? "Holiday: " + H[d].name + " (not saved)" : "Sunday (not saved)"};
+    return {cls:"mc-miss", label:"Not filled", sym:"!"};
+  };
+  const lead = new Date(first + "T00:00:00Z").getUTCDay(), n = Number(last.slice(8));
+  const cells = Array(lead).fill(`<span></span>`).concat([...Array(n)].map((_, k) => { const d = mo + "-" + String(k + 1).padStart(2, "0"), st = stateOf(d);
+    return d > t ? `<span class="mc ${st.cls}" title="${esc(st.label)}"><b>${k + 1}</b></span>`
+      : `<a class="mc ${st.cls}${d === t ? " mc-now" : ""}" href="${mbHref(uid, "/d/" + d)}" title="${esc(dLong(d) + ": " + st.label)}" aria-label="${esc(dLong(d) + ": " + st.label)}"><b>${k + 1}</b>${st.sym ? `<i>${st.sym}</i>` : ""}</a>`; }));
+  const cnt = cls => [...Array(n)].map((_, k) => mo + "-" + String(k + 1).padStart(2, "0")).filter(d => stateOf(d).cls === cls).length;
+  const wp = weekPay(workers.filter(w => w.active || att.some(a => a.worker_id === w.id && a.day >= ws)), att.filter(a => a.day >= ws && a.day <= addDays(ws, 6)), labour, wdays);
+  const todayDone = D[t] && t.slice(0, 7) === mo ? D[t] : null;
+  let h = (myUnit() ? installBanner() + `<div id="pwHelp"></div>` : "") + `<a class="btn ${todayDone ? "" : "pri"} block bigday" href="${mbHref(uid, "/d/" + t)}">${todayDone ? "Today's book ✓ saved" : "Fill today's book"}<span class="tiny">${esc(dLong(t))}</span></a>
+    <div class="card"><div class="sect" style="margin:0 0 8px"><button class="btn sm" id="moPrev" aria-label="Previous month">‹</button><h3 class="grow" style="text-align:center">${esc(monthName(mo))}</h3><button class="btn sm" id="moNext" aria-label="Next month" ${mo >= t.slice(0, 7) ? "disabled" : ""}>›</button></div>
+      <div class="mcal">${["S", "M", "T", "W", "T", "F", "S"].map((x, i) => `<span class="mch${i === 0 ? " sun" : ""}">${x}</span>`).join("")}${cells.join("")}</div>
+      <div class="legend"><span class="mc mc-done sm"><i>✓</i></span> Saved <span class="mc mc-hol sm"><i>H</i></span> Holiday <span class="mc mc-part sm"><i>…</i></span> Started <span class="mc mc-miss sm"><i>!</i></span> Not filled <span class="mc mc-sun sm"></span> Sunday</div>
+      <p class="small" style="margin:6px 0 0"><b>${cnt("mc-done")}</b> saved · <b>${cnt("mc-hol")}</b> holiday${cnt("mc-miss") + cnt("mc-part") ? ` · <b style="color:var(--red)">${cnt("mc-miss") + cnt("mc-part")}</b> not saved` : ""}</p></div>`;
+  h += `<div class="tiles">${can("mill_att") ? `<a class="tile money" href="${mbHref(uid, "/week")}"><div class="n num">${inr(wp.total)}</div><div class="l">Pay this week so far · ${esc(weekLabel(ws))}</div></a>` : ""}
+    <a class="tile money" href="${mbHref(uid, "/cash")}"><div class="n num">${inr(cashBal(cash))}</div><div class="l">Cash in hand</div></a></div>`;
+  h += `<div class="qa">${can("mill_att") ? qaItem(mbHref(uid, "/week"), "people", "Workers and pay", "#166534") : ""}${qaItem(mbHref(uid, "/sup"), "truck", "Wood suppliers", "#8a4a12")}${qaItem(mbHref(uid, "/cash"), "rupee", "Cash book", "#1d4ed8")}${myVehicles().length ? qaItem("#/m/veh", "truck", "My vehicle", "#6d4220") : ""}</div>`;
+  if (isMillRole() && !can("mill_att")) h += `<p class="small mut">Attendance is kept by the mill's supervisor.</p>`;
+  h += `<footer>Version ${APP_VERSION}</footer>`;
+  $("app").innerHTML = h; if (myUnit()) fillPwHelp();
+  $("moPrev").onclick = () => { S.mbMonth = {...(S.mbMonth || {}), [uid]: addMonths(mo, -1)}; renderMillUnit(uid); };
+  $("moNext").onclick = () => { const nx = addMonths(mo, 1); S.mbMonth = {...(S.mbMonth || {}), [uid]: nx >= t.slice(0, 7) ? null : nx}; renderMillUnit(uid); };
+}
+
+/* ---------- One day of one mill: five parts, then Save the day ---------- */
+async function renderMillDay(uid, day){
+  const h0 = here(), t = today();
+  if (day > t) { location.replace(mbHref(uid, "/d/" + t)); return; }
+  chrome("Day book", {back:true, nav:"mday"});
+  $("app").innerHTML = `<div class="empty">Loading…</div>`;
+  await loadMill();
+  if (here() !== h0) return;
+  const U = S.units.find(u => u.id === uid);
+  if (!U) { location.replace(myUnit() ? mbHref(myUnit(), "/d/" + day) : "#/m"); return; }
+  if (S.curUnit !== uid) { S.curUnit = uid; setNav(); }
+  chrome(U.name, {back:true, nav: day === t ? "mday" : "mhome", sub: dLong(day)});
+  let workers = [], att = [], labour = [], prod = [], inc = [], out = [], cash = [], sups = [], md = null, hol = [];
+  try {
+    [workers, labour, prod, inc, out, cash, sups, md, hol] = await Promise.all([
+      can("mill_att") ? q(sb.from("mill_workers").select("*").eq("unit_id", uid).order("name")) : [],
+      q(sb.from("mill_labour").select("*").eq("unit_id", uid).eq("day", day).order("id")),
+      q(sb.from("mill_production").select("*").eq("unit_id", uid).eq("day", day).order("id")),
+      q(sb.from("mill_incoming").select("*").eq("unit_id", uid).eq("day", day).order("id")),
+      q(sb.from("mill_outgoing").select("*").eq("unit_id", uid).eq("day", day).order("id")),
+      q(sb.from("v_mill_cash").select("*").eq("unit_id", uid).lte("day", day).order("day").order("created_at")),
+      q(sb.from("mill_suppliers").select("*").eq("unit_id", uid).order("name")),
+      q(sb.from("mill_days").select("*").eq("unit_id", uid).eq("day", day).maybeSingle()),
+      q(sb.from("holidays").select("*").eq("day", day))]);
+    if (workers.length) att = await q(sb.from("mill_attendance").select("*").in("worker_id", workers.map(w => w.id)).eq("day", day));
+  } catch(e) { if (here() === h0) $("app").innerHTML = `<div class="empty">${esc(errText(e))}</div>`; return; }
+  if (here() !== h0) return;
+  const edit = canBookDay(day), again = () => { if (here() === h0) renderMillDay(uid, day); };
+  const draft = lsGet(ndKey(uid, day)) || {}, nd = k => md ? !!md[k + "_none"] : !!draft[k];
+  const shownW = workers.filter(w => w.active || att.some(a => a.worker_id === w.id));
+  const activeW = workers.filter(w => w.active);
+  const recOf = w => att.find(a => a.worker_id === w.id);
+  const todayCash = cash.filter(x => x.day === day), before = cash.filter(x => x.day < day);
+  const done = {
+    att: nd("att") || (activeW.length ? activeW.every(w => recOf(w)) : labour.length > 0),
+    prod: nd("prod") || prod.length > 0, in: nd("in") || inc.length > 0, out: nd("out") || out.length > 0,
+    cash: nd("cash") || todayCash.length > 0};
+  const left = MB_STEPS.filter(([k]) => !done[k]).map(([, l]) => l);
+  const stepKey = (S.mbStep && S.mbStep[uid + day]) || (MB_STEPS.find(([k]) => !done[k]) || MB_STEPS[0])[0];
+  S.mbStep = {...(S.mbStep || {}), [uid + day]: stepKey};   // stay on this part while entries are added (a re-draw must not jump ahead)
+  const si = MB_STEPS.findIndex(([k]) => k === stepKey);
+  const supName = id => (sups.find(s => s.id === id) || {}).name || "Supplier";
+  const ndBtn = k => !edit ? "" : `<label class="ndrow"><input type="checkbox" data-nd="${k}" ${nd(k) ? "checked" : ""}> No data today (nothing to enter)</label>`;
+  const editBtn = (x, kind) => edit ? `<button class="btn sm" data-ed="${kind}|${x.id}">Edit</button>` : "";
+
+  let h = `<div class="daynav"><a class="btn sm" href="${mbHref(uid, "/d/" + addDays(day, -1))}" aria-label="Previous day">‹</a><a class="grow small" href="${mbHref(uid)}" style="text-align:center">${esc(dLong(day))}${day === t ? " · today" : ""}<br><span class="tiny mut">Month view</span></a>${day < t ? `<a class="btn sm" href="${mbHref(uid, "/d/" + addDays(day, 1))}" aria-label="Next day">›</a>` : `<span class="btn sm" aria-hidden="true" style="visibility:hidden">›</span>`}</div>`;
+  if (md) h += md.holiday ? `<div class="banner blue"><span class="grow"><b>Holiday.</b> Saved by ${esc(personName(md.created_by) || "someone")} at ${esc(hhmm(md.created_at))}.</span>${isOwner() || (md.created_by === S.me.id && day === t) ? `<button class="btn sm" id="dayOpen">Not a holiday</button>` : ""}</div>`
+    : `<div class="banner green"><span class="grow"><b>Day saved ✓</b> by ${esc(personName(md.created_by) || "someone")} at ${esc(hhmm(md.created_at))}.${edit ? " You can still add or correct entries." : ""}</span>${isOwner() ? `<button class="btn sm" id="dayOpen">Reopen</button>` : ""}</div>`;
+  else if (!edit) h += `<div class="banner red"><span class="grow"><b>Not saved.</b> Only the owner can fill or correct an earlier day.</span></div>`;
+  else if (isSunday(day) || hol.length) h += `<div class="banner amber"><span class="grow">${hol.length ? "Holiday: <b>" + esc(hol[0].name) + "</b>." : "Sunday."} Is the mill closed today?</span><button class="btn sm" id="dayHol">Mark holiday</button></div>`;
+  if (!md || !md.holiday) {
+    h += `<label class="f" style="margin-bottom:10px"><span>Supervisor's note: what you did today and where you went</span><textarea class="in" id="dayNote" ${edit ? "" : "disabled"} placeholder="e.g. Went to Anakapalli for blades; two loads came from Ramu">${esc(md ? md.note || "" : draft.note || "")}</textarea></label>`;
+    h += `<div class="steps" role="tablist">${MB_STEPS.map(([k, l], i) => `<button type="button" role="tab" class="step${k === stepKey ? " on" : ""}${done[k] ? " ok" : ""}" data-step="${k}" aria-selected="${k === stepKey}"><i>${done[k] ? "✓" : i + 1}</i><span>${l}</span></button>${i < 4 ? `<span class="arr" aria-hidden="true">›</span>` : ""}`).join("")}</div>`;
+    h += `<div class="card steppane">`;
+    if (stepKey === "att") {
+      const c = {present:0, half:0, absent:0}; att.forEach(a => c[a.mark]++);
+      const row = w => { const r = recOf(w); return `<div class="wrow"><button type="button" class="wname grow" data-wmore="${w.id}" ${edit ? "" : "disabled"}><b>${esc(w.name)}</b>${r && r.overtime ? ' <span class="pill ot">OT</span>' : ""}<span class="tiny mut" style="display:block">${esc([w.work, w.daily_wage != null ? inr(w.daily_wage) + "/day" : ""].filter(Boolean).join(" · "))}${r && r.note ? " · " + esc(r.note) : ""}</span></button>
+        ${edit ? `<div class="seg att3 wseg">${Object.entries(MARK).map(([k, m]) => `<button type="button" class="segb am-btn-${k}" data-wm="${w.id}|${k}" aria-pressed="${!!r && r.mark === k}" aria-label="${esc(w.name)}: ${m.l}">${m.s}</button>`).join("")}</div>` : cellHtml(workerState(day, r, null, w), r)}</div>`; };
+      h += `<div class="sect" style="margin:0 0 4px"><h3>1 · Attendance</h3>${can("mill_att") ? `<a class="small" href="${mbHref(uid, "/week")}">Week and pay →</a>` : ""}</div>`;
+      if (!can("mill_att")) h += `<p class="small mut">Attendance is marked by the mill's supervisor.</p>`;
+      else h += `<p class="small" style="margin:0 0 6px"><b>${att.length}</b> of ${shownW.length} marked${att.length ? ` · <span style="color:#166534">P ${c.present}</span>${c.half ? ` · <span style="color:#854d0e">½ ${c.half}</span>` : ""}${c.absent ? ` · <span style="color:#991b1b">A ${c.absent}</span>` : ""}` : ""}</p>
+        ${shownW.length ? shownW.map(row).join("") : `<p class="small mut">No workers yet.</p>`}
+        ${edit ? `<div class="row" style="margin-top:8px"><button class="btn sm" id="addWorker">+ Add worker</button><span class="tiny mut grow">Tap P, ½ or A. Tap a name for OT or a note.</span></div>` : ""}`;
+      h += `<div class="sect" style="margin:14px 0 4px"><h3 style="font-size:16px">Outside labourers</h3>${edit ? `<button class="btn sm" id="addLab">+ Labourers</button>` : ""}</div>
+        ${labour.length ? labour.map(l => `<div class="eline"><span class="grow"><b>${esc(l.men)} ${l.men === 1 ? "man" : "men"}</b>${l.work ? " · " + esc(l.work) : ""}${l.note ? `<span class="tiny mut" style="display:block">${esc(l.note)}</span>` : ""}</span>${l.amount != null ? `<b class="num">${inr(l.amount)}</b>` : ""}${editBtn(l, "lab")}</div>`).join("") : `<p class="small mut" style="margin:0">None today.</p>`}`;
+    } else if (stepKey === "prod") {
+      h += `<div class="sect" style="margin:0 0 4px"><h3>2 · Production</h3>${edit ? `<button class="btn sm pri" id="addProd">+ Production</button>` : ""}</div><p class="tiny mut" style="margin:0 0 6px">What the mill cut today and how much.</p>
+        ${prod.length ? prod.map(x => `<div class="eline"><span class="grow"><b>${esc(x.item)}</b>${x.note ? `<span class="tiny mut" style="display:block">${esc(x.note)}</span>` : ""}</span><b class="num">${esc(qn(x.qty))} ${esc(x.qty_unit)}</b>${editBtn(x, "prod")}</div>`).join("") : `<p class="small mut" style="margin:0">Nothing entered.</p>`}`;
+    } else if (stepKey === "in") {
+      const tot = inc.reduce((a, x) => a + Number(x.amount || 0), 0);
+      h += `<div class="sect" style="margin:0 0 4px"><h3>3 · Incoming loads</h3>${edit ? `<button class="btn sm pri" id="addIn">+ Incoming load</button>` : ""}</div><p class="tiny mut" style="margin:0 0 6px">Wood brought into the mill: from whom, how much, the rate.</p>
+        ${inc.length ? inc.map(x => `<div class="eline"><span class="grow"><b>${esc(x.wood)}</b> · ${esc(qn(x.qty))} ${esc(x.qty_unit)}<span class="tiny mut" style="display:block">${esc([x.supplier_id ? supName(x.supplier_id) : x.from_name, x.vehicle_no, x.rate != null ? "@ " + inr(x.rate) + "/" + x.qty_unit : "rate not set", x.note].filter(Boolean).join(" · "))}</span></span>${x.amount != null ? `<b class="num">${inr(x.amount)}</b>` : ""}${editBtn(x, "in")}</div>`).join("") + (tot ? `<div class="tot"><span>Total</span><b class="num">${inr(tot)}</b></div>` : "") : `<p class="small mut" style="margin:0">No loads came in.</p>`}`;
+    } else if (stepKey === "out") {
+      const rec = out.reduce((a, x) => a + Number(x.amount_received || 0), 0);
+      h += `<div class="sect" style="margin:0 0 4px"><h3>4 · Outgoing loads</h3>${edit ? `<button class="btn sm pri" id="addOut">+ Outgoing load</button>` : ""}</div><p class="tiny mut" style="margin:0 0 6px">What left the mill and the money received (it goes into the cash book).</p>
+        ${out.length ? out.map(x => `<div class="eline"><span class="grow"><b>${esc(x.item)}</b> · ${esc(qn(x.qty))} ${esc(x.qty_unit)}<span class="tiny mut" style="display:block">${esc([x.buyer ? "to " + x.buyer : "", x.vehicle_no, x.note].filter(Boolean).join(" · "))}</span></span>${Number(x.amount_received) ? `<b class="num">${inr(x.amount_received)}</b>` : `<span class="small mut">no money</span>`}${editBtn(x, "out")}</div>`).join("") + (rec ? `<div class="tot"><span>Money received</span><b class="num">${inr(rec)}</b></div>` : "") : `<p class="small mut" style="margin:0">Nothing went out.</p>`}`;
+    } else {
+      const open = cashBal(before), inT = todayCash.filter(x => x.direction === "in").reduce((a, x) => a + Number(x.amount), 0), outT = todayCash.filter(x => x.direction === "out" && !x.by_owner).reduce((a, x) => a + Number(x.amount), 0);
+      h += `<div class="sect" style="margin:0 0 4px"><h3>5 · Cash book</h3><a class="small" href="${mbHref(uid, "/cash")}">All days →</a></div>
+        <div class="tot"><span>Cash in hand at the start of the day</span><b class="num">${inr(open)}</b></div>
+        ${todayCash.length ? todayCash.map(x => `<div class="eline"><span class="grow"><b>${esc(x.category)}</b>${x.supplier_id ? " · " + esc(supName(x.supplier_id)) : ""}${x.by_owner ? ' <span class="pill grey">paid by owner</span>' : ""}<span class="tiny mut" style="display:block">${esc(x.description || "")}${x.source === "sale" ? " (from Outgoing)" : ""}</span></span><b class="num" style="color:${x.direction === "in" ? "var(--green)" : "var(--red)"}">${x.direction === "in" ? "+" : "−"}${inr(x.amount)}</b>${x.source === "cash" ? editBtn(x, "cash") : ""}</div>`).join("") : `<p class="small mut" style="margin:6px 0">No money in or out.</p>`}
+        <div class="tot"><span>In today</span><span class="num" style="color:var(--green)">+${inr(inT)}</span></div><div class="tot"><span>Out today</span><span class="num" style="color:var(--red)">−${inr(outT)}</span></div>
+        <div class="tot big"><span>Cash in hand at the end of the day</span><span class="num">${inr(Math.round((open + inT - outT) * 100) / 100)}</span></div>
+        ${edit ? `<div class="row" style="margin-top:10px"><button class="btn pri grow" id="cashIn">+ Cash in</button><button class="btn grow" id="cashOut">+ Cash out</button></div>` : ""}
+        <p class="tiny mut" style="margin:8px 0 0">An advance the owner paid directly (not from the mill cash) is kept in the supplier's account but not taken from the cash in hand.</p>`;
+    }
+    if (stepKey !== "att" || can("mill_att")) h += ndBtn(stepKey);
+    h += `<div class="row" style="margin-top:12px">${si > 0 ? `<button class="btn" data-step="${MB_STEPS[si - 1][0]}">‹ ${MB_STEPS[si - 1][1]}</button>` : ""}<span class="grow"></span>${si < 4 ? `<button class="btn ${done[stepKey] ? "pri" : ""}" data-step="${MB_STEPS[si + 1][0]}">${MB_STEPS[si + 1][1]} ›</button>` : ""}</div></div>`;
+    if (edit && !md) h += `<button class="btn ${left.length ? "" : "pri"} block" id="daySave" style="margin-top:4px">Save the day</button><p class="tiny mut" style="text-align:center;margin:6px 0 0">${left.length ? "Still to do: " + esc(left.join(", ")) + ". Fill each part or tick “No data today”." : "All five parts are done."}</p>${isSunday(day) || hol.length ? "" : `<p style="text-align:center;margin:6px 0 0"><button type="button" class="linkbtn" id="dayHol">Mill closed this day? Save it as a holiday</button></p>`}`;
+    else if (md && edit) h += `<button class="btn block" id="dayUpdate" style="margin-top:4px">Save the note and “No data” marks</button>`;
+  }
+  $("app").innerHTML = h;
+
+  // ---- wiring
+  document.querySelectorAll("[data-step]").forEach(b => b.onclick = () => { S.mbStep = {...(S.mbStep || {}), [uid + day]: b.dataset.step}; saveDraft(); again(); });
+  const saveDraft = () => { if (md) return; const n = $("dayNote"); lsSet(ndKey(uid, day), {...(lsGet(ndKey(uid, day)) || {}), note: n ? n.value : draft.note}); };
+  const note = $("dayNote"); if (note && !md) note.oninput = saveDraft;
+  document.querySelectorAll("[data-nd]").forEach(c => c.onchange = async () => {
+    const k = c.dataset.nd;
+    const has = {att: att.length + labour.length, prod: prod.length, in: inc.length, out: out.length, cash: todayCash.length}[k];
+    if (c.checked && has) { c.checked = false; return toast("There are entries in this part already. Remove them first, or leave “No data” off.", true); }
+    if (md) { try { await q(sb.from("mill_days").update({[k + "_none"]: c.checked}).eq("id", md.id)); } catch(e) { toast(errText(e), true); } return again(); }
+    lsSet(ndKey(uid, day), {...(lsGet(ndKey(uid, day)) || {}), [k]: c.checked, note: note ? note.value : draft.note}); again();
+  });
+  const close = async holiday => {
+    const d0 = lsGet(ndKey(uid, day)) || {};
+    const rec = {unit_id: uid, day, holiday, att_none: !!d0.att, prod_none: !!d0.prod, in_none: !!d0.in, out_none: !!d0.out, cash_none: !!d0.cash, note: (note ? note.value.trim() : d0.note) || null};
+    try { await q(sb.from("mill_days").insert(rec)); lsSet(ndKey(uid, day), null); toast(holiday ? "Saved as a holiday." : "Day saved."); again(); }
+    catch(e) { toast(errText(e), true); }
+  };
+  if ($("daySave")) $("daySave").onclick = () => { if (left.length) return toast("Still to do: " + left.join(", ") + ".", true); close(false); };
+  if ($("dayHol")) $("dayHol").onclick = () => { if (confirm("Save " + dLong(day) + " as a holiday (mill closed)?")) close(true); };
+  if ($("dayUpdate")) $("dayUpdate").onclick = async () => { try { await q(sb.from("mill_days").update({note: note.value.trim() || null}).eq("id", md.id)); toast("Saved."); again(); } catch(e) { toast(errText(e), true); } };
+  if ($("dayOpen")) $("dayOpen").onclick = async () => { if (!confirm(md.holiday ? "This day is not a holiday? It opens again for filling." : "Reopen this day? Its entries stay; it can be saved again.")) return;
+    try { await q(sb.from("mill_days").delete().eq("id", md.id)); lsSet(ndKey(uid, day), {att: md.att_none, prod: md.prod_none, in: md.in_none, out: md.out_none, cash: md.cash_none, note: md.note}); toast("Opened."); again(); } catch(e) { toast(errText(e), true); } };
+  // attendance
+  document.querySelectorAll("[data-wm]").forEach(b => b.onclick = async () => { const [wid, mark] = b.dataset.wm.split("|"), w = workers.find(x => x.id === Number(wid)), r = recOf(w);
+    if (r && r.mark === mark) return;
+    const row = document.querySelectorAll(`[data-wm^="${wid}|"]`); if ([...row].some(x => x.disabled)) return;
+    row.forEach(x => { x.setAttribute("aria-pressed", x === b); x.disabled = true; }); await markWorker(w, day, r, mark); again(); });
+  document.querySelectorAll("[data-wmore]").forEach(b => b.onclick = async () => { const w = workers.find(x => x.id === Number(b.dataset.wmore)); if (await workerDayForm(w, day, recOf(w))) again(); });
+  if ($("addWorker")) $("addWorker").onclick = async () => { if (await workerForm(null, uid)) again(); };
+  if ($("addLab")) $("addLab").onclick = async () => { if (await labourForm(uid, day, null)) again(); };
+  if ($("addProd")) $("addProd").onclick = async () => { if (await prodForm(uid, day, null)) again(); };
+  if ($("addIn")) $("addIn").onclick = async () => { if (await incomingForm(uid, day, null, sups)) again(); };
+  if ($("addOut")) $("addOut").onclick = async () => { if (await outgoingForm(uid, day, null)) again(); };
+  if ($("cashIn")) $("cashIn").onclick = async () => { if (await cashForm(uid, day, null, "in", sups)) again(); };
+  if ($("cashOut")) $("cashOut").onclick = async () => { if (await cashForm(uid, day, null, "out", sups)) again(); };
+  document.querySelectorAll("[data-ed]").forEach(b => b.onclick = async () => { const [kind, id] = b.dataset.ed.split("|"), n = Number(id); let ok = false;
+    if (kind === "lab") ok = await labourForm(uid, day, labour.find(x => x.id === n));
+    if (kind === "prod") ok = await prodForm(uid, day, prod.find(x => x.id === n));
+    if (kind === "in") ok = await incomingForm(uid, day, inc.find(x => x.id === n), sups);
+    if (kind === "out") ok = await outgoingForm(uid, day, out.find(x => x.id === n));
+    if (kind === "cash") { const x = todayCash.find(z => z.id === n && z.source === "cash"); ok = await cashForm(uid, day, x, x.direction, sups); }
+    if (ok) again(); });
+}
+/* The day book's forms. Each returns true when something was saved or removed. */
+async function dropRow(table, x, what){
+  if (!confirm("Remove this " + what + "?")) return false;
+  try { await q(sb.from(table).delete().eq("id", x.id)); toast("Removed."); return true; } catch(e) { toast(errText(e), true); return false; }
+}
+async function saveRow(table, x, rec, msg){
+  try { if (x) await q(sb.from(table).update(rec).eq("id", x.id)); else await q(sb.from(table).insert(rec)); toast(msg); return true; }
+  catch(e) { toast(errText(e), true); return false; }
+}
+const posNum = (v, label) => { const n = Number(v); if (!(n > 0)) { toast("Enter " + label + " (more than 0).", true); return null; } return n; };
+async function labourForm(uid, day, x){
+  const v = await sheet({title: x ? "Edit outside labourers" : "Outside labourers", intro:"People called for the day, not on the attendance sheet.", fields:[
+    {id:"men", label:"How many", type:"number", step:"1", min:1, value: x?.men ?? "", required:true},
+    {id:"work", label:"Work", type:"text", value: x?.work ?? "", placeholder:"e.g. Loading logs, unloading planks"},
+    {id:"amount", label:"Paid to them (₹, optional)", type:"number", min:0, value: x?.amount ?? ""},
+    ...(x ? [] : [{id:"fromCash", label:"Paid now from the mill cash (adds it to Cash out)", type:"check", value:true}]),
+    {id:"note", label:"Note (optional)", type:"text", value: x?.note ?? ""}], ok:"Save", danger: x && canDropEntry(x, day) ? "Remove" : null});
+  if (!v) return false;
+  if (v.__danger) return dropRow("mill_labour", x, "entry");
+  const men = Number(v.men); if (!(men >= 1 && Number.isInteger(men))) { toast("Enter how many (a whole number).", true); return false; }
+  const rec = {unit_id: uid, day, men, work: v.work || null, amount: v.amount === "" ? null : Number(v.amount), note: v.note || null};
+  if (!await saveRow("mill_labour", x, rec, "Saved.")) return false;
+  if (!x && v.fromCash && rec.amount > 0) await saveRow("mill_cash", null, {unit_id: uid, day, direction:"out", amount: rec.amount, category:"Outside labour", description: men + (men === 1 ? " man" : " men") + (rec.work ? " · " + rec.work : "")}, "Saved, and added to Cash out.");
+  return true;
+}
+async function prodForm(uid, day, x){
+  const items = await pastWords("mill_production", "item", uid);
+  const v = await sheet({title: x ? "Edit production" : "Production", fields:[
+    {id:"item", label:"What was cut", type:"text", value: x?.item ?? "", required:true, list: items, placeholder:"e.g. Planks 3 × 2, battens, firewood"},
+    {id:"qty", label:"How much", type:"number", min:0, value: x?.qty ?? "", required:true},
+    {id:"qty_unit", label:"Unit", type:"select", options: unitsList("prod", x?.qty_unit), value: x?.qty_unit ?? "CFT"},
+    {id:"note", label:"Note (optional)", type:"text", value: x?.note ?? ""}], ok:"Save", danger: x && canDropEntry(x, day) ? "Remove" : null});
+  if (!v) return false;
+  if (v.__danger) return dropRow("mill_production", x, "entry");
+  const qty = posNum(v.qty, "how much"); if (qty == null) return false;
+  return saveRow("mill_production", x, {unit_id: uid, day, item: v.item.replace(/\s+/g, " "), qty, qty_unit: v.qty_unit, note: v.note || null}, "Saved.");
+}
+async function supplierPick(uid, v, sups){
+  if (v.sup === "new") {
+    const name = (v.new_sup || "").replace(/\s+/g, " ").trim(); if (!name) { toast("Write the new supplier's name.", true); return undefined; }
+    try { const r = await q(sb.from("mill_suppliers").insert({unit_id: uid, name}).select("id").single()); return r.id; }
+    catch(e) { const ex = sups.find(s => s.name.toLowerCase() === name.toLowerCase()); if (ex) return ex.id; toast(errText(e), true); return undefined; }
+  }
+  return v.sup && v.sup !== "other" ? Number(v.sup) : null;
+}
+async function incomingForm(uid, day, x, sups){
+  const woods = await pastWords("mill_incoming", "wood", uid), act = sups.filter(s => s.active || (x && s.id === x.supplier_id));
+  const pr = sheet({title: x ? "Edit incoming load" : "Incoming load", fields:[
+    {id:"sup", label:"From (supplier)", type:"select", options:[...act.map(s => [s.id, s.name]), ["new", "+ New supplier"], ["other", "Someone else (just type the name)"]], value: x ? (x.supplier_id ?? "other") : (act[0] ? act[0].id : "new")},
+    {id:"new_sup", label:"New supplier's name", type:"text", showIf:["sup", "new"], required:true},
+    {id:"from_name", label:"Name", type:"text", value: x?.from_name ?? "", showIf:["sup", "other"], required:true},
+    {id:"vehicle_no", label:"Vehicle number (optional)", type:"text", value: x?.vehicle_no ?? "", placeholder:"e.g. AP31TB4455"},
+    {id:"wood", label:"Wood", type:"text", value: x?.wood ?? "", required:true, list: [...new Set([...woods, ...(S.woods || [])])]},
+    {id:"qty", label:"How much", type:"number", min:0, value: x?.qty ?? "", required:true},
+    {id:"qty_unit", label:"Unit", type:"select", options: unitsList("in", x?.qty_unit), value: x?.qty_unit ?? "Kg"},
+    {id:"rate", label:"Rate (₹ per unit, optional)", type:"number", min:0, value: x?.rate ?? "", hint:"The owner or the mill can set it later."},
+    {id:"calc", type:"html", html:`<div id="inCalc"></div>`},
+    {id:"note", label:"Note (optional)", type:"text", value: x?.note ?? ""}], ok:"Save", danger: x && canDropEntry(x, day) ? "Remove" : null});
+  liveCalc("inCalc", ["qty", "rate", "qty_unit"], () => sv("rate") === "" ? "" : calcRows([["Amount", Math.round(Number(sv("qty") || 0) * Number(sv("rate") || 0) * 100) / 100, true]]));
+  const v = await pr;
+  if (!v) return false;
+  if (v.__danger) return dropRow("mill_incoming", x, "load");
+  const qty = posNum(v.qty, "how much"); if (qty == null) return false;
+  const sid = await supplierPick(uid, v, sups); if (sid === undefined) return false;
+  return saveRow("mill_incoming", x, {unit_id: uid, day, supplier_id: sid, from_name: sid ? null : v.from_name.replace(/\s+/g, " "), vehicle_no: v.vehicle_no ? v.vehicle_no.toUpperCase().replace(/\s+/g, "") : null,
+    wood: v.wood.replace(/\s+/g, " "), qty, qty_unit: v.qty_unit, rate: v.rate === "" ? null : Number(v.rate), note: v.note || null}, "Saved.");
+}
+async function outgoingForm(uid, day, x){
+  const items = await pastWords("mill_outgoing", "item", uid), buyers = await pastWords("mill_outgoing", "buyer", uid);
+  const v = await sheet({title: x ? "Edit outgoing load" : "Outgoing load", fields:[
+    {id:"item", label:"What went out", type:"text", value: x?.item ?? "", required:true, list: items, placeholder:"e.g. Firewood, planks, sawdust"},
+    {id:"qty", label:"How much", type:"number", min:0, value: x?.qty ?? "", required:true},
+    {id:"qty_unit", label:"Unit", type:"select", options: unitsList("out", x?.qty_unit), value: x?.qty_unit ?? "Tons"},
+    {id:"buyer", label:"To whom (optional)", type:"text", value: x?.buyer ?? "", list: buyers},
+    {id:"vehicle_no", label:"Vehicle number (optional)", type:"text", value: x?.vehicle_no ?? ""},
+    {id:"amount_received", label:"Money received (₹)", type:"number", min:0, value: x?.amount_received ?? 0, hint:"It is added to the cash book as money in."},
+    {id:"note", label:"Note (optional)", type:"text", value: x?.note ?? ""}], ok:"Save", danger: x && canDropEntry(x, day) ? "Remove" : null});
+  if (!v) return false;
+  if (v.__danger) return dropRow("mill_outgoing", x, "load");
+  const qty = posNum(v.qty, "how much"); if (qty == null) return false;
+  return saveRow("mill_outgoing", x, {unit_id: uid, day, item: v.item.replace(/\s+/g, " "), qty, qty_unit: v.qty_unit, buyer: v.buyer || null, vehicle_no: v.vehicle_no ? v.vehicle_no.toUpperCase().replace(/\s+/g, "") : null,
+    amount_received: Number(v.amount_received) || 0, note: v.note || null}, "Saved.");
+}
+async function cashForm(uid, day, x, dir, sups, preset = {}){
+  const cats = dir === "in" ? CASH_IN : CASH_OUT, act = sups.filter(s => s.active || (x && s.id === x.supplier_id));
+  const v = await sheet({title: (x ? "Edit " : "") + (dir === "in" ? "Cash in" : "Cash out"), intro: dir === "in" ? "Money that came into the mill's cash." : "Money paid out of the mill's cash.", fields:[
+    ...(isOwner() && !x && preset.anyDay ? [{id:"day", label:"Date", type:"date", value: day, required:true}] : []),
+    {id:"category", label: dir === "in" ? "From" : "For", type:"choice", options:(x && !cats.includes(x.category) ? [x.category] : []).concat(cats).map(c => [c, c]), value: x?.category ?? preset.category ?? cats[0], required:true},
+    ...(dir === "out" ? [{id:"sup", label:"Supplier", type:"select", options:[...act.map(s => [s.id, s.name]), ["new", "+ New supplier"]], value: x?.supplier_id ?? preset.supplier_id ?? (act[0] ? act[0].id : "new"), showIf:["category", "Advance to supplier"]},
+      {id:"new_sup", label:"New supplier's name", type:"text", showIf:["sup", "new"], required:true},
+      {id:"by_owner", label:"The owner paid this directly (not from the mill cash)", type:"check", value: !!x?.by_owner, showIf:["category", "Advance to supplier"]}] : []),
+    {id:"amount", label:"Amount (₹)", type:"number", min:0, value: x?.amount ?? "", required:true},
+    {id:"description", label:"Details (optional)", type:"text", value: x?.description ?? "", placeholder: dir === "in" ? "e.g. Given by Aditya garu" : "e.g. Rope, diesel for the saw, tea"}], ok:"Save", danger: x && canDropEntry(x, day) ? "Remove" : null});
+  if (!v) return false;
+  if (v.__danger) return dropRow("mill_cash", x, "entry");
+  const amount = posNum(v.amount, "the amount"); if (amount == null) return false;
+  const adv = dir === "out" && v.category === "Advance to supplier";
+  const sid = adv ? await supplierPick(uid, v, sups) : null; if (sid === undefined) return false;
+  if (adv && !sid) { toast("Choose the supplier.", true); return false; }
+  return saveRow("mill_cash", x, {unit_id: uid, day: v.day || (x ? x.day : day), direction: dir, amount, category: v.category, supplier_id: sid, by_owner: adv && !!v.by_owner, description: v.description || null}, "Saved.");
+}
+
+/* ---------- Workers and the week's pay (Sunday to Saturday), with PDF, Excel and WhatsApp ---------- */
+async function renderMillWeek(uid){
+  const h0 = here(), t = today(), ws = (S.mwWeek && S.mwWeek[uid]) || weekStartOf(t), we = addDays(ws, 6), days = weekDays(ws);
+  chrome("Week", {back:true, nav:"matt"});
+  $("app").innerHTML = `<div class="empty">Loading…</div>`;
+  await loadMill();
+  if (here() !== h0) return;
+  const U = S.units.find(u => u.id === uid); if (!U) { location.replace("#/m"); return; }
+  if (S.curUnit !== uid) { S.curUnit = uid; setNav(); }
+  chrome(U.name, {back:true, nav:"matt", sub:"Week · " + weekLabel(ws)});
+  let workers = [], att = [], labour = [], prod = [], inc = [], out = [], cash = [], mdays = [], hols = [];
+  try {
+    const wk = tb => q(sb.from(tb).select("*").eq("unit_id", uid).gte("day", ws).lte("day", we).order("day").order("id"));
+    [workers, labour, prod, inc, out, cash, mdays, hols] = await Promise.all([q(sb.from("mill_workers").select("*").eq("unit_id", uid).order("name")), wk("mill_labour"), wk("mill_production"), wk("mill_incoming"), wk("mill_outgoing"),
+      q(sb.from("v_mill_cash").select("*").eq("unit_id", uid).gte("day", ws).lte("day", we)), q(sb.from("mill_days").select("day,holiday").eq("unit_id", uid).gte("day", ws).lte("day", we)), q(sb.from("holidays").select("*").gte("day", ws).lte("day", we))]);
+    if (workers.length) att = await q(sb.from("mill_attendance").select("*").in("worker_id", workers.map(w => w.id)).gte("day", ws).lte("day", we));
+  } catch(e) { if (here() === h0) $("app").innerHTML = `<div class="empty">${esc(errText(e))}</div>`; return; }
+  if (here() !== h0) return;
+  const shown = workers.filter(w => w.active || att.some(a => a.worker_id === w.id)), recOf = (w, d) => att.find(a => a.worker_id === w.id && a.day === d);
+  const H = Object.fromEntries(hols.map(x => [x.day, x])); mdays.filter(x => x.holiday).forEach(x => { H[x.day] = H[x.day] || {name:"Mill holiday"}; });
+  const P = weekPay(shown, att, labour, days);
+  const sumBy = (rows, key, val) => { const o = {}; rows.forEach(r => { const k = key(r); o[k] = (o[k] || 0) + Number(val(r) || 0); }); return Object.entries(o); };
+  const prodSum = sumBy(prod, r => r.item + "|" + r.qty_unit, r => r.qty), inSum = sumBy(inc, r => r.wood + "|" + r.qty_unit, r => r.qty), outSum = sumBy(out, r => r.item + "|" + r.qty_unit, r => r.qty);
+  const inAmt = inc.reduce((a, x) => a + Number(x.amount || 0), 0), recd = out.reduce((a, x) => a + Number(x.amount_received || 0), 0);
+  const cIn = cash.filter(x => x.direction === "in").reduce((a, x) => a + Number(x.amount), 0), cOut = cash.filter(x => x.direction === "out" && !x.by_owner).reduce((a, x) => a + Number(x.amount), 0);
+  const inWeek = t >= ws && t <= we;
+  let h = `<div class="card"><div class="sect" style="margin:0"><button class="btn sm" id="mwPrev" aria-label="Previous week">‹</button><h3 class="grow" style="text-align:center">${esc(weekLabel(ws))}</h3><button class="btn sm" id="mwNext" aria-label="Next week" ${inWeek ? "disabled" : ""}>›</button></div>
+    <p class="tiny mut" style="text-align:center;margin:4px 0 0">Sunday to Saturday${inWeek ? " · this week, so far" : ""}</p></div>
+    <div class="tiles"><div class="tile money"><div class="n num">${inr(P.total)}</div><div class="l">Pay for the week</div></div><div class="tile"><div class="n num" style="font-size:21px">${inr(P.workers)}</div><div class="l">Workers</div></div><div class="tile"><div class="n num" style="font-size:21px">${inr(P.lab)}</div><div class="l">Outside labour${P.men ? " · " + P.men + " men" : ""}</div></div></div>
+    ${P.missingWage.length ? `<div class="banner amber"><span class="grow">No daily wage yet for <b>${esc(P.missingWage.join(", "))}</b>. Tap the name to set it.</span></div>` : ""}
+    <div class="card flush" style="overflow-x:auto"><table class="t attg"><thead><tr><th>Worker</th>${days.map(d => `<th class="c${d === t ? " today" : ""}">${esc(wdName(d).slice(0, 2))}<div class="tiny mut">${esc(dNum(d).split(" ")[0])}</div></th>`).join("")}<th class="r">Pay</th></tr></thead><tbody>
+    ${P.rows.length ? P.rows.map(r => `<tr><td><button type="button" class="wname" data-wedit="${r.w.id}"><b>${esc(r.w.name)}</b></button><div class="tiny mut"><b class="num" style="color:var(--ink)">${esc(daysTxt(r.worked))}</b> day${r.worked === 1 ? "" : "s"}${r.ot ? " · OT " + r.ot : ""} · ${r.w.daily_wage != null ? inr(r.w.daily_wage) + "/day" : "no wage"}${r.w.ot_amount != null && r.ot ? " · OT " + inr(r.w.ot_amount) : ""} = <b class="num" style="color:var(--ink)">${inr(r.pay)}</b></div></td>
+      ${days.map(d => { const rec = recOf(r.w, d); return `<td class="c">${cellHtml(workerState(d, rec, H[d], r.w), rec)}</td>`; }).join("")}<td class="r num"><b>${inr(r.pay)}</b>${r.otPay ? `<div class="tiny mut">incl. OT ${inr(r.otPay)}</div>` : ""}</td></tr>`).join("") : `<tr><td colspan="9" class="mut">No workers yet.</td></tr>`}
+    ${labour.length ? `<tr><td colspan="9" class="small" style="font-weight:700;background:#f7f3ee">Outside labourers</td></tr>` + labour.map(l => `<tr><td colspan="8">${esc(wdName(l.day))} ${esc(dNum(l.day))} · ${esc(l.men)} ${l.men === 1 ? "man" : "men"}${l.work ? " · " + esc(l.work) : ""}</td><td class="r num">${l.amount != null ? inr(l.amount) : "—"}</td></tr>`).join("") : ""}
+    <tr><td colspan="8"><b>Total for the week</b></td><td class="r num"><b>${inr(P.total)}</b></td></tr></tbody></table></div>
+    ${attLegend()}
+    <p class="hint">Pay = daily wage × days (a half day is half) + the OT amount for each OT day. Tap a name to set the daily wage and the OT amount.</p>
+    <div class="row" style="margin:10px 0"><button class="btn pri grow" id="mwPdf">Share PDF</button><button class="btn grow" id="mwWa">WhatsApp</button><button class="btn grow" id="mwXlsx">Excel</button></div>
+    <div class="row" style="margin:0 0 12px"><button class="btn sm" id="addWorker">+ Add worker</button></div>
+    <div class="card"><h3>The week at a glance</h3>
+      <div class="small mut" style="font-weight:700;margin-top:6px">Production</div>${prodSum.length ? prodSum.map(([k, v]) => `<div class="tot"><span>${esc(k.split("|")[0])}</span><span class="num">${esc(qn(v))} ${esc(k.split("|")[1])}</span></div>`).join("") : `<p class="small mut" style="margin:2px 0">—</p>`}
+      <div class="small mut" style="font-weight:700;margin-top:8px">Incoming wood</div>${inSum.length ? inSum.map(([k, v]) => `<div class="tot"><span>${esc(k.split("|")[0])}</span><span class="num">${esc(qn(v))} ${esc(k.split("|")[1])}</span></div>`).join("") + (inAmt ? `<div class="tot"><span>Amount</span><b class="num">${inr(inAmt)}</b></div>` : "") : `<p class="small mut" style="margin:2px 0">—</p>`}
+      <div class="small mut" style="font-weight:700;margin-top:8px">Outgoing</div>${outSum.length ? outSum.map(([k, v]) => `<div class="tot"><span>${esc(k.split("|")[0])}</span><span class="num">${esc(qn(v))} ${esc(k.split("|")[1])}</span></div>`).join("") + `<div class="tot"><span>Money received</span><b class="num">${inr(recd)}</b></div>` : `<p class="small mut" style="margin:2px 0">—</p>`}
+      <div class="small mut" style="font-weight:700;margin-top:8px">Cash book</div><div class="tot"><span>In</span><span class="num" style="color:var(--green)">+${inr(cIn)}</span></div><div class="tot"><span>Out</span><span class="num" style="color:var(--red)">−${inr(cOut)}</span></div>
+      <p class="small" style="margin:8px 0 0">Days saved: <b>${mdays.length}</b> of ${days.filter(d => d <= t).length}</p></div>`;
+  $("app").innerHTML = h;
+  const again = () => { if (here() === h0) renderMillWeek(uid); };
+  $("mwPrev").onclick = () => { S.mwWeek = {...(S.mwWeek || {}), [uid]: addDays(ws, -7)}; renderMillWeek(uid); };
+  $("mwNext").onclick = () => { const n = addDays(ws, 7); S.mwWeek = {...(S.mwWeek || {}), [uid]: n >= weekStartOf(t) ? null : n}; renderMillWeek(uid); };
+  document.querySelectorAll("[data-wedit]").forEach(b => b.onclick = async () => { if (await workerForm(workers.find(x => x.id === Number(b.dataset.wedit)), uid)) again(); });
+  $("addWorker").onclick = async () => { if (await workerForm(null, uid)) again(); };
+  const text = () => [`*${U.name}* · pay for ${weekLabel(ws)}`, ...P.rows.filter(r => r.worked || r.ot).map(r => `${r.w.name}: ${daysTxt(r.worked)} day${r.worked === 1 ? "" : "s"}${r.ot ? " + OT " + r.ot : ""} = ${inr(r.pay)}`),
+    ...(labour.length ? [`Outside labour (${P.men} men): ${inr(P.lab)}`] : []), `*Total: ${inr(P.total)}*`, ...(P.missingWage.length ? ["No wage set for: " + P.missingWage.join(", ")] : [])].join("\n");
+  $("mwWa").onclick = () => window.open("https://wa.me/?text=" + encodeURIComponent(text()), "_blank", "noopener");
+  $("mwXlsx").onclick = async () => {
+    try { await loadScript(XLSX_URL); } catch(e) { return toast("Could not load the Excel tool. Check the internet and try again.", true); }
+    const rows = P.rows.map(r => { const o = {"Worker": r.w.name, "Work": r.w.work || ""}; days.forEach(d => { const rec = recOf(r.w, d); o[wdName(d) + " " + dNum(d)] = rec ? MARK[rec.mark].s + (rec.overtime ? " OT" : "") : ""; });
+      return {...o, "Days worked": r.worked, "OT days": r.ot, "Daily wage (₹)": r.w.daily_wage == null ? null : Number(r.w.daily_wage), "OT amount (₹)": r.w.ot_amount == null ? null : Number(r.w.ot_amount), "Pay for days (₹)": r.days, "OT pay (₹)": r.otPay, "Pay (₹)": r.pay}; });
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.length ? rows : [{"Worker": ""}]), "Pay");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(labour.length ? labour.map(l => ({"Date": l.day, "Men": l.men, "Work": l.work, "Paid (₹)": l.amount == null ? null : Number(l.amount), "Note": l.note})) : [{"Date": ""}]), "Outside labour");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(prod.length ? prod.map(x => ({"Date": x.day, "Item": x.item, "Quantity": Number(x.qty), "Unit": x.qty_unit, "Note": x.note})) : [{"Date": ""}]), "Production");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(inc.length ? inc.map(x => ({"Date": x.day, "From": x.supplier_id ? "" : x.from_name, "Vehicle": x.vehicle_no, "Wood": x.wood, "Quantity": Number(x.qty), "Unit": x.qty_unit, "Rate (₹)": x.rate == null ? null : Number(x.rate), "Amount (₹)": x.amount == null ? null : Number(x.amount)})) : [{"Date": ""}]), "Incoming");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(out.length ? out.map(x => ({"Date": x.day, "Item": x.item, "Quantity": Number(x.qty), "Unit": x.qty_unit, "To": x.buyer, "Vehicle": x.vehicle_no, "Received (₹)": Number(x.amount_received)})) : [{"Date": ""}]), "Outgoing");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(cash.length ? cash.map(x => ({"Date": x.day, "In/Out": x.direction === "in" ? "In" : "Out", "Category": x.category, "Amount (₹)": Number(x.amount), "Paid by owner": x.by_owner ? "Yes" : "", "Details": x.description})) : [{"Date": ""}]), "Cash book");
+    XLSX.writeFile(wb, (U.name + "_week_" + ws).replace(/[^\w.-]+/g, "_") + ".xlsx");
+  };
+  $("mwPdf").onclick = async () => {
+    const b = $("mwPdf"); b.disabled = true; b.textContent = "Preparing…";
+    try { await weekPdf(U, ws, days, P, recOf, H); } catch(e) { toast(errText(e), true); }
+    b.disabled = false; b.textContent = "Share PDF";
+  };
+}
+async function weekPdf(U, ws, days, P, recOf, H){
+  await loadJs(JSPDF_URL, () => window.jspdf && window.jspdf.jsPDF);
+  await loadJs(AUTOTABLE_URL, () => window.jspdf && window.jspdf.jsPDF && window.jspdf.jsPDF.API && window.jspdf.jsPDF.API.autoTable);
+  const { jsPDF } = window.jspdf, doc = new jsPDF({unit:"mm", format:"a4", orientation:"landscape"}), M = 12;
+  const plain = s => String(s ?? "").replace(/[–—]/g, "-").replace(/½/g, "1/2").replace(/[^\x20-\x7E\n]/g, "");
+  const rs = v => "Rs. " + Number(v || 0).toLocaleString("en-IN", {maximumFractionDigits:2});
+  try { const lg = await logoPng(); doc.addImage(lg.data, "PNG", M, 5, 16 * lg.ratio, 16); } catch(e) {}
+  doc.setFont("helvetica", "bold"); doc.setFontSize(15); doc.text(plain(U.name + " - weekly pay"), 148.5, 13, {align:"center"});
+  doc.setFont("helvetica", "normal"); doc.setFontSize(9.5); doc.text(plain(weekLabel(ws) + " (Sunday to Saturday)  ·  Pay = daily wage x days (half day = half) + OT amount per OT day"), 148.5, 19, {align:"center"});
+  const cell = (w, d) => { const r = recOf(w, d); return r ? (r.mark === "present" ? "P" : r.mark === "half" ? "1/2" : "A") + (r.overtime ? "+OT" : "") : H[d] ? "H" : ""; };
+  doc.autoTable({theme:"grid", startY:25, margin:{left:M, right:M}, styles:{font:"helvetica", fontSize:9, cellPadding:1.6, lineColor:[60, 60, 60], lineWidth:0.2, textColor:[20, 20, 20]},
+    headStyles:{fillColor:[27, 67, 50], textColor:255, fontStyle:"bold", halign:"center"}, showHead:"everyPage",
+    head:[["Worker", ...days.map(d => plain(wdName(d).slice(0, 2) + " " + dNum(d).split(" ")[0])), "Days", "OT", "Wage/day", "OT amt", "Pay"]],
+    body:[...P.rows.map(r => [plain(r.w.name), ...days.map(d => cell(r.w, d)), plain(daysTxt(r.worked)), String(r.ot || ""), r.w.daily_wage == null ? "-" : rs(r.w.daily_wage), r.w.ot_amount == null ? "-" : rs(r.w.ot_amount), {content: rs(r.pay), styles:{fontStyle:"bold", halign:"right"}}]),
+      ...(P.lab || P.men ? [[{content: plain("Outside labourers (" + P.men + " men)"), colSpan: 12}, {content: rs(P.lab), styles:{halign:"right"}}]] : []),
+      [{content:"Total for the week", colSpan:12, styles:{fontStyle:"bold"}}, {content: rs(P.total), styles:{fontStyle:"bold", halign:"right"}}]],
+    columnStyles:{0:{cellWidth:46}, ...Object.fromEntries(days.map((_, i) => [i + 1, {halign:"center", cellWidth:17}])), 8:{halign:"center"}, 9:{halign:"center"}, 10:{halign:"right"}, 11:{halign:"right"}, 12:{halign:"right"}}});
+  doc.setFontSize(8.5); doc.text(plain("P present · 1/2 half day · A absent · H holiday · +OT overtime. Made " + new Date().toLocaleString("en-IN", {timeZone:"Asia/Kolkata"}) + " by " + (S.me.full_name || "")), M, doc.lastAutoTable.finalY + 6);
+  const name = (U.name + "_pay_" + ws).replace(/[^\w.-]+/g, "_") + ".pdf", blob = doc.output("blob");
+  const file = typeof File === "function" ? new File([blob], name, {type:"application/pdf"}) : null;
+  if (file && navigator.canShare && navigator.canShare({files:[file]})) { try { await navigator.share({files:[file], title: U.name + " · weekly pay"}); return; } catch(e) { if (e && e.name === "AbortError") return; } }
+  doc.save(name);
+}
+
+/* ---------- Wood suppliers: what we gave (advances) and what we got (wood), like a khata ---------- */
+async function supplierBooks(uid){
+  const [sups, inc, adv] = await Promise.all([q(sb.from("mill_suppliers").select("*").eq("unit_id", uid).order("name")),
+    q(sb.from("mill_incoming").select("*").eq("unit_id", uid).not("supplier_id", "is", null).order("day").order("id")),
+    q(sb.from("mill_cash").select("*").eq("unit_id", uid).not("supplier_id", "is", null).order("day").order("id"))]);
+  return sups.map(s => { const got = inc.filter(x => x.supplier_id === s.id), gave = adv.filter(x => x.supplier_id === s.id && x.direction === "out"), back = adv.filter(x => x.supplier_id === s.id && x.direction === "in");
+    const gv = gave.reduce((a, x) => a + Number(x.amount), 0) - back.reduce((a, x) => a + Number(x.amount), 0), gt = got.reduce((a, x) => a + Number(x.amount || 0), 0);
+    return {s, got, gave, back, gv, gt, bal: Math.round((gv - gt) * 100) / 100, noRate: got.filter(x => x.rate == null).length}; });
+}
+async function renderMillSuppliers(uid){
+  const h0 = here();
+  chrome("Wood suppliers", {back:true, nav:"msup"});
+  $("app").innerHTML = `<div class="empty">Loading…</div>`;
+  await loadMill();
+  const U = S.units.find(u => u.id === uid); if (!U) { location.replace("#/m"); return; }
+  if (S.curUnit !== uid) { S.curUnit = uid; setNav(); }
+  let books;
+  try { books = await supplierBooks(uid); } catch(e) { if (here() === h0) $("app").innerHTML = `<div class="empty">${esc(errText(e))}</div>`; return; }
+  if (here() !== h0) return;
+  chrome("Wood suppliers", {back:true, nav:"msup", sub: U.name});
+  const theyOwe = books.filter(b => b.bal > 0).reduce((a, b) => a + b.bal, 0), weOwe = books.filter(b => b.bal < 0).reduce((a, b) => a - b.bal, 0);
+  $("app").innerHTML = `<div class="tiles"><div class="tile"><div class="n num" style="font-size:21px;color:var(--green)">${inr(theyOwe)}</div><div class="l">Advance with suppliers (wood to come)</div></div><div class="tile"><div class="n num" style="font-size:21px;color:var(--red)">${inr(weOwe)}</div><div class="l">We owe suppliers</div></div></div>
+    <button class="btn pri block" id="addSup" style="margin-bottom:12px">+ Add supplier</button>
+    ${books.length ? books.map(b => `<a class="loadc" href="${mbHref(uid, "/sup/" + b.s.id)}"${b.s.active ? "" : ' style="opacity:.6"'}><div class="t1"><span class="no">${esc(b.s.name)}</span>${b.s.active ? "" : '<span class="pill grey">Not active</span>'}<span class="grow"></span><b class="num" style="color:${b.bal > 0 ? "var(--green)" : b.bal < 0 ? "var(--red)" : "var(--mut)"}">${inr(Math.abs(b.bal))}</b></div>
+      <div class="t2">${b.bal > 0 ? "Advance with them" : b.bal < 0 ? "We owe them" : "Settled"} · gave ${inr(b.gv)} · got wood ${inr(b.gt)}${b.noRate ? ` · <span style="color:var(--amber)">${b.noRate} load${b.noRate > 1 ? "s" : ""} without a rate</span>` : ""}${b.s.place ? " · " + esc(b.s.place) : ""}</div></a>`).join("") : `<div class="empty">No suppliers yet. They are also added from an incoming load or an advance.</div>`}`;
+  $("addSup").onclick = async () => { if (await supplierForm(uid, null)) renderMillSuppliers(uid); };
+}
+async function supplierForm(uid, s){
+  const v = await sheet({title: s ? "Edit supplier" : "Add supplier", fields:[
+    {id:"name", label:"Name", type:"text", value: s?.name ?? "", required:true}, {id:"phone", label:"Phone (optional)", type:"tel", value: s?.phone ?? ""},
+    {id:"place", label:"Village / place (optional)", type:"text", value: s?.place ?? ""}, {id:"notes", label:"Notes (optional)", type:"text", value: s?.notes ?? ""},
+    ...(s ? [{id:"active", label:"Still supplying (untick to hide)", type:"check", value: s.active}] : [])], ok:"Save"});
+  if (!v) return false;
+  const rec = {unit_id: uid, name: v.name.replace(/\s+/g, " "), phone: v.phone || null, place: v.place || null, notes: v.notes || null}; if (s) rec.active = !!v.active;
+  try { if (s) await q(sb.from("mill_suppliers").update(rec).eq("id", s.id)); else await q(sb.from("mill_suppliers").insert(rec)); toast("Saved."); return true; }
+  catch(e) { toast(/duplicate/.test(errText(e)) ? "A supplier with this name is already added." : errText(e), true); return false; }
+}
+async function renderMillSupplier(uid, sid){
+  const h0 = here(), t = today();
+  chrome("Supplier", {back:true, nav:"msup"});
+  $("app").innerHTML = `<div class="empty">Loading…</div>`;
+  await loadMill();
+  let books;
+  try { books = await supplierBooks(uid); } catch(e) { if (here() === h0) $("app").innerHTML = `<div class="empty">${esc(errText(e))}</div>`; return; }
+  if (here() !== h0) return;
+  const b = books.find(x => x.s.id === sid); if (!b) { $("app").innerHTML = `<div class="empty">Not found.</div>`; return; }
+  chrome(b.s.name, {back:true, nav:"msup", sub: unitName(uid)});
+  const rows = [...b.gave.map(x => ({day: x.day, gave: Number(x.amount), what: (x.by_owner ? "Advance (paid by owner)" : "Advance") + (x.description ? " · " + x.description : ""), at: x.created_at})),
+    ...b.back.map(x => ({day: x.day, gave: -Number(x.amount), what: "Returned to us" + (x.description ? " · " + x.description : ""), at: x.created_at})),
+    ...b.got.map(x => ({day: x.day, got: Number(x.amount || 0), what: x.wood + " · " + qn(x.qty) + " " + x.qty_unit + (x.rate != null ? " @ " + inr(x.rate) : " · rate not set") + (x.vehicle_no ? " · " + x.vehicle_no : ""), at: x.created_at}))]
+    .sort((p, q2) => p.day < q2.day ? -1 : p.day > q2.day ? 1 : String(p.at).localeCompare(String(q2.at)));
+  let run = 0;
+  const phone = (b.s.phone || "").replace(/\D/g, "").slice(-10);
+  const msg = `Namaskaram ${b.s.name}, from ${unitName(uid)} (Aditya Traders). As on ${dDay(t)}: advance given ${inr(b.gv)}, wood received ${inr(b.gt)}. ${b.bal > 0 ? "Advance pending: " + inr(b.bal) : b.bal < 0 ? "We owe you: " + inr(-b.bal) : "Settled."}`;
+  $("app").innerHTML = `<div class="card"><div class="tiles" style="margin:0"><div class="tile"><div class="n num" style="font-size:20px">${inr(b.gv)}</div><div class="l">You gave (advances)</div></div><div class="tile"><div class="n num" style="font-size:20px">${inr(b.gt)}</div><div class="l">You got (wood)</div></div>
+      <div class="tile ${b.bal < 0 ? "alert" : ""}"><div class="n num" style="font-size:20px;color:${b.bal > 0 ? "var(--green)" : b.bal < 0 ? "var(--red)" : "inherit"}">${inr(Math.abs(b.bal))}</div><div class="l">${b.bal > 0 ? "Advance with them" : b.bal < 0 ? "We owe them" : "Settled"}</div></div></div>
+      ${b.noRate ? `<p class="small" style="color:var(--amber);margin:8px 0 0">${b.noRate} load${b.noRate > 1 ? "s have" : " has"} no rate yet, so ${b.noRate > 1 ? "their" : "its"} amount is not counted. Set the rate on that day's Incoming.</p>` : ""}
+      <div class="row" style="margin-top:12px"><button class="btn pri" id="advSup">+ Advance</button>${phone ? `<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/91${phone}?text=${encodeURIComponent(msg)}">WhatsApp</a><a class="btn" href="tel:${phone}">Call</a>` : ""}<button class="btn" id="editSup">Edit</button></div></div>
+    <div class="card flush"><table class="t"><thead><tr><th>Date</th><th>Details</th><th class="r">You gave</th><th class="r">You got</th><th class="r">Balance</th></tr></thead><tbody>
+    ${rows.length ? rows.map(r => { run += (r.gave || 0) - (r.got || 0); return `<tr><td>${esc(dNum(r.day))}</td><td class="small">${esc(r.what)}</td><td class="r num" style="color:var(--red)">${r.gave ? inr(r.gave) : ""}</td><td class="r num" style="color:var(--green)">${r.got != null ? inr(r.got) : ""}</td><td class="r num">${inr(Math.round(run * 100) / 100)}</td></tr>`; }).join("") : `<tr><td colspan="5" class="mut">Nothing yet.</td></tr>`}</tbody></table></div>
+    <p class="hint">Balance = advances given − value of wood received. Positive: the supplier still has our advance. Negative: we owe the supplier.</p>`;
+  $("advSup").onclick = async () => { const sups = books.map(x => x.s); if (await cashForm(uid, t, null, "out", sups, {category:"Advance to supplier", supplier_id: sid, anyDay: true})) renderMillSupplier(uid, sid); };
+  $("editSup").onclick = async () => { if (await supplierForm(uid, b.s)) renderMillSupplier(uid, sid); };
+}
+
+/* ---------- The cash book: every day's money in and out, with the cash in hand ---------- */
+async function renderMillCash(uid){
+  const h0 = here(), t = today(), mo = (S.mcMonth && S.mcMonth[uid]) || t.slice(0, 7), first = mo + "-01", last = monthEnd(mo);
+  chrome("Cash book", {back:true, nav:"mhome"});
+  $("app").innerHTML = `<div class="empty">Loading…</div>`;
+  await loadMill();
+  const U = S.units.find(u => u.id === uid); if (!U) { location.replace("#/m"); return; }
+  if (S.curUnit !== uid) { S.curUnit = uid; setNav(); }
+  let cash = [], sups = [];
+  try { [cash, sups] = await Promise.all([q(sb.from("v_mill_cash").select("*").eq("unit_id", uid).lte("day", last).order("day").order("created_at")), q(sb.from("mill_suppliers").select("id,name").eq("unit_id", uid))]); }
+  catch(e) { if (here() === h0) $("app").innerHTML = `<div class="empty">${esc(errText(e))}</div>`; return; }
+  if (here() !== h0) return;
+  chrome("Cash book", {back:true, nav:"mhome", sub: U.name + " · " + monthName(mo)});
+  const open = cashBal(cash.filter(x => x.day < first)), rows = cash.filter(x => x.day >= first);
+  const byDay = [...new Set(rows.map(x => x.day))].sort();
+  let bal = open;
+  const sn = id => (sups.find(s => s.id === id) || {}).name || "";
+  const body = byDay.map(d => { const xs = rows.filter(x => x.day === d), i = xs.filter(x => x.direction === "in").reduce((a, x) => a + Number(x.amount), 0), o = xs.filter(x => x.direction === "out" && !x.by_owner).reduce((a, x) => a + Number(x.amount), 0); bal = Math.round((bal + i - o) * 100) / 100;
+    return `<div class="card"><div class="sect" style="margin:0 0 4px"><a href="${mbHref(uid, "/d/" + d)}"><b>${esc(dLong(d))}</b></a><span class="small">In hand <b class="num">${inr(bal)}</b></span></div>
+      ${xs.map(x => `<div class="eline"><span class="grow">${esc(x.category)}${x.supplier_id ? " · " + esc(sn(x.supplier_id)) : ""}${x.by_owner ? ' <span class="pill grey">paid by owner</span>' : ""}<span class="tiny mut" style="display:block">${esc(x.description || "")}</span></span><span class="num" style="color:${x.direction === "in" ? "var(--green)" : "var(--red)"}">${x.direction === "in" ? "+" : "−"}${inr(x.amount)}</span></div>`).join("")}</div>`; });
+  $("app").innerHTML = `<div class="card"><div class="sect" style="margin:0"><button class="btn sm" id="mcPrev" aria-label="Previous month">‹</button><h3 class="grow" style="text-align:center">${esc(monthName(mo))}</h3><button class="btn sm" id="mcNext" aria-label="Next month" ${mo >= t.slice(0, 7) ? "disabled" : ""}>›</button></div></div>
+    <div class="tot"><span>Cash in hand at the start of ${esc(monthName(mo))}</span><b class="num">${inr(open)}</b></div>
+    ${body.length ? body.join("") : `<div class="empty">No money in or out this month.</div>`}
+    <div class="tot big"><span>Cash in hand ${mo === t.slice(0, 7) ? "now" : "at the end of the month"}</span><span class="num">${inr(bal)}</span></div>
+    <p class="hint">Money in: cash given to the mill and money received for outgoing loads. Money out: expenses, wages, advances. Advances the owner paid directly are shown but not taken from the cash in hand.</p>`;
+  $("mcPrev").onclick = () => { S.mcMonth = {...(S.mcMonth || {}), [uid]: addMonths(mo, -1)}; renderMillCash(uid); };
+  $("mcNext").onclick = () => { const n = addMonths(mo, 1); S.mcMonth = {...(S.mcMonth || {}), [uid]: n >= t.slice(0, 7) ? null : n}; renderMillCash(uid); };
+}
+
 /* ---------- Mill home ---------- */
 async function renderMillHome(){
   const h0 = here(), t = today();
@@ -2712,7 +3548,9 @@ async function renderMillHome(){
   $("app").innerHTML = appSwitch() + `<div class="empty">Loading…</div>`; wireSwitch();
   await loadMill();
   if (here() !== h0) return;
-  const vs = isOffice() ? S.vehicles.filter(v => v.active) : myVehicles(), doAtt = can("mill_att"), doExp = doesMillExp();
+  // 3.18: a mill login goes straight to its own mill's book (sketch: the mill's name and the dates of the month)
+  if (myUnit() && !isOffice()) { location.replace(mbHref(myUnit())); return; }   // replace: Back must not land here again
+  const vs = isOffice() ? S.vehicles.filter(v => v.active) : myVehicles(), doAtt = false, doExp = isOffice() || myVehicles().length > 0;
   let workers = [], att = [], hol = [], runs = [], exps = [], wk = [];
   try {
     [workers, att, hol, runs, exps, wk] = await Promise.all([
@@ -2725,8 +3563,10 @@ async function renderMillHome(){
     ]);
   } catch(e) { if (here() === h0) { $("app").innerHTML = appSwitch() + `<div class="empty">${esc(errText(e))}</div>`; wireSwitch(); } return; }
   if (here() !== h0) return;
-  let h = appSwitch() + installBanner();
-  if (isOwner() && !S.units.length) h += `<div class="banner amber"><span class="grow"><b>Add your mill first.</b> Then add the workers, the vehicles and who updates each one.</span><a class="btn sm" href="#/m/setup">Our mills</a></div>`;
+  let h = appSwitch() + installBanner() + `<div id="pwHelp"></div>`;
+  if (isMillRole() && !myUnit()) h += `<div class="banner amber"><span class="grow"><b>Your login is not tied to a mill yet.</b> Ask the owner: More → Team → your name → Which mill.</span></div>`;
+  if (isOffice()) h += await millCardsHtml();
+  if (here() !== h0) return;
   if (doAtt) {
     const recOf = w => att.find(a => a.worker_id === w.id), c = {present:0, half:0, absent:0}; att.forEach(a => { if (workers.some(w => w.id === a.worker_id)) c[a.mark]++; });
     const marked = c.present + c.half + c.absent, units = S.units.filter(u => workers.some(w => w.unit_id === u.id));
@@ -2759,10 +3599,11 @@ async function renderMillHome(){
       <a class="tile money" href="#/m/sum"><div class="n num">${inr(by("mill") + by("monthly"))}</div><div class="l">Mill</div></a>
       <a class="tile money" href="#/m/sum"><div class="n num">${inr(VKINDS.reduce((a, k) => a + by(k), 0))}</div><div class="l">Vehicles</div></a></div>`;
   }
-  if (!doAtt && !vs.length && !doExp) h += `<div class="empty">Nothing to do here yet. The owner gives Mill permissions in Team.</div>`;
+  if (!isOffice() && !vs.length && !doExp && myUnit() == null && !isMillRole()) h += `<div class="empty">Nothing to do here yet. The owner gives Mill permissions in Team.</div>`;
   h += `<footer>Version ${APP_VERSION}</footer>`;
-  $("app").innerHTML = h; wireSwitch();
+  $("app").innerHTML = h; wireSwitch(); fillPwHelp();
   const again = () => { if (here() === h0) renderMillHome(); };
+  document.querySelectorAll("[data-addmill]").forEach(b => b.onclick = async () => { if (await addMillForm()) again(); });
   document.querySelectorAll("[data-wm]").forEach(b => b.onclick = async () => { const [wid, mark] = b.dataset.wm.split("|"), w = workers.find(x => x.id === Number(wid)), r = att.find(a => a.worker_id === w.id);
     if (r && r.mark === mark) return;
     const row = document.querySelectorAll(`[data-wm^="${wid}|"]`); if ([...row].some(x => x.disabled)) return;   // one save at a time (a quick double tap)
@@ -2975,7 +3816,7 @@ async function renderMillSetup(){
   chrome("Our mills", {back:true, nav:"more"});
   await loadMill();
   $("app").innerHTML = `<button class="btn pri block" id="addUnit" style="margin-bottom:12px">+ Add mill</button>
-    <p class="small mut" style="margin-top:0">Our own saw mills. Workers, vehicles and expenses belong to a mill. Give people the Mill permissions in More → Team: <b>Mill entries</b> (expenses) and <b>Mill attendance sheet</b> (the supervisor). Each vehicle is given to one person in Vehicles.</p>
+    <p class="small mut" style="margin-top:0">Our own saw mills. Each mill keeps its own book (attendance, production, loads in and out, cash book). Make each mill's login in More → Team as <b>Mill staff</b> and choose its mill: that login sees only that mill. Each vehicle is given to one person in Vehicles.</p>
     ${S.units.length ? S.units.map(u => `<div class="card"><div class="row"><b class="grow">${esc(u.name)}</b>${u.active ? "" : '<span class="pill">Closed</span>'}<button class="btn sm" data-unit="${u.id}">Edit</button></div>${u.place ? `<div class="small mut">${esc(u.place)}</div>` : ""}</div>`).join("") : `<div class="empty">No mills yet.</div>`}`;
   const form = async u => {
     const v = await sheet({title: u ? "Edit mill" : "Add mill", fields:[{id:"name", label:"Mill name", type:"text", value: u?.name ?? "", required:true, placeholder:"e.g. RBM Mill"}, {id:"place", label:"Place (optional)", type:"text", value: u?.place ?? ""},
@@ -3096,27 +3937,32 @@ function renderMore(){
 }
 const PERMS = [["perm_finance", "Bills, payments, balances (and view rates and expenses)"], ["perm_rates", "Enter sawmill rates"], ["perm_expenses", "Enter freight and other charges"], ["perm_plan", "Planning and Truck fixed"], ["perm_people", "Logins, permissions and settings"], ["perm_mill", "Mill entries: today's mill expenses (sees only their own)"], ["perm_mill_att", "Mill attendance sheet: marks the mill workers (the supervisor)"]];
 /* Owner's rule (26 Nov): rates and charges are entered from the owner login only; the accountant views them. */
-const ROLE_DEFAULTS = {accountant:{perm_finance:true}, freight:{perm_expenses:true}, staff:{}, mill:{perm_mill:true}, owner:{}};
+const ROLE_DEFAULTS = {accountant:{perm_finance:true}, freight:{perm_expenses:true}, staff:{}, mill:{perm_mill:true, perm_mill_att:true}, owner:{}};
 async function renderTeam(){
   chrome("Team", {back:true, nav:"more"});
-  await loadMasters();
+  await Promise.all([loadMasters(), loadMill()]);
   if (here() !== "#/team") return;
   const ppl = Object.values(S.people);
+  const units = (S.units || []).filter(u => u.active);
+  const millField = p => ({id:"mill_unit_id", label:"Which mill (they see only this mill)", type:"select", value: p?.mill_unit_id ?? (units[0] || {}).id ?? "", options: units.map(u => [u.id, u.name]),
+    showIf:["role", "mill"]});
   const roleOpts = [["staff","Staff"],["mill","Mill staff"],["accountant","Accountant"], ...(isOwner() ? [["owner","Owner"]] : [])];
   const permText = p => p.role === "owner" ? "Everything" : PERMS.filter(([k]) => p[k]).map(([, l]) => l.split(":")[0]).join(" · ") || "Loading work only (no money)";
-  $("app").innerHTML = `<button class="btn pri block" id="addPerson" style="margin-bottom:12px">+ Add a person</button>
-    <p class="small mut">The owner login is shared by Aditya and Bharat and can do everything. Rates and charges are entered from the owner login. The accountant handles bills and payments and views rates and expenses. Staff never see any money. Permissions can be ticked per person; the database enforces them.</p>
+  $("app").innerHTML = `${isOwner() ? `<button class="btn pri block" id="addPerson" style="margin-bottom:12px">+ Add a person</button>` : ""}
+    <p class="small mut">Only an owner makes logins and sets passwords. Owners (Aditya, Bharat: each with his own login) can do everything. The accountant handles bills and payments and views rates and expenses. Loads staff never see any money. Mill staff keep one mill's book and see only that mill. Permissions can be ticked per person; the database enforces them.</p>
     ${ppl.map(p => `<div class="card"><div class="row">${avatar(p.id, true)}<b class="grow">${esc(p.full_name || "(no name)")}</b><span class="pill">${esc(ROLE_NAME[p.role] || p.role)}</span>${p.active ? "" : `<span class="pill b-payment_pending">Not approved</span>`}</div>
-      <div class="small mut">${esc(p.phone || phoneOf(p.email) || p.email || "")}</div><div class="small" style="margin-top:4px">${esc(permText(p))}</div>
-      <div class="row" style="margin-top:10px"><button class="btn sm" data-edit="${p.id}">Edit</button>${p.role === "owner" && !isOwner() ? "" : p.active ? `<button class="btn sm red" data-act="${p.id}">Block</button>` : `<button class="btn sm pri" data-act="${p.id}">Approve</button>`}${p.id !== S.user.id ? `<button class="btn sm" data-pw="${p.id}">Set password</button>` : ""}</div></div>`).join("")}`;
+      <div class="small mut">${esc(p.phone || phoneOf(p.email) || p.email || "")}${p.role === "mill" ? " · " + esc(unitName(p.mill_unit_id) || "No mill chosen yet") : ""}</div><div class="small" style="margin-top:4px">${esc(permText(p))}</div>
+      <div class="row" style="margin-top:10px"><button class="btn sm" data-edit="${p.id}">Edit</button>${p.role === "owner" && !isOwner() ? "" : p.active ? `<button class="btn sm red" data-act="${p.id}">Block</button>` : `<button class="btn sm pri" data-act="${p.id}">Approve</button>`}${p.id !== S.user.id && isOwner() ? `<button class="btn sm" data-pw="${p.id}">Set password</button>` : ""}</div></div>`).join("")}`;
   const permFields = (p, role) => PERMS.filter(([k]) => k !== "perm_people" || isOwner()).map(([k, l]) => ({id:k, label:l, type:"check", value: p ? !!p[k] : !!(ROLE_DEFAULTS[role] || {})[k]}));
-  $("addPerson").onclick = async () => {
+  if ($("addPerson")) $("addPerson").onclick = async () => {
     const first = await sheet({title:"Add a person", fields:[{id:"role", label:"Role", type:"select", value:"staff", options:roleOpts}], ok:"Next"});
     if (!first) return;
+    if (first.role === "mill" && !units.length) return toast("Add the mill first (Mills App → + Add New Mill).", true);
     const v = await sheet({title:"Add " + ROLE_NAME[first.role], intro:"Creates their login. Give them the phone number and password; they can sign in straight away.", fields:[
       {id:"full_name", label:"Name", type:"text", required:true},
       {id:"login", label:"Phone number (or email)", type:"tel", required:true, hint:"Staff sign in with this phone number."},
       {id:"password", label:"Password (at least 8 characters)", type:"text", required:true},
+      ...(first.role === "mill" ? [{...millField(null), showIf: null}] : []),
       ...(first.role === "owner" ? [] : permFields(null, first.role))], ok:"Create login"});
     if (!v) return;
     if (v.password.length < 8) return toast("Password must be at least 8 characters.", true);
@@ -3126,7 +3972,7 @@ async function renderTeam(){
       if (error) throw new Error((data && data.error) || (await readFnError(error)));
       /* The login service knows the older roles and permissions; the Mill ones are set right after (3.16). */
       if (data && data.user_id && (first.role === "mill" || perms.perm_mill || perms.perm_mill_att))
-        await q(sb.from("profiles").update({role: first.role, perm_mill: !!perms.perm_mill, perm_mill_att: !!perms.perm_mill_att}).eq("id", data.user_id));
+        await q(sb.from("profiles").update({role: first.role, perm_mill: !!perms.perm_mill, perm_mill_att: !!perms.perm_mill_att, mill_unit_id: first.role === "mill" ? Number(v.mill_unit_id) || null : null}).eq("id", data.user_id));
       toast("Login created for " + v.full_name + "."); renderTeam();
     } catch(e) { toast(errText(e), true); }
   };
@@ -3134,10 +3980,12 @@ async function renderTeam(){
     const p = S.people[b.dataset.edit];
     const v = await sheet({title:"Edit " + (p.full_name || "person"), fields:[{id:"full_name", label:"Name", type:"text", value:p.full_name || ""}, {id:"phone", label:"Phone", type:"tel", value:p.phone || phoneOf(p.email) || ""},
       ...(p.role === "owner" && !isOwner() ? [] : [{id:"role", label:"Role", type:"select", value:p.role, options:[...(p.role === "freight" ? [["freight","Freight & expenses"]] : []), ...(p.role === "owner" && isOwner() ? [["owner","Owner"], ...roleOpts.filter(r => r[0] !== "owner")] : roleOpts)]}]),
+      ...(units.length && p.role !== "owner" ? [millField(p)] : []),
       ...(p.role === "owner" ? [] : permFields(p))], ok:"Save"});
     if (!v) return;
     if (p.id === S.user.id && v.role && v.role !== p.role && !confirm("You are changing your own role. Continue?")) return;
     const rec = {full_name:v.full_name, phone:v.phone || null}; if (v.role) rec.role = v.role;
+    if ("mill_unit_id" in v) rec.mill_unit_id = (v.role || p.role) === "mill" ? Number(v.mill_unit_id) || null : null;
     PERMS.forEach(([k]) => { if (k in v) rec[k] = !!v[k]; });
     try { await q(sb.from("profiles").update(rec).eq("id", p.id)); toast("Saved."); renderTeam(); } catch(e) { toast(errText(e), true); }
   });
@@ -3221,7 +4069,7 @@ async function excelFor(loads, fileName, {balances = true} = {}){
     ...(X ? {"Freight (₹)":n(l.freight_total), "All expenses (₹)":n(l.costs_total)} : {}),
     ...(F ? {"Purchase total (₹)":n(l.purchase_total), "Invoice no":l.invoice_no, "Invoice date":l.invoice_date, "Invoice total (₹)":n(l.invoice_total), "Due date":l.due_date, "Received (₹)":n(l.received), "Bill stage":BILL[l.bill_stage]} : {}),
     ...(seesHistory() ? {"Last major change":dExact(l.last_at), "Last change by":person(l.last_by)} : {})}));
-  const s2 = lines.map(x => ({"Load":byId[x.load_id]?.load_no, "Saw Mill Name":x.sawmill_name, "Place":x.sawmill_place, ...(isOffice() ? {"Sawmill owner":x.owner_name} : {}), "Party name":x.party_name, "Wood":x.wood_type, "Item description":detailText(detailsOf(x)) || null, "Size":GRADES[x.size_grade] || (detailsOf(x).length ? "Others" : ""), "Quantity":n(x.quantity), "Unit":x.unit, "Pieces":n(x.pieces), "Length (ft)":n(x.length_ft), "Status":LINE_ST[x.line_status], "Loaded on":x.loaded_on, ...(F ? {"Rate (₹)":n(x.rate), "Adjustment (₹)":n(x.adjustment), "Amount (₹)":n(x.amount)} : {})}));
+  const s2 = lines.map(x => ({"Load":byId[x.load_id]?.load_no, "Saw Mill Name":x.sawmill_name, "Place":x.sawmill_place, ...(isOffice() ? {"Sawmill owner":x.owner_name} : {}), "Party name":x.party_name, "Wood":x.wood_type, "Item description":detailText(detailsOf(x)) || null, "Size":GRADES[x.size_grade] || (detailsOf(x).length ? "Others" : ""), "Quantity":n(x.quantity), "Unit":x.unit, "Pieces":n(x.pieces), "Length (ft)":n(x.length_ft), "Status":LINE_ST[x.line_status], "Loaded on":x.loaded_on, ...(F ? {"Rate (₹)":n(x.rate), "Adjustment (₹)":n(x.adjustment), "Amount (₹)":n(x.amount), "GST":x.rate == null ? null : gstWord(x.gst_mode, x.gst_rate), "GST (₹)":n(x.gst_amount), "Amount with GST (₹)":n(x.amount_with_gst)} : {})}));
   const s3 = files.map(f => ({"Load":byId[f.load_id]?.load_no, "Document":f.kind, "Saw Mill Name":f.allocation_id ? (lines.find(x => x.allocation_id === f.allocation_id) || {}).sawmill_name : "", "Uploaded":dExact(f.created_at), "By":person(f.created_by)}));
   const s4 = acts.map(a => ({"When (exact)":dExact(a.at), "Load":byId[a.load_id]?.load_no, "Who":person(a.actor), "Stage then":STAGE[a.truck_stage] || "", "What":(ENTITY[a.entity] || a.entity) + " " + a.action, "Details":a.action === "note" ? a.reason : JSON.stringify(a.changes || {}), "Reason":a.action === "note" ? "" : (a.reason || "")}));
   const wb = XLSX.utils.book_new();
@@ -3232,7 +4080,7 @@ async function excelFor(loads, fileName, {balances = true} = {}){
   add(s1, "Loads"); add(s2, "Sawmill items"); add(s5, "Piece tally"); add(s3, "Documents"); if (seesHistory()) add(s4, "History");
   if (X) add(exps.map(c => ({"Date":c.paid_on, "Load":byId[c.load_id]?.load_no, "Category":c.cost_type, "Saw Mill Name":c.allocation_id ? (lines.find(x => x.allocation_id === c.allocation_id) || {}).sawmill_name : "Whole trip", "Amount (₹)":n(c.amount), "Paid to":c.paid_to, "Description":c.note, "Entered by":person(c.created_by)})), "Expenses");
   if (F) {
-    add(pays.map(p => ({"Date":p.paid_on, "Load":byId[p.load_id]?.load_no, "Type":p.party_kind === "buyer" ? "Received" : "Paid", "Party":p.party_kind === "mill" ? millName(p.sawmill_id) : partyName(p.party_id), "Amount (₹)":n(p.amount), "Mode":MODES[p.mode], "Reference":p.reference, "Note":p.note})), "Payments");
+    add(pays.map(p => ({"Date":p.paid_on, "Load":byId[p.load_id]?.load_no, "Type":p.party_kind === "buyer" ? "Received" : "Paid", "Party":p.party_kind === "mill" ? millName(p.sawmill_id) : partyName(p.party_id), "Paid by":p.party_kind === "transporter" ? (p.paid_by === "party" ? "Party" : "Aditya Traders") : "", "Amount (₹)":n(p.amount), "Mode":MODES[p.mode], "Reference":p.reference, "Note":p.note})), "Payments");
     if (balances) { const bal = await q(sb.from("v_balances").select("*"));
     add(bal.map(x => ({"Kind":x.party_kind, "Name":x.name, "Place":x.place, "Total (₹)":n(x.total_due), "Paid (₹)":n(x.total_paid), "Balance (₹)":Number(x.total_due) - Number(x.total_paid)})), "Balances"); }
   }

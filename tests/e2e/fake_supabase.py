@@ -291,14 +291,32 @@ class H(BaseHTTPRequestHandler):
 
     # ---------------- edge function stand-in (mirrors supabase/functions/team-admin)
     def team_admin(self):
+        try:
+            b = json.loads(self.body() or b"{}")
+        except Exception:
+            return self.send(400, {"error": "Bad request."})
+        pw = b.get("password") or ""
+        if b.get("action") == "reset_with_code":   # 3.18 forgot password: no sign-in; the owner-approved code is the check
+            login = str(b.get("login") or "").strip().lower(); code = str(b.get("code") or "").strip()
+            if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", login) or not re.match(r"^\d{6}$", code):
+                return self.send(400, {"error": "Enter your phone number and the 6-digit code."})
+            if len(pw) < 8:
+                return self.send(400, {"error": "Password must be at least 8 characters."})
+            with psycopg.connect(DSN, autocommit=True) as conn:   # as the service role (the database decides)
+                res = conn.execute("select public.password_reset_redeem(%s, %s)", (login, code)).fetchone()[0]
+            if not res.get("ok"):
+                return self.send(400, {"error": res.get("error") or "Wrong code, or the code has expired."})
+            with LOCK:
+                for em, (uid, _) in list(PASSWORDS.items()):
+                    if uid == res["profile_id"]:
+                        PASSWORDS[em] = (uid, pw)
+            return self.send(200, {"ok": True})
         claims = token_claims(self.headers)
         if not claims:
             return self.send(401, {"error": "Sign in first."})
-        if not run_as(claims, "select public.has_perm('people')"):
-            return self.send(403, {"error": "You do not have permission to manage logins."})
         caller_owner = run_as(claims, "select public.is_owner()")
-        b = json.loads(self.body() or b"{}")
-        pw = b.get("password") or ""
+        if not caller_owner:   # 3.18: only an owner creates logins and sets passwords
+            return self.send(403, {"error": "Only the owner can create logins or set passwords."})
         if len(pw) < 8:
             return self.send(400, {"error": "Password must be at least 8 characters."})
         if b.get("action") == "create":
@@ -321,6 +339,8 @@ class H(BaseHTTPRequestHandler):
                 PASSWORDS[email] = (uid, pw)
             return self.send(200, {"ok": True, "user_id": uid})
         if b.get("action") == "set_password":
+            if not run_as(claims, "select exists (select 1 from public.profiles where id = %s::uuid)", (b.get("user_id"),)):
+                return self.send(404, {"error": "No such login."})
             with LOCK:
                 for em, (uid, _) in list(PASSWORDS.items()):
                     if uid == b.get("user_id"):

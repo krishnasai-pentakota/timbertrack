@@ -36,7 +36,8 @@ Personal project, designed and built end to end by Krishna Sai Pentakota for **A
   - Sawmill rate cards (Small / Medium / Large per unit, from a date) keep their full history. A new rate never changes past loads.
   - Purchase rate on each wood item.
   - Freight and charges by category (Truck Freight, Fuel, Toll, Hamali / Loading, Unloading, Weighbridge Charges, Other), with receipt photos.
-- **Accountant:** creates bills (invoice, GST amount, credit days), records payments from buyers and to sawmills and transporters, and sees balances.
+- **Accountant:** creates bills (invoice, credit days and GST: without GST, or CGST + SGST / IGST at the rate chosen, the database works out the tax), records payments from buyers and to sawmills and transporters, and sees balances.
+- **GST and freight (3.18):** a sawmill that gives GST bills has its GST setting (owner only); its item rates start with it and the amount owed to the sawmill includes the GST. On each load the bill comes first, then freight: every payment to the transporter says whether Aditya Traders or the party paid it, with the balance still to pay (the party's payment does not change the buyer's bill; the accountant decides that).
 - **Who changed what (owner and accountant only):**
   - Every change keeps the person, the exact time, what changed and the stage at that moment. There are no "reason" boxes: the only note is the owner's, when he completes a load.
   - Only **major** changes are shown and raise red flags: rates (the sawmill's rate for each size and the rate on each wood item), freight and charges, bills and payments, staff's short updates, and the owner's Completed note. Trucks, sawmills, wood items, weigh slips and stage moves are still recorded and come out in the Excel export.
@@ -44,6 +45,8 @@ Personal project, designed and built end to end by Krishna Sai Pentakota for **A
   - Staff see no updates or history at all, but can send a short update ("crossed Nagpur") to the office.
   - Nobody can edit or delete the history.
 - **Attendance and daily updates (3.15):** staff and the accountant open **My day** once a day: Present, Half day or Absent, the places they went (a saved mill or any place) with what they did there, and a day-end note. Today's entry can be changed until midnight; an earlier day only by the owner. The owner sees everyone's week (Sunday to Saturday) on one screen: green P, yellow ½, red A, blue H for the owner's holidays, grey for not marked, OT for overtime (owner only). Tap a day for its places and notes, tap a name for that person's week, weekly target and every change. The week downloads as Excel (Attendance, Places, Notes).
+- **Opening page and sign-in (3.18):** the logo, then two choices, **Loads App** and **Mills App**, each with its own sign-in. A Mills App login is refused on the Loads App and the other way round; the owners and the office use both. Logins are made only by an owner. **Forgot password:** the person asks from the sign-in page, an owner approves it in the app and reads out a 6-digit code (once, 30 minutes, 5 tries), and the person sets a new password with it.
+- **Mills App day book (3.18):** each of our mills (Sabbavaram Mill, Ramachandrapuram Mill, + Add New Mill) keeps a book, and each mill login sees only its own mill. The mill's page is the month: saved days in green, holidays, days started but not saved, days not filled in red. Each day has five parts in order: **1 Attendance** (workers P / ½ / A, OT, outside labourers) → **2 Production** → **3 Incoming loads** (supplier, wood, quantity, rate → amount) → **4 Outgoing loads** (money received) → **5 Cash book** (cash in and out, cash in hand at the start and end of the day). A part with nothing that day is ticked "No data"; a closed mill is saved as a Holiday; **Save the day** works only when all five are done (checked by the database too), with the supervisor's note. **Weekly pay** (Sunday to Saturday): daily wage × days (a half day is half) + a fixed OT amount per OT day, plus outside labour; PDF to share, WhatsApp text and Excel; shown on the owner's Mills home. **Wood suppliers:** what we gave (advances, including ones the owner paid directly) against the wood received. Earlier days: only the owner changes them.
 - **Mill side (3.16):** one app, two sides. A **Loads | Mill** switch for people who use both; Mill staff logins open straight on the Mill side. The Mill side covers the business's own saw mills and local transport:
   - **Attendance sheet:** the supervisor marks every mill worker once a day with one tap (P, ½, A; OT and a note on the name), and sees the week. The owner corrects earlier days.
   - **Vehicles:** the owner adds each van or lorry and names the one person who updates it. That person enters the day's trips (from, to, what for, km readings) and the money given to the driver. Vehicle fuel and repairs are the owner's.
@@ -54,7 +57,7 @@ Personal project, designed and built end to end by Krishna Sai Pentakota for **A
 
 ## Who sees what
 
-Aditya and Bharat share **one owner login**. The rules are enforced **inside the database** (row-level security, triggers and per-person permission flags), not just on the screen: money is never sent to a staff phone.
+Aditya and Bharat are both owners (3.18: each can have his own owner login, made in More → Team). The rules are enforced **inside the database** (row-level security, triggers and per-person permission flags), not just on the screen: money is never sent to a staff phone.
 
 | | Owner | Accountant | Staff |
 |---|:---:|:---:|:---:|
@@ -72,6 +75,9 @@ Aditya and Bharat share **one owner login**. The rules are enforced **inside the
 | Everyone's attendance, holidays, overtime, weekly targets, corrections | ✓ | | never (own days only) |
 | Mill side: vehicles, expenses, Mill summary | ✓ | ✓ (fuel and repairs: owner) | Mill staff: today's entries, own expenses only |
 | Mill workers' attendance sheet | ✓ | | the supervisor (today only) |
+| Mills App day book (production, loads in and out, cash book, suppliers, weekly pay) | ✓ every mill | ✓ every mill | Mill staff: their own mill only, today only |
+| GST on sawmill bills; freight paid by party | ✓ | view / bills and payments | never |
+| Make logins, set passwords, approve a forgotten password | ✓ | | |
 | Team, permissions, settings | ✓ | | |
 
 ## Piece tally: how CFT is worked out
@@ -146,9 +152,11 @@ All screenshots use the demo's sample data.
 | [tests/db/test_db_attendance.py](tests/db/test_db_attendance.py) | 47 | Staff attendance and daily updates: own day only, today only, overtime and holidays by the owner, change history |
 | [tests/db/test_db_mill.py](tests/db/test_db_mill.py) | 78 | The Mill side: the supervisor's sheet, vehicles and their keeper, fuel by the owner, mill staff see only their own expenses, history |
 | [tests/db/test_db_316.py](tests/db/test_db_316.py) | 18 | 3.16.1: a truck that has left and a cancelled load are locked for staff (sawmills and wood items too) |
-| [tests/e2e/test_app_v3.py](tests/e2e/test_app_v3.py) | 192 | The real page in Chrome at phone size: the 10 acceptance tests of the requirements, the owner's changes, PDF text, an API leak probe as staff, two devices, attendance, the Mill side, sign out |
+| [tests/db/test_db_318.py](tests/db/test_db_318.py) | 72 | 3.18: a mill login sees only its mill; forgot password (code once, 30 minutes, 5 tries); freight paid by; bill GST; sawmill GST in the amount owed; the day book closes only when all five parts are done |
+| [tests/e2e/test_app_318.py](tests/e2e/test_app_318.py) | 61 | 3.18 in Chrome at phone size: opening page and the two sign-ins, forgot password end to end, the day book, weekly pay, suppliers, cash book, the other mill out of reach, GST and freight on a load |
+| [tests/e2e/test_app_v3.py](tests/e2e/test_app_v3.py) | 191 | The real page in Chrome at phone size: the 10 acceptance tests of the requirements, the owner's changes, PDF text, an API leak probe as staff, two devices, attendance, the Mill side, sign out |
 | [tests/e2e/test_app_tally.py](tests/e2e/test_app_tally.py) | 39 | Tally screen (office only), size picker, totals, PDF and Excel output, history wording |
-| [demo/test_demo.py](demo/test_demo.py) | 112 | The demo page, the screenshots above and the walkthrough |
+| [demo/test_demo.py](demo/test_demo.py) | 114 | The demo page, the screenshots above and the walkthrough |
 | [tests/e2e/qa_click_everything.py](tests/e2e/qa_click_everything.py) | all screens | Signs in as each kind of login (owner, accountant, staff, mill supervisor, van, mill staff) and taps every button on every screen they can reach: notes JavaScript errors, failed server calls, buttons that do nothing, forms that fail, "undefined"/"NaN" on screen, pages wider than the phone |
 | [tests/e2e/qa_numbers.py](tests/e2e/qa_numbers.py) | 20 | Every total on the owner's, accountant's and supervisor's screens compared with the same total worked out in the database |
 
@@ -158,8 +166,8 @@ All screenshots use the demo's sample data.
 pip install -r tests/requirements.txt   # uses your installed Chrome (TT_CHROME to point at it)
 bash tests/fetch_vendor.sh            # browser libraries the app loads from its CDNs
 # Postgres on socket /tmp, port 54329 by default (PGHOST / PGPORT / TT_DSN to change)
-for t in v3 tally attendance mill 316; do python tests/db/test_db_$t.py; done
-python tests/e2e/test_app_v3.py && python tests/e2e/test_app_tally.py
+for t in v3 tally attendance mill 316 318; do python tests/db/test_db_$t.py; done
+python tests/e2e/test_app_v3.py && python tests/e2e/test_app_tally.py && python tests/e2e/test_app_318.py
 python tests/e2e/qa_click_everything.py && python tests/e2e/qa_numbers.py   # the full click-through (about 35 minutes)
 ```
 
@@ -189,6 +197,7 @@ Each suite rebuilds a local database from `supabase/schema.sql`, using a small s
 | 4 Dec | 3.16.1 | Full check of the app (every screen and button for every kind of login, every total against the database). Fixed: Sign out did nothing when the server could not sign out (and it signed out the other phone on the shared owner login); error messages covered buttons for 6 seconds; staff could still change the sawmills and wood items of a truck that had left, and bring back a cancelled load (now refused by the database, 020); double taps on attendance; clearer message when a login has ended. |
 | 5 Dec | 3.17 | Installable app: Install app button on Android and laptops, Add to Home Screen help on iPhone, opens from its own icon and without signal (sw.js keeps the app page and its libraries; the database is never stored by it). Laptop and tablet layout: side menu, the loads list beside the open load, loads in columns, updates beside the home screen. Phones unchanged. New app icon (T inside A). |
 | 5 Dec | 3.17.1 | New logo everywhere: green A with a white T and an orange sun, the name ADITYA TRADERS under it (the logo is the mark and the name only). "From sawmills to markets" is shown apart from it on the login page and the laptop side menu. New app icons and favicon (the 3.17 favicon tag was broken). The logo is at the top left of the loading document and its PDF. |
+| 6 Dec | 3.18 | From Krishna's sketches and the owner's call: an opening page with **Loads App** and **Mills App**, each with its own sign-in; logins made by an owner only; forgot password approved by an owner with a 6-digit code. Mills App: one book per mill with the month's dates and a five-part day (attendance, production, incoming, outgoing, cash book), No data and Holiday, Save the day; weekly pay with half days and a fixed OT amount, PDF / WhatsApp / Excel; wood suppliers' advances; each mill login sees only its mill. Loads App: Billing above Freight, freight paid by Aditya Traders or by the party, bills with or without GST (CGST + SGST or IGST), sawmills that give GST bills (owner only). Database update 021. |
 | 4 Dec | 3.16 | The Mill side: our own mills, the supervisor's attendance sheet for mill workers, vans and lorries (trips, money to the driver, fuel), mill expenses, a weekly or monthly summary; the Loads / Mill switch; attendance exceptions in the owner's Updates; the app updates itself. Rules in the database (019). |
 | 4 Dec | 3.15.1 | The owner has **Attendance** in the menu bar, where staff have My day. |
 | 4 Dec | 3.15 | Attendance and daily updates: My day for staff and the accountant (mark, places visited, day-end note, today only); the owner's week grid with holidays, overtime, corrections, weekly targets, change history and an Excel download. Rules in the database. |
@@ -211,6 +220,9 @@ Design notes: [docs/DESIGN.md](docs/DESIGN.md).
 - **Shared charges:** how freight is split between sawmills.
 - **Corrections:** whether staff may change entries after a truck is Loaded.
 - **Thickness:** whether other thicknesses are bought besides 1", 1.5" and 2".
+- **Freight paid by the party (3.18):** whether it should reduce what the buyer owes on the bill (asked to the accountant; today it is only recorded).
+- **GST (3.18):** the rate for each bill and each sawmill is chosen by the owner or accountant (the app does not decide which rate applies to which wood); whether the GSTIN prints on the bill.
+- **Mills App:** the production formula some mills use (production CFT is typed for now), the full workers list and the vehicle numbers.
 - **Later:** a cleaned-up Excel tally template for the sawmills.
 
 ## Repository layout

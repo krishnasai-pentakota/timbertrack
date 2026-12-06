@@ -80,7 +80,9 @@ e = err("sup", "insert into public.mill_units (name) values ('Second mill')")
 ok("only the owner adds mills", denied(e), e)
 e = err("owner", "insert into public.mill_units (name) values ('  rbm mill ')")
 ok("mill names are unique (case and spaces ignored)", e and "duplicate key" in e, e)
-ok("every login can read the mill names", one("staff", "select count(*) from public.mill_units") == 1)
+run("owner", "update public.profiles set mill_unit_id=%s where id=%s", (u1, U["sup"]), fetch=False)   # 3.18: a mill login keeps one mill's book
+ok("3.18: the mill's own people and the owner see the mill; loads staff do not", one("staff", "select count(*) from public.mill_units") == 0
+   and one("sup", "select count(*) from public.mill_units") == 1 and one("owner", "select count(*) from public.mill_units") == 1)
 w1 = one("sup", "insert into public.mill_workers (unit_id, name, work) values (%s, 'Ramu', 'Sawyer') returning id", (u1,))
 w2 = one("sup", "insert into public.mill_workers (unit_id, name) values (%s, 'Lakshmi') returning id", (u1,))
 ok("the supervisor adds workers", w1 and w2)
