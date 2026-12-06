@@ -267,6 +267,27 @@ try:
     ok("a day saved as a holiday", db("select holiday from public.mill_days where unit_id=%s and day=%s", (B, d2day)) == [(True,)])
     check("a holiday shows on the day and on the calendar", lambda: expect(o.locator(".banner.blue")).to_contain_text("Holiday"))
 
+    # ============================================================ 3.18.1: Mill staff are one mill only, whatever boxes were ticked
+    o.goto(BASE + "#/team"); o.wait_for_selector("#addPerson"); o.click("#addPerson"); sheet(o, {"role": "Mill staff"})
+    o.wait_for_selector("#sf_mill_unit_id")
+    check("3.18.1: Add Mill staff shows only the two Mill boxes and the mill (no money, planning or logins)", lambda: (expect(o.locator("#sf_perm_mill")).to_have_count(1), expect(o.locator("#sf_perm_mill_att")).to_have_count(1),
+        *[expect(o.locator("#sf_" + k)).to_have_count(0) for k in ("perm_finance", "perm_rates", "perm_expenses", "perm_plan", "perm_people")]))
+    o.click("#sheetCancel")
+    with psycopg.connect(DSN, autocommit=True) as c:   # as if an older Mill staff row had every box (Mani, 6 Dec 2026)
+        c.execute("alter table public.profiles disable trigger profiles_mill_perms")
+        c.execute("update public.profiles set perm_finance=true, perm_plan=true, perm_expenses=true, perm_rates=true, perm_people=true where id=%s", (USERS["supB"][0],))
+        c.execute("alter table public.profiles enable trigger profiles_mill_perms")
+    r2 = phone("supB"); login(r2, "supB", "mill"); r2.wait_for_selector(".mcal", timeout=10000)
+    check("3.18.1: such a Mill staff login still lands on its own mill only: no Our mills, no Expenses, no Vehicles", lambda: (truthy(r2.url.endswith(f"#/m/u/{B}"), r2.url), expect(r2.locator(".millcard")).to_have_count(0),
+        expect(r2.locator("#navMExp")).to_be_hidden(), expect(r2.locator("#navMVeh")).to_be_hidden(), expect(r2.locator(".appsw")).to_have_count(0)))
+    r2.goto(BASE + "#/m"); r2.wait_for_timeout(900)
+    check("3.18.1: ...and its Mills home goes straight back to its mill", lambda: truthy(r2.url.endswith(f"#/m/u/{B}"), r2.url))
+    o.goto(BASE + "#/team"); o.wait_for_selector("#addPerson"); o.locator(".card", has_text="Ramu").locator("[data-edit]").click(); o.wait_for_selector("#sf_role")
+    check("3.18.1: editing a Mill staff login: the money boxes are hidden and unticked", lambda: (expect(o.locator("#sf_perm_finance")).to_be_hidden(), truthy(not o.locator("#sf_perm_finance").is_checked())))
+    o.click("#sheetOk"); o.wait_for_timeout(800)
+    ok("3.18.1: saving it clears the old boxes in the database", db("select perm_finance or perm_plan or perm_expenses or perm_rates or perm_people from public.profiles where id=%s", (USERS["supB"][0],)) == [(False,)])
+    r2.context.close()
+
     # ============================================================ Loads App: GST, freight paid by, billing above freight
     buyer = as_user("owner", "insert into public.parties (name, kind) values ('Mahaveer Wood Traders', 'buyer') returning id")[0][0]
     tr = as_user("owner", "insert into public.parties (name, kind) values ('Vizag Carriers', 'transporter') returning id")[0][0]
