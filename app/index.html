@@ -406,7 +406,7 @@ ul.why{margin:4px 0 0;padding-left:18px}ul.why li{margin:3px 0;font-size:14px}
 const CFG = window.ADITYA_CONFIG || {};
 const SUPABASE_URL = CFG.url || "https://yqcsmuycditxkhvdfwyz.supabase.co";
 const SUPABASE_KEY = CFG.key || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlxY3NtdXljZGl0eGtodmRmd3l6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzI3MzcsImV4cCI6MjExMTEwODczN30.qNVM2PJWVsK35nxS8da07YMh4xxrHpu4r2YNFpxSOJU";
-const APP_VERSION = "3.19 (6 Dec 2026)";
+const APP_VERSION = "3.19.1 (6 Dec 2026)";
 /* The Aditya Traders logo (5 Dec 2026): mark and name only. Its text is drawn as shapes, so it looks the same without fonts. */
 const LORRY_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 150" role="img" aria-label="A 16-tyre lorry loaded with wood"><rect x="0" y="134" width="320" height="16" fill="#E4D9C5"/><rect x="0" y="133" width="320" height="2" fill="#CDBE9F"/><path d="M14 120 V66 Q14 52 28 50 L64 48 Q74 48 76 58 L80 120 Z" fill="#1D3B2A"/><path d="M22 60 Q22 56 27 56 L58 55 Q64 55 65 61 L67 82 L22 82 Z" fill="#CFE3EA"/><circle cx="45" cy="66" r="6" fill="#7A4A2A"/><path d="M36 82 Q36 72 45 72 Q54 72 54 82 Z" fill="#C2652A"/><rect x="64" y="92" width="10" height="4" rx="2" fill="#F3B733"/><rect x="12" y="112" width="296" height="10" rx="3" fill="#2A2A2A"/><rect x="84" y="58" width="222" height="56" rx="3" fill="#2F5D46"/><g stroke="#8A3E14" stroke-width="1.2"><rect x="90" y="40" width="68" height="16" rx="2" fill="#D98A4E"/><rect x="160" y="40" width="68" height="16" rx="2" fill="#C2652A"/><rect x="230" y="40" width="70" height="16" rx="2" fill="#D98A4E"/><rect x="90" y="57" width="52" height="16" rx="2" fill="#C2652A"/><rect x="144" y="57" width="52" height="16" rx="2" fill="#E3A066"/><rect x="198" y="57" width="52" height="16" rx="2" fill="#C2652A"/><rect x="252" y="57" width="48" height="16" rx="2" fill="#D98A4E"/><rect x="90" y="74" width="68" height="16" rx="2" fill="#E3A066"/><rect x="160" y="74" width="68" height="16" rx="2" fill="#D98A4E"/><rect x="230" y="74" width="70" height="16" rx="2" fill="#C2652A"/><rect x="90" y="91" width="52" height="16" rx="2" fill="#D98A4E"/><rect x="144" y="91" width="52" height="16" rx="2" fill="#C2652A"/><rect x="198" y="91" width="52" height="16" rx="2" fill="#E3A066"/><rect x="252" y="91" width="48" height="16" rx="2" fill="#C2652A"/></g><path d="M88 40 V108 M302 40 V108" stroke="#1D3B2A" stroke-width="3"/><path d="M88 66 H302 M88 84 H302" stroke="#F3EEE4" stroke-width="1.5" stroke-dasharray="4 3" opacity=".8"/><g fill="#1F1F1F"><circle cx="36" cy="124" r="11"/><circle cx="64" cy="124" r="11"/><circle cx="130" cy="124" r="11"/><circle cx="156" cy="124" r="11"/><circle cx="226" cy="124" r="11"/><circle cx="252" cy="124" r="11"/><circle cx="278" cy="124" r="11"/><circle cx="104" cy="124" r="11"/></g><g fill="#9A9A9A"><circle cx="36" cy="124" r="4"/><circle cx="64" cy="124" r="4"/><circle cx="104" cy="124" r="4"/><circle cx="130" cy="124" r="4"/><circle cx="156" cy="124" r="4"/><circle cx="226" cy="124" r="4"/><circle cx="252" cy="124" r="4"/><circle cx="278" cy="124" r="4"/></g></svg>';
 const SAWMILL_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 150" role="img" aria-label="A saw mill with people cutting wood"><rect x="0" y="134" width="320" height="16" fill="#E4D9C5"/><rect x="0" y="133" width="320" height="2" fill="#CDBE9F"/><path d="M10 52 L160 14 L310 52 Z" fill="#1D3B2A"/><rect x="18" y="52" width="284" height="6" fill="#2F5D46"/><rect x="24" y="58" width="8" height="76" fill="#2F5D46"/><rect x="288" y="58" width="8" height="76" fill="#2F5D46"/><rect x="32" y="58" width="256" height="76" fill="#F7F2E8"/><g stroke="#8A3E14" stroke-width="1.2"><rect x="232" y="112" width="52" height="7" rx="2" fill="#D98A4E"/><rect x="232" y="104" width="52" height="7" rx="2" fill="#E3A066"/><rect x="232" y="96" width="52" height="7" rx="2" fill="#C2652A"/><rect x="236" y="88" width="44" height="7" rx="2" fill="#D98A4E"/><rect x="232" y="120" width="52" height="7" rx="2" fill="#C2652A"/></g><rect x="78" y="100" width="124" height="8" rx="2" fill="#5B5246"/><rect x="86" y="108" width="8" height="26" fill="#5B5246"/><rect x="186" y="108" width="8" height="26" fill="#5B5246"/><g transform="translate(140 92)"><path fill="#9AA5A8" d="M0-26 L4-20 L10-24 L12-17 L19-18 L18-11 L25-9 L21-3 L26 2 L20 6 L23 12 L16 13 L16 20 L9 18 L6 25 L0 20 L-6 25 L-9 18 L-16 20 L-16 13 L-23 12 L-20 6 L-26 2 L-21-3 L-25-9 L-18-11 L-19-18 L-12-17 L-10-24 L-4-20 Z"/><circle r="5" fill="#5B5246"/></g><rect x="66" y="88" width="62" height="12" rx="6" fill="#C2652A" stroke="#8A3E14" stroke-width="1.2"/><circle cx="72" cy="94" r="4" fill="#E3A066" stroke="#8A3E14"/><rect x="152" y="91" width="40" height="9" rx="2" fill="#E3A066" stroke="#8A3E14" stroke-width="1.2"/><g fill="#C2652A" opacity=".6"><circle cx="152" cy="84" r="1.4"/><circle cx="158" cy="80" r="1.1"/><circle cx="163" cy="86" r="1.3"/><circle cx="149" cy="78" r="1"/></g><g><circle cx="50" cy="70" r="7" fill="#7A4A2A"/><path d="M41 100 Q41 80 50 80 Q59 80 59 100 Z" fill="#1D3B2A"/><path d="M57 86 L70 92" stroke="#7A4A2A" stroke-width="4" stroke-linecap="round"/><rect x="43" y="100" width="5" height="34" fill="#3A3A3A"/><rect x="52" y="100" width="5" height="34" fill="#3A3A3A"/><path d="M42 66 Q50 58 58 66 Z" fill="#F3B733"/></g><g><circle cx="214" cy="72" r="7" fill="#7A4A2A"/><path d="M205 102 Q205 82 214 82 Q223 82 223 102 Z" fill="#C2652A"/><path d="M206 88 L193 94" stroke="#7A4A2A" stroke-width="4" stroke-linecap="round"/><rect x="207" y="102" width="5" height="32" fill="#3A3A3A"/><rect x="216" y="102" width="5" height="32" fill="#3A3A3A"/><path d="M206 68 Q214 60 222 68 Z" fill="#F3B733"/></g></svg>';
@@ -442,7 +442,8 @@ const OWNER_STAGES = ["planning","truck_fixed"];
 /* Driver documents: the photo is mandatory, the other two are optional. */
 /* Driver documents. The photo is optional unless the owner makes it compulsory in Settings. */
 const photoRequired = () => Number(S.settings.driver_photo_required || 0) === 1;
-const slipRequired = () => Number(S.settings.weigh_slip_required ?? 1) === 1;
+// Weigh slips are optional (owner, 6 Dec 2026: "do not make weigh slips mandatory" — bills were held up). The owner can switch them on in Settings.
+const slipRequired = () => Number(S.settings.weigh_slip_required ?? 0) === 1;
 const DOCS_LIST = () => [{kind:"Driver with truck", label:"Driver with truck", must:photoRequired()}, {kind:"Driving licence", label:"Driving licence"}, {kind:"C-Book / RC", label:"C-Book / RC"}];
 /* Owner's rough figures for a full lorry of Mango (guide only, never used in money). */
 const CFT_GUIDE = {30:1150, 35:1350};
@@ -960,7 +961,7 @@ const ICON = {
   sheet:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M14 3v5h5"/>', fuel:'<path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M4 11h11M15 8h2l2 2v8a1.5 1.5 0 0 1-3 0v-4h-1"/>'
 };
 const qaItem = (href, icon, label, color) => `<a href="${href}"><i style="background:${color}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[icon]}</svg></i>${esc(label)}</a>`;
-const docsPending = l => !OWNER_STAGES.includes(l.truck_stage) && !["cancelled", ...DONE_STAGES].includes(l.truck_stage) && ((photoRequired() && !l.driver_photo) || (Number(l.allocs_without_slip) > 0 && ["under_loading","loaded","in_transit"].includes(l.truck_stage)));
+const docsPending = l => !OWNER_STAGES.includes(l.truck_stage) && !["cancelled", ...DONE_STAGES].includes(l.truck_stage) && ((photoRequired() && !l.driver_photo) || (slipRequired() && Number(l.allocs_without_slip) > 0 && ["under_loading","loaded","in_transit"].includes(l.truck_stage)));
 
 async function renderHome(){
   chrome("Aditya Traders", {nav:"home", sub: [S.me.full_name, (S.me.full_name || "").toLowerCase().startsWith((ROLE_NAME[S.me.role] || S.me.role).toLowerCase()) ? "" : (ROLE_NAME[S.me.role] || S.me.role)].filter(Boolean).join(" · ")});
@@ -969,7 +970,7 @@ async function renderHome(){
   const toCheck = seesHistory() ? L.filter(l => l.my_flag !== "ok") : [];
   const edited = L.filter(l => l.my_flag === "edited").length;
   const noPhoto = photoRequired() ? L.filter(l => !OWNER_STAGES.includes(l.truck_stage) && !DONE_STAGES.includes(l.truck_stage) && !l.driver_photo).length : 0;
-  const noSlip = L.filter(l => ["under_loading","loaded","in_transit"].includes(l.truck_stage)).reduce((a, l) => a + Number(l.allocs_without_slip || 0), 0);
+  const noSlip = slipRequired() ? L.filter(l => ["under_loading","loaded","in_transit"].includes(l.truck_stage)).reduce((a, l) => a + Number(l.allocs_without_slip || 0), 0) : 0;
   let h = "";
   if (!isOffice()) {
     const ul = L.filter(l => l.truck_stage === "under_loading"), ld = L.filter(l => shownStage(l.truck_stage) === "loaded");
@@ -1074,7 +1075,7 @@ function loadCard(l){
   const guide = capGuide(l);
   const pct = guide && l.cft_total ? Math.min(100, Math.round(Number(l.cft_total) / guide * 100)) : 0;
   const docWarn = photoRequired() && !OWNER_STAGES.includes(l.truck_stage) && !["cancelled", ...DONE_STAGES].includes(l.truck_stage) && !l.driver_photo ? `<span class="pill b-payment_pending">No driver photo</span>` : "";
-  const slipWarn = (isOffice() ? ["under_loading","loaded","in_transit"] : ["under_loading"]).includes(l.truck_stage) && Number(l.allocs_without_slip) > 0 ? `<span class="pill l-loading">${l.allocs_without_slip} weigh slip${l.allocs_without_slip > 1 ? "s" : ""} missing</span>` : "";
+  const slipWarn = slipRequired() && (isOffice() ? ["under_loading","loaded","in_transit"] : ["under_loading"]).includes(l.truck_stage) && Number(l.allocs_without_slip) > 0 ? `<span class="pill l-loading">${l.allocs_without_slip} weigh slip${l.allocs_without_slip > 1 ? "s" : ""} missing</span>` : "";
   return `<button class="loadc ${fl === "ok" ? "" : fl}" data-load="${l.id}">
     <div class="t1"><span class="no">${esc(l.load_no)}</span>${l.vehicle_no ? `<span class="veh">${esc(l.vehicle_no)}</span>` : ""}${flag}<span class="grow"></span>${stagePill(l.truck_stage)}${can("finance") && l.bill_stage && l.bill_stage !== "not_ready" ? billPill(l.bill_stage) : ""}</div>
     <div class="t2">${esc(l.mills_count ? l.mills_count + (l.mills_count > 1 ? " sawmills" : " sawmill") : "No sawmills yet")}${isOffice() ? ` → ${esc(l.party_name || "Party not set")}${l.destination ? ", " + esc(l.destination) : ""}` : ""}</div>
@@ -1153,7 +1154,7 @@ async function renderLoad(id){
       const empty = allocs.find(a => !lines.some(x => x.allocation_id === a.id));
       if (empty) return {label:"Add wood item · " + empty.sawmill_name, act:() => itemForm(empty, null, reload)};
       const open = allocs.find(a => !a.loading_done_at);
-      if (open) return {label:"Loading done at " + open.sawmill_name, hint:"Take its weigh slip photo.", act:() => loadingDone(open)};
+      if (open) return {label:"Loading done at " + open.sawmill_name, hint: slipRequired() ? "Take its weigh slip photo." : "Add its weigh slip photo if there is one.", act:() => loadingDone(open)};
       const noslip = slipRequired() && allocs.find(a => !slipOf(a));
       if (noslip) return {label:"Upload weigh slip · " + noslip.sawmill_name, act:() => $("slip-" + noslip.id).click()};
       return {label:"Truck Loaded", hint:"Going to one more sawmill? Tap + Add sawmill below instead.", act:() => moveTo("loaded")};
@@ -1233,8 +1234,8 @@ async function renderLoad(id){
     ${canSeeRates() && lines.length ? `<button class="btn block" id="ownerPdfBtn" style="margin-top:8px">Owner copy with rates (PDF)</button>` : ""}</div>`;
 
   // ---- step 4: weigh slips per sawmill
-  h += `<div class="card"><div class="sect"><h3><span class="stepno">4</span>Weigh slips</h3><span class="small mut">one per sawmill</span></div>
-    ${slipRequired() ? `<p class="small mut" style="margin-top:0">Every sawmill needs its weigh slip before the truck can be marked Loaded.</p>` : ""}
+  h += `<div class="card"><div class="sect"><h3><span class="stepno">4</span>Weigh slips</h3><span class="small mut">one per sawmill${slipRequired() ? "" : " · optional"}</span></div>
+    <p class="small mut" style="margin-top:0">${slipRequired() ? "Every sawmill needs its weigh slip before the truck can be marked Loaded." : "Optional: upload each sawmill's slip when you have it. The truck and the bill do not wait for it."}</p>
     ${allocs.length ? allocs.map((a, i) => {
       const fs = files.filter(f => f.kind === "Weigh slip" && f.allocation_id === a.id);
       return `<div class="slip" data-slipfor="${a.id}"><div class="hd"><b class="grow">${i + 1}. ${esc(a.sawmill_name)}</b>${fs.length ? `<span class="ok-pill">${fs.length} uploaded</span>` : `<span class="na-pill">Not Uploaded</span>`}</div>
@@ -4358,7 +4359,7 @@ async function renderSettings(){
     <button class="btn pri block" id="gSave">Save tally grid</button></div>
     <div class="card"><h3>Loading rules</h3>
     <label class="row" style="margin-bottom:10px"><input type="checkbox" id="sPhoto" ${photoRequired() ? "checked" : ""} style="width:22px;height:22px"> <span>Driver photo with truck is compulsory</span></label>
-    <label class="row" style="margin-bottom:12px"><input type="checkbox" id="sSlip" ${slipRequired() ? "checked" : ""} style="width:22px;height:22px"> <span>Every sawmill needs a weigh slip before the truck is Loaded</span></label>
+    <label class="row" style="margin-bottom:12px"><input type="checkbox" id="sSlip" ${slipRequired() ? "checked" : ""} style="width:22px;height:22px"> <span>Weigh slips are compulsory: every sawmill needs one before the truck is Loaded <span class="tiny mut" style="display:block">Off: slips are optional. Upload them when you have them; nothing waits for them.</span></span></label>
     <button class="btn pri block" id="sRules">Save loading rules</button></div>
     <div class="card"><h3>Mills App: earlier days</h3><p class="small mut">The supervisor writes the register on paper and types it in later. Mill staff can fill or correct a day that is not saved yet, up to this many days back. A saved day is locked; you can reopen it. 0 = today only.</p>
     <label class="f"><span>Days back</span><input class="in" id="mBack" type="number" inputmode="numeric" min="0" max="31" step="1" value="${esc(millBack())}"></label>

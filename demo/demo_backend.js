@@ -21,7 +21,7 @@
 (function () {
   "use strict";
   const BASE = "https://demo.adityatraders.local";
-  const KEY = "at3_demo_db_v319";   // new key: demo data saved by an older version is not reused
+  const KEY = "at3_demo_db_v3191";   // new key: demo data saved by an older version is not reused
   const PASSWORD = "demo1234";               // every demo login uses this (sample data only)
   const SKIP = ["id", "created_at", "created_by", "updated_at", "updated_by", "change_reason"];
   const OWNER_STAGES = ["planning", "truck_fixed"];

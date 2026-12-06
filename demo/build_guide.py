@@ -43,7 +43,7 @@ SECTIONS = [
   ["Tap Add Truck. Enter the date, truck number, capacity (30 or 35 ton), driver name and phone. The truck starts at Under loading (there is no “Going to load” step).",
    "Photo of the driver standing beside the truck: tap Take photo to use the camera, or Upload to pick a photo already on the phone. This is compulsory.",
    "Driving licence and C-Book are optional. When missing they show “Not Provided” in grey and do not stop you.",
-   "Then follow the one big orange button. It always says the next thing to do: Add sawmill → Add wood item → Loading done at the sawmill (with its weigh slip) → Truck Loaded.",
+   "Then follow the one big orange button. It always says the next thing to do: Add sawmill → Add wood item → Loading done at the sawmill (with its weigh slip, if there is one) → Truck Loaded.",
    "Add sawmill: type the name everyone uses for it (the party name) or pick a saved one. That is the only box; the office keeps the mill's owner name and phone on the Mills page. A new name is saved for next time. The time the truck is at that sawmill is recorded.",
    "Add wood item: wood type, then Item description, then Load for: Rajasthan or Others.",
    "Rajasthan: Small, Medium and Large boxes appear together. Fill in the quantities the mill worked out (only the sizes in this load) and tap Add item once: the app saves one wood item for each size. A description is optional for Rajasthan.",
@@ -77,10 +77,10 @@ SECTIONS = [
    ("29_tally_summary", "Total: 477 pieces, 36.91 CFT, split by size"), ("30_load_with_tally", "Saved: the tally and its Small / Medium / Large items"),
    ("19b_sample_tally_summary", "A sample truck's tally")]),
  ("5 · Loading done and weigh slip at each sawmill", 5, "Staff",
-  ["When loading finishes at a sawmill, tap the big button “Loading done at …” (or Loading done here + weigh slip on that sawmill). Take the photo of that sawmill's weigh slip. There is no net weight box: the slip photo is the record.",
+  ["When loading finishes at a sawmill, tap the big button “Loading done at …” (or Loading done here + weigh slip on that sawmill). Add the photo of that sawmill's weigh slip if there is one: slips are optional (owner, 6 Dec 2026), so the truck and the bill never wait for them. There is no net weight box: the slip photo is the record.",
    "Each sawmill has its own weigh-slip box. A second slip for the same sawmill can be added.",
    "When every sawmill is done, the big button says Truck Loaded. That is the end of the staff's work on this truck (“Loading completed”)."],
-  ["Loaded is refused while any sawmill has no weigh slip.",
+  ["Weigh slips are optional. A missing slip shows a grey “Not Uploaded”. The owner can make them compulsory in Settings (then Loaded waits for every sawmill's slip).",
    "Staff stop at Loaded: the database does not let a staff login move a truck to In transit or change a truck that has left.",
    "A slip is always linked to its own sawmill, so it cannot be filed under another one."],
   [("23_weigh_slips", "Weigh slips: one section per sawmill"),
@@ -236,7 +236,7 @@ figcaption{{font-size:13.5px;color:#6b6058;margin-top:6px}}
 table{{border-collapse:collapse;width:100%;font-size:15px}}td,th{{border-bottom:1px solid #e6dfd5;padding:7px 6px;text-align:left;vertical-align:top}}
 footer{{text-align:center;color:#6b6058;font-size:13px;padding:16px}}
 </style></head><body>
-<header><h1>How each stage works</h1><p>Aditya Traders app 3.19 · sample data · who does what at every stage</p></header>
+<header><h1>How each stage works</h1><p>Aditya Traders app 3.19.1 · sample data · who does what at every stage</p></header>
 <main>
 <div class="try"><span style="flex:1;min-width:200px"><b>Try it yourself.</b> The demo has the same sample loads. Switch between Owner, Accountant and Staff at the top and watch each other's changes turn red.</span><a href="./">Open the demo</a></div>
 <section><h2>The people in the sample</h2><table>
@@ -247,6 +247,6 @@ footer{{text-align:center;color:#6b6058;font-size:13px;padding:16px}}
 <tr><td>Staff</td><td>Ravi, Suresh, Prasad, Naidu, Kiran, Srinu, Raju, Venkat, Murali, Gopi</td><td>Add trucks, sawmills, wood items, weigh slips, loading PDF, stage moves up to Loaded (following the big next-step button), short updates to the office. Mill names and villages only. No piece tally, no history, and never Planning, Truck fixed, In transit, Delivered, Completed, mill phone numbers or any money</td></tr>
 </table><p style="margin:8px 0 0;font-size:14px;color:#6b6058">All names, sawmills, buyers, rates and amounts are invented sample values. The sample was made by running every step as these people through the real database rules over 26 days; the demo moves the dates so the last day is today. Sample photos and weigh slips are placeholder pictures marked SAMPLE.</p></section>
 {''.join(parts)}
-</main><footer>Aditya Traders · app version 3.19 · sample walkthrough</footer></body></html>"""
+</main><footer>Aditya Traders · app version 3.19.1 · sample walkthrough</footer></body></html>"""
 open(os.path.join(HERE, "out", "guide.html"), "w", encoding="utf-8").write(page)
 print("guide built:", len(used), "pictures")
