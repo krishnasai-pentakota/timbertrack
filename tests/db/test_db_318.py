@@ -242,5 +242,23 @@ ok("Ramu cannot remove Sabbavaram's cash entries", e is None and one("owner", "s
 e = err("staff", "insert into public.mill_production (unit_id, day, item, qty) values (%s, %s, 'x', 1)", (A, TODAY))
 ok("loads staff cannot write a mill book", denied(e), e)
 
+print("\n-- 3.18.1 (022): a Mill staff login is always one mill only")
+run(None, "update public.profiles set perm_finance=true, perm_plan=true, perm_expenses=true, perm_rates=true, perm_people=true where id=%s", (U["supA"],), fetch=False)
+ok("money, planning and logins boxes are cleared when a Mill staff profile is saved", run(None, "select perm_finance or perm_plan or perm_expenses or perm_rates or perm_people, perm_mill, perm_mill_att from public.profiles where id=%s", (U["supA"],)) == [(False, True, True)])
+conn.execute("alter table public.profiles disable trigger profiles_mill_perms")   # as if an older row had them
+run(None, "update public.profiles set perm_finance=true, perm_plan=true, perm_expenses=true, perm_people=true where id=%s", (U["supA"],), fetch=False)
+conn.execute("alter table public.profiles enable trigger profiles_mill_perms")
+ok("...and even if a Mill staff row had them, the database ignores them: not office, no finance, no people", one("supA", "select public.v2_office() or public.has_perm('finance') or public.has_perm('people') or public.has_perm('plan')") is False)
+ok("...he still has his Mill permissions", one("supA", "select public.has_perm('mill') and public.has_perm('mill_att')") is True)
+ok("...he still sees only his own mill (not the other mill, no bills, no payments, no other profiles' money)", run("supA", "select name from public.mill_units") == [("Sabbavaram Mill",)]
+   and one("supA", "select count(*) from public.load_billing") == 0 and one("supA", "select count(*) from public.payments") == 0 and one("supA", "select count(*) from public.v_balances") == 0)
+e = err("supA", "update public.profiles set role='owner' where id=%s", (U["supA"],))
+ok("...and cannot change logins (not even his own role)", e is not None or run(None, "select role from public.profiles where id=%s", (U["supA"],)) == [("mill",)], e)
+run(None, "update public.profiles set perm_finance=false, perm_plan=false, perm_expenses=false, perm_people=false where id=%s", (U["supA"],), fetch=False)
+role_staff = run(None, "update public.profiles set role='staff', perm_finance=true where id=%s returning perm_finance", (U["nounit"],))
+ok("a Loads login keeps its money box (only Mill staff are limited)", role_staff == [(True,)])
+run(None, "update public.profiles set role='mill' where id=%s", (U["nounit"],), fetch=False)
+ok("turning that login into Mill staff clears the money box", run(None, "select perm_finance from public.profiles where id=%s", (U["nounit"],)) == [(False,)])
+
 print(f"\n{sum(results)} passed, {len(results) - sum(results)} failed")
 sys.exit(0 if all(results) else 1)

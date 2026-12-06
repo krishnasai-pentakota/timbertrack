@@ -1,4 +1,4 @@
--- TimberTrack (Aditya Traders): complete database for app version 3.18.
+-- TimberTrack (Aditya Traders): complete database for app version 3.18.1.
 --
 -- Builds everything from scratch on a new Supabase project:
 --   tables, views, row-level security, triggers, permission helpers,
@@ -93,10 +93,12 @@ CREATE FUNCTION public.has_perm(p text) RETURNS boolean
     AS $$
   select exists (select 1 from public.profiles pr
                   where pr.id = (select auth.uid()) and pr.active
-                    and (pr.role = 'owner' or case p when 'plan' then pr.perm_plan when 'finance' then pr.perm_finance
-                                                     when 'expenses' then pr.perm_expenses when 'people' then pr.perm_people
-                                                     when 'rates' then pr.perm_rates when 'mill' then pr.perm_mill
-                                                     when 'mill_att' then pr.perm_mill_att else false end));
+                    and (pr.role = 'owner'
+                         or (not (pr.role = 'mill' and p not in ('mill', 'mill_att'))
+                             and case p when 'plan' then pr.perm_plan when 'finance' then pr.perm_finance
+                                        when 'expenses' then pr.perm_expenses when 'people' then pr.perm_people
+                                        when 'rates' then pr.perm_rates when 'mill' then pr.perm_mill
+                                        when 'mill_att' then pr.perm_mill_att else false end)));
 $$;
 
 --
@@ -580,6 +582,27 @@ begin
           case when tg_op <> 'INSERT' then to_jsonb(old) end, case when tg_op <> 'DELETE' then to_jsonb(new) end);
   return coalesce(new, old);
 end $$;
+
+--
+-- Name: v2_mill_role_perms(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.v2_mill_role_perms() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO ''
+    AS $$
+begin
+  if new.role = 'mill' then
+    new.perm_plan := false; new.perm_finance := false; new.perm_expenses := false; new.perm_rates := false; new.perm_people := false;
+  end if;
+  return new;
+end $$;
+
+--
+-- Name: FUNCTION v2_mill_role_perms(); Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON FUNCTION public.v2_mill_role_perms() IS 'A Mill staff login keeps only the Mill permissions (3.18.1).';
 
 --
 -- Name: v2_mill_rules(); Type: FUNCTION; Schema: public; Owner: -
@@ -3496,6 +3519,12 @@ CREATE TRIGGER payments_stamp BEFORE UPDATE ON public.payments FOR EACH ROW EXEC
 CREATE TRIGGER profiles_guard BEFORE UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION public.v2_profile_guard();
 
 --
+-- Name: profiles profiles_mill_perms; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER profiles_mill_perms BEFORE INSERT OR UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION public.v2_mill_role_perms();
+
+--
 -- Name: sawmill_contacts sawmill_contacts_stamp; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -5517,6 +5546,13 @@ REVOKE ALL ON FUNCTION public.v2_mill_history() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.v2_mill_history() TO service_role;
 
 --
+-- Name: FUNCTION v2_mill_role_perms(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.v2_mill_role_perms() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.v2_mill_role_perms() TO service_role;
+
+--
 -- Name: FUNCTION v2_mill_rules(); Type: ACL; Schema: public; Owner: -
 --
 
@@ -6679,5 +6715,10 @@ revoke all on sequence public.password_resets_id_seq from anon, authenticated, s
 grant select, update, usage on sequence public.password_resets_id_seq to service_role;
 revoke all on table public.v_mill_cash from anon, authenticated, service_role;
 grant select on table public.v_mill_cash to authenticated, service_role;
+-- 3.18.1 (022)
+revoke all on function public.v2_mill_role_perms() from public;
+revoke all on function public.v2_mill_role_perms() from anon;
+revoke all on function public.v2_mill_role_perms() from authenticated;
+revoke all on function public.v2_mill_role_perms() from service_role; grant execute on function public.v2_mill_role_perms() to service_role;
 
 commit;

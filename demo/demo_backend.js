@@ -104,7 +104,7 @@
   function ctx(uid) {
     const me = uid ? D.t.profiles.find(p => p.id === uid) : null;
     const member = !!(me && me.active), owner = member && me.role === "owner";
-    const has = p => owner || (member && !!me["perm_" + p]);
+    const has = p => owner || (member && (me.role !== "mill" || ["mill", "mill_att"].includes(p)) && !!me["perm_" + p]);   // 022: Mill staff have only the Mill permissions
     const office = has("plan") || has("finance") || has("expenses");   // public.v2_office (3.12)
     const unit = member && me.mill_unit_id != null ? Number(me.mill_unit_id) : null;   // public.v2_my_unit (3.18)
     /* public.v2_mill_book (021): one mill's book is for the owner, the office and that mill's own people */
@@ -663,6 +663,7 @@
   function update(c, t, row, patch) {
     const old = clone(row), next = {...row, ...patch};
     if (t === "sawmill_contacts") { next.updated_at = nowIso(); next.updated_by = c.uid; }
+    if (t === "profiles" && next.role === "mill") Object.assign(next, {perm_plan: false, perm_finance: false, perm_expenses: false, perm_rates: false, perm_people: false});   // 022
     if (["loads", "load_allocations", "load_lines", "load_costs", "payments", "line_prices", "load_billing", "load_tallies"].includes(t)) { next.updated_at = nowIso(); next.updated_by = c.uid; }
     leftLock(c, t, old);
     if (t === "load_lines") lineRules("update", old, next);
