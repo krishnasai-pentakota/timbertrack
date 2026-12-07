@@ -38,7 +38,8 @@ def db(sql, params=()):
 
 reset_db()
 db("insert into auth.users (instance_id,id,aud,role,email) values ('00000000-0000-0000-0000-000000000000','c0000000-0000-0000-0000-000000000001','authenticated','authenticated',%s)", (OWNER[0],))
-db("update public.profiles set full_name='Owner' where email=%s", (OWNER[0],))   # 3.12: just "Owner" (one shared login)
+db("update public.profiles set full_name='Owner' where email=%s", (OWNER[0],))
+db("update public.profiles set phone='98480 12345' where email=%s", (OWNER[0],))   # 3.20: the owner's WhatsApp number for the Loaded alert   # 3.12: just "Owner" (one shared login)
 json.dump({OWNER[0]: ["c0000000-0000-0000-0000-000000000001", OWNER[1]]}, open("/tmp/e2e_users.json", "w"))
 subprocess.run("pkill -f fake_supabase.py", shell=True)
 srv = subprocess.Popen([sys.executable, os.path.join(ROOT, "fake_supabase.py"), str(PORT)], env={**os.environ, "FAKE_SB_USERS": "/tmp/e2e_users.json"})
@@ -92,7 +93,7 @@ def shot(pg, name, full=True):
 
 
 def wait_load_page(pg):
-    pg.wait_for_selector("#pdfBtn", timeout=10000); pg.wait_for_timeout(250)
+    pg.wait_for_selector("#stageCard", timeout=10000); pg.wait_for_timeout(250)
 
 
 try:
@@ -124,7 +125,7 @@ try:
     o.select_option("select[name=party_id]", value="__new"); sheet(o, {"name": "Annapurna Traders", "city": "Koraput", "state": "Odisha"})
     o.fill("input[name=destination]", "Koraput")
     check("owner's load form: Transporter kept, no Capacity in CFT, no reason box", lambda: (expect(o.locator("select[name=transporter_id]")).to_have_count(1), expect(o.locator("input[name=capacity_cft]")).to_have_count(0), expect(o.locator("[name=change_reason]")).to_have_count(0)))
-    o.click("#fSave"); o.wait_for_selector("#pdfBtn", timeout=8000)
+    o.click("#fSave"); o.wait_for_selector("#stageCard", timeout=8000)
     plan_id = db("select id from public.loads where truck_stage='planning'")[0][0]
     check("owner's new load starts in Planning", lambda: expect(o.locator(".sect .pill.s-planning")).to_be_visible())
 
@@ -281,6 +282,14 @@ try:
     shot(s, "13_weigh_slips")
     check("next step: Truck Loaded", lambda: expect(s.locator("#nextStep")).to_have_text("Truck Loaded"))
     s.click("#nextStep"); o_vis = s.locator(".sheet .f").count(); sheet(s, {}); s.wait_for_selector(".sect .pill.s-loaded", timeout=8000); wait_load_page(s)
+    # 3.20 (owner, 7 Dec 2026): at Loaded, WhatsApp opens to the owner with the message written; no money, no party
+    s.wait_for_selector(".sheet a.wa", timeout=8000)
+    wa = s.locator(".sheet a.wa").first.get_attribute("href")
+    from urllib.parse import unquote
+    wtxt = unquote(wa.split("?text=", 1)[1]) if "?text=" in wa else ""
+    check("3.20: at Loaded a WhatsApp button to the owner's number opens with the load written", lambda: truthy(wa.startswith("https://wa.me/919848012345?text=") and "Truck Loaded" in wtxt and "Sawmill A" in wtxt and "Sawmill C" in wtxt, wa[:200]))
+    check("3.20: the alert has no money and no party", lambda: truthy(not [w for w in ["₹", "Rate", "Amount", "GST", "Annapurna"] if w in wtxt], wtxt))
+    s.click(".sheet [data-close]"); s.wait_for_timeout(200)
     check("staff load the truck: Loaded, no kata net weight asked (3.12)", lambda: truthy(db("select truck_stage, net_weight_t from public.loads where id=%s", (LID,))[0] == ("loaded", None) and o_vis == 0, o_vis))
     check("3.12: staff stop at Loaded: no next step to In transit, 'Loading completed' shown", lambda: (expect(s.locator("#nextStep")).to_have_count(0), expect(s.locator("main")).to_contain_text("Loading completed"), expect(s.locator(".stepper .step")).to_have_text(["Under loading", "Loaded"])))
     s.click("#setStage"); s.wait_for_selector("#sf_stage")
@@ -316,10 +325,16 @@ try:
     check("T9 the recorded transaction is unchanged (rate 350, amount 2,44,500)", lambda: truthy(db("select rate::text, (select amount::text from public.v_lines where id=lp.line_id) from public.line_prices lp")[0] == ("350.00", "244500.00")))
     shot(o, "30_owner_rates")
 
-    # ============================================================ Test 4: staff PDF has no money anywhere
+    # ============================================================ Test 4: the loading PDF has no money anywhere
+    # 3.20 (owner, 7 Dec 2026): staff get no loading document at all (no preview, no PDF); the owner exports it.
     s.goto(BASE + f"#/load/{LID}"); wait_load_page(s)
-    with s.expect_download(timeout=20000) as dl:
-        s.click("#pdfBtn")
+    check("3.20: staff see no loading document, no preview and no PDF button", lambda: (expect(s.locator("#pdfBtn")).to_have_count(0), expect(s.locator("#ownerPdfBtn")).to_have_count(0), expect(s.locator("#docPreview")).to_have_count(0)))
+    check("3.20: staff still see the driver photo and weigh slip sections", lambda: (expect(s.locator("main")).to_contain_text("Weigh slips"), expect(s.locator("main")).to_contain_text("Driver")))
+    db("update public.parties set phone='94400 55667' where name='Annapurna Traders'")
+    db("set session_replication_role = replica; update public.loads set party_id=(select id from public.parties where name='Annapurna Traders') where id=%s; set session_replication_role = origin" % int(LID))
+    o.goto(BASE + f"#/load/{LID}"); o.reload(); wait_load_page(o)
+    with o.expect_download(timeout=20000) as dl:
+        o.click("#pdfBtn")
     pdf_path = os.path.join(SHOTS, "staff_loading_details.pdf"); dl.value.save_as(pdf_path)
     text = "\n".join(p.extract_text() for p in PdfReader(pdf_path).pages)
     open(os.path.join(SHOTS, "staff_pdf.txt"), "w").write(text)
@@ -339,11 +354,7 @@ try:
     check("T4 Sawmill A appears on two rows (two wood items)", lambda: truthy(len(re.findall(r"\n\d+ Sawmill A", "\n" + text)) == 2 or text.count("Sawmill A") >= 3, text.count("Sawmill A")))
     bad = [w for w in ["Rate", "Amount", "GST", "CGST", "SGST", "IGST", "Taxable", "Total", "Balance", "Freight", "Bank", "IFSC", "Payment", "₹", "Rs.", "95,000", "95000", "350", "2,44,500", "6,000"] if w in text]
     check("T4 PDF contains no financial values or financial fields", lambda: truthy(not bad, bad))
-    o.goto(BASE + f"#/load/{LID}"); wait_load_page(o)
-    with o.expect_download(timeout=20000) as dl2:
-        o.click("#pdfBtn")
-    otext = "\n".join(p.extract_text() for p in PdfReader(dl2.value.path()).pages)
-    check("T4 even the owner's loading PDF has no money (same staff layout)", lambda: truthy(not [w for w in ["Rate", "Amount", "GST", "Freight", "95,000", "350"] if w in otext]))
+    check("3.20: the owner's loading PDF shows the party name and phone", lambda: truthy("Annapurna Traders, Koraput" in text and "Party phone" in text and "94400 55667" in text, text[:700]))
 
     # 3.12: staff Mills page: name and village/area only
     s.goto(BASE + "#/mills"); s.wait_for_selector("#millSearch")
@@ -676,16 +687,16 @@ try:
     # ============================================================ 3.16.1: staff only look at a truck that has left or a cancelled load
     left = db("select id from public.loads where truck_stage in ('in_transit','delivered','completed') order by id limit 1")
     if left:
-        s.goto(BASE + f"#/load/{left[0][0]}"); s.wait_for_selector("#pdfBtn", timeout=10000)
+        s.goto(BASE + f"#/load/{left[0][0]}"); s.wait_for_selector("#stageCard", timeout=10000)
         check("3.16.1: staff on a truck that has left see no Add sawmill, Add wood item, Edit or Change stage", lambda: (expect(s.locator("#addAlloc")).to_have_count(0), expect(s.locator("[data-additem]")).to_have_count(0),
             expect(s.locator("[data-item]")).to_have_count(0), expect(s.locator("button[data-alloc]")).to_have_count(0), expect(s.locator("#setStage")).to_have_count(0)))
     cx = db("select id from public.loads where truck_stage = 'under_loading' order by id desc limit 1") or db("insert into public.loads (vehicle_no, truck_stage, capacity_t, driver_name) values ('AP39TV7777', 'under_loading', 30, 'Driver') returning id")
     if cx:
         db("set session_replication_role = replica; update public.loads set truck_stage='cancelled' where id=%s; set session_replication_role = origin" % int(cx[0][0]))
-        s.goto(BASE + f"#/load/{cx[0][0]}"); s.wait_for_selector("#pdfBtn", timeout=10000)
+        s.goto(BASE + f"#/load/{cx[0][0]}"); s.wait_for_selector("#stageCard", timeout=10000)
         check("3.16.1: staff on a cancelled load: a note that the owner cancelled it, and nothing to change", lambda: (expect(s.locator(".banner", has_text="The owner cancelled this load")).to_be_visible(),
             expect(s.locator("#addAlloc")).to_have_count(0), expect(s.locator("#setStage")).to_have_count(0), expect(s.locator("#nextStep")).to_have_count(0)))
-        o.goto(BASE + f"#/load/{cx[0][0]}"); o.wait_for_selector("#pdfBtn", timeout=10000)
+        o.goto(BASE + f"#/load/{cx[0][0]}"); o.wait_for_selector("#stageCard", timeout=10000)
         check("3.16.1: the owner can still change a cancelled load (Change stage)", lambda: expect(o.locator("#setStage")).to_be_visible())
 
     # ============================================================ 3.16.1: sign out always works, and only on this phone

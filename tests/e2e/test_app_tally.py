@@ -105,12 +105,12 @@ def total_txt(pg): return pg.locator("#tTotal").inner_text()
 
 try:
     st = phone("staff"); login(st, "staff")
-    st.goto(BASE + f"#/load/{LID}"); st.wait_for_selector("#pdfBtn")
+    st.goto(BASE + f"#/load/{LID}"); st.wait_for_selector("#stageCard")
     check("staff: no '+ Piece tally' on the sawmills", lambda: (expect(st.locator(".alloc")).to_have_count(2), expect(st.locator("[data-newtally]")).to_have_count(0)))
     st.goto(BASE + f"#/tally/{A1}/new"); st.wait_for_timeout(600)
     check("staff opening a tally address is sent home", lambda: (truthy(st.url.endswith("#/"), st.url), expect(st.locator("#tGrid")).to_have_count(0)))
     s = phone("acc"); login(s, "acc")
-    s.goto(BASE + f"#/load/{LID}"); s.wait_for_selector("#pdfBtn")
+    s.goto(BASE + f"#/load/{LID}"); s.wait_for_selector("#stageCard")
     check("accountant: each sawmill has '+ Piece tally'", lambda: expect(s.locator("[data-newtally]")).to_have_count(2))
     s.locator(f'[data-newtally="{A1}"]').click(); s.wait_for_selector("#tGrid")
     check("tally screen: Mango chosen, thickness 1\" / 1.5\" / 2\"", lambda: (expect(s.locator("#tWood")).to_have_value("Mango"), truthy([t.split('"')[0] for t in s.locator("#tTh .chip").all_inner_texts()] == ["1", "1.5", "2"], s.locator("#tTh .chip").all_inner_texts())))
@@ -148,7 +148,7 @@ try:
     # signal drop: the counts stay on the phone
     s.reload(); s.wait_for_selector("#tGrid")
     check("after a reload the unsaved counts come back (draft on the phone)", lambda: (expect(s.locator(".banner.amber")).to_contain_text("Unsaved counts"), expect(s.locator("#tTotal")).to_have_text("36.91")))
-    s.click("#tSave"); s.wait_for_selector("#pdfBtn", timeout=10000); s.wait_for_timeout(300)
+    s.click("#tSave"); s.wait_for_selector("#stageCard", timeout=10000); s.wait_for_timeout(300)
     items = {r[0]: (float(r[1]), r[2]) for r in db("select size_grade, quantity, pieces from public.load_lines where allocation_id=%s", (A1,))}
     check("saved: three wood items in CFT, 20.36 / 13.11 / 3.44", lambda: truthy({g: round(v[0], 2) for g, v in items.items()} == {"small": 20.36, "medium": 13.11, "large": 3.44}, items))
     check("load page shows the tally: 36.91 CFT · 477 pcs · 1\" thick", lambda: expect(s.locator(".tally").first).to_contain_text("36.91 CFT · 477 pcs · 1\" thick"))
@@ -162,10 +162,10 @@ try:
     check("an opened tally keeps the size counts on the size buttons", lambda: expect(s.locator('#tSz [data-sz="small"] .c')).to_have_text(f'{sum(n for k, n in WB["sheets"]["2.0"]["counts"].items() if float(k.split("|")[0]) < 3) + sum(n for k, n in sh11.items() if float(k.split("|")[0]) < 3):,} pcs'))
     check("1\" + 2\" sheets: 335.05 CFT (36.91 + 298.14), 2,190 pieces", lambda: (expect(s.locator("#tTotal")).to_have_text("335.05"), expect(s.locator(".tsum tr").last).to_contain_text("2,190")))
     check("no reason box on the tally screen", lambda: expect(s.locator("#tReason")).to_have_count(0))
-    s.click("#tSave"); s.wait_for_selector("#pdfBtn", timeout=10000); s.wait_for_timeout(300)
+    s.click("#tSave"); s.wait_for_selector("#stageCard", timeout=10000); s.wait_for_timeout(300)
     check("3.6: piece tally changes are recorded but not listed as updates", lambda: truthy(s.locator(".tl", has_text="Piece tally").count() == 0 and db("select count(*) from public.activity where entity='load_tallies' and action='update' and not major")[0][0] == 1))
     check("3.5: no item status or 'Mark done' on wood items (loading done is per sawmill)", lambda: (expect(s.locator("[data-done]")).to_have_count(0), expect(s.locator(".item .pill")).to_have_count(0)))
-    st.goto(BASE + f"#/load/{LID}"); st.wait_for_selector("#pdfBtn"); st.wait_for_timeout(300)
+    st.goto(BASE + f"#/load/{LID}"); st.wait_for_selector("#stageCard"); st.wait_for_timeout(300)
     body = st.locator("main").inner_text()
     check("staff see the tally's wood items, but no tally box, ₹ or rates", lambda: (expect(st.locator(".item")).to_have_count(3), expect(st.locator(".tally")).to_have_count(0), expect(st.locator(".item .na-pill", has_text="From tally")).to_have_count(0), truthy("₹" not in body and "Purchase" not in body)))
 
@@ -174,7 +174,7 @@ try:
     for v in WB["sheets"].values():
         for k, n in v["counts"].items(): full[v["thickness"]][k] = full[v["thickness"]].get(k, 0) + n
     db("insert into public.load_tallies (allocation_id, wood_type, counts, change_reason) values (%s,'Mango',%s,'Whole vehicle from the workbook')", (A2, json.dumps(full)), who="acc")
-    s.reload(); s.wait_for_selector("#pdfBtn"); s.wait_for_timeout(300)
+    s.reload(); s.wait_for_selector("#stageCard"); s.wait_for_timeout(300)
     check("the whole workbook vehicle shows 1,350.00 CFT · 8,245 pcs", lambda: expect(s.locator(".tally", has_text="1,350.00")).to_contain_text("1,350.00 CFT · 8,245 pcs · 1\", 2\" thick"))
     s.locator(f'.tally:has-text("1,350.00") [data-opentally]').click(); s.wait_for_selector("#tGrid")
     sz = [s.locator(".tsum tr").nth(i).inner_text() for i in (1, 2, 3)]
@@ -182,10 +182,15 @@ try:
     check("= 38.23 CBM", lambda: expect(s.locator("#tSum")).to_contain_text("= 38.23 CBM"))
     shot(s, "04_tally_whole_vehicle", "#tSum")
 
-    # ---- staff PDF: tally summary, still no money
+    # ---- loading PDF: tally summary, still no money. 3.20: staff have no PDF; the owner exports the same layout.
+    st.goto(BASE + f"#/load/{LID}"); st.wait_for_selector("#stageCard")
+    check("3.20: staff see no loading PDF button", lambda: expect(st.locator("#pdfBtn")).to_have_count(0))
     s.goto(BASE + f"#/load/{LID}"); s.wait_for_selector("#pdfBtn")
-    with s.expect_download(timeout=20000) as dl:
-        s.click("#pdfBtn")
+    check("3.20: the accountant keeps the loading PDF button", lambda: expect(s.locator("#pdfBtn")).to_have_count(1))
+    ow = phone("owner"); login(ow, "owner")
+    ow.goto(BASE + f"#/load/{LID}"); ow.wait_for_selector("#pdfBtn")
+    with ow.expect_download(timeout=20000) as dl:
+        ow.click("#pdfBtn")
     pdf = os.path.join(SHOTS, "tally_loading_details.pdf"); dl.value.save_as(pdf)
     text = "\n".join(p.extract_text() for p in PdfReader(pdf).pages)
     check("3.5 PDF: the whole vehicle's tally items in size order (Small 621.46, Medium 646.25, Large 82.29)", lambda: truthy(0 <= text.find("621.46") < text.find("646.25") < text.find("82.29"), text[:900]))
@@ -205,7 +210,7 @@ try:
 
     # ---- owner: rate on a tally item; accountant sees the change
     o = phone("owner"); login(o, "owner")
-    o.goto(BASE + f"#/load/{LID}"); o.wait_for_selector("#pdfBtn")
+    o.goto(BASE + f"#/load/{LID}"); o.wait_for_selector("#stageCard")
     o.locator(f'.alloc:has-text("Durga Saw Mill") .item:has-text("Large") [data-rate]').click(); sheet(o, {"rate": "400"}); o.wait_for_timeout(500)
     check("owner sets a rate on a tally item: 82.29 CFT × ₹400 = ₹32,916", lambda: expect(o.locator('.alloc:has-text("Durga Saw Mill") .item:has-text("Large") .price')).to_contain_text("₹32,916"))
     check("owner sees both tallies; the history shows his rate, not the tally edits", lambda: (expect(o.locator(".tally")).to_have_count(2), expect(o.locator(".tl", has_text="purchase rate").first).to_be_visible(), expect(o.locator(".tl", has_text="Piece tally")).to_have_count(0)))
@@ -216,7 +221,7 @@ try:
     db("update public.load_allocations set reached_at=now() where load_id=%s", (LID,), who="owner")
     db("update public.loads set truck_stage='under_loading', change_reason='At mill' where id=%s", (LID,), who="owner")
     db("update public.loads set truck_stage='loaded', change_reason='Loaded' where id=%s", (LID,), who="owner")
-    s.goto(BASE + f"#/load/{LID}"); s.wait_for_selector("#pdfBtn")
+    s.goto(BASE + f"#/load/{LID}"); s.wait_for_selector("#stageCard")
     check("after Loaded there is no '+ Piece tally'", lambda: expect(s.locator("[data-newtally]")).to_have_count(0))
     s.locator(".tally [data-opentally]").first.click(); s.wait_for_selector("#tGrid")
     check("after Loaded the tally opens read-only", lambda: (expect(s.locator(".banner.amber")).to_contain_text("moving it back to Under loading"), expect(s.locator("#tSave")).to_have_count(0), truthy(s.locator("#tGrid input").first.is_disabled())))
