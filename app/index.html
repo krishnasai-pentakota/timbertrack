@@ -406,7 +406,7 @@ ul.why{margin:4px 0 0;padding-left:18px}ul.why li{margin:3px 0;font-size:14px}
 const CFG = window.ADITYA_CONFIG || {};
 const SUPABASE_URL = CFG.url || "https://yqcsmuycditxkhvdfwyz.supabase.co";
 const SUPABASE_KEY = CFG.key || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlxY3NtdXljZGl0eGtodmRmd3l6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzI3MzcsImV4cCI6MjExMTEwODczN30.qNVM2PJWVsK35nxS8da07YMh4xxrHpu4r2YNFpxSOJU";
-const APP_VERSION = "3.19.1 (6 Dec 2026)";
+const APP_VERSION = "3.20 (7 Dec 2026)";
 /* The Aditya Traders logo (5 Dec 2026): mark and name only. Its text is drawn as shapes, so it looks the same without fonts. */
 const LORRY_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 150" role="img" aria-label="A 16-tyre lorry loaded with wood"><rect x="0" y="134" width="320" height="16" fill="#E4D9C5"/><rect x="0" y="133" width="320" height="2" fill="#CDBE9F"/><path d="M14 120 V66 Q14 52 28 50 L64 48 Q74 48 76 58 L80 120 Z" fill="#1D3B2A"/><path d="M22 60 Q22 56 27 56 L58 55 Q64 55 65 61 L67 82 L22 82 Z" fill="#CFE3EA"/><circle cx="45" cy="66" r="6" fill="#7A4A2A"/><path d="M36 82 Q36 72 45 72 Q54 72 54 82 Z" fill="#C2652A"/><rect x="64" y="92" width="10" height="4" rx="2" fill="#F3B733"/><rect x="12" y="112" width="296" height="10" rx="3" fill="#2A2A2A"/><rect x="84" y="58" width="222" height="56" rx="3" fill="#2F5D46"/><g stroke="#8A3E14" stroke-width="1.2"><rect x="90" y="40" width="68" height="16" rx="2" fill="#D98A4E"/><rect x="160" y="40" width="68" height="16" rx="2" fill="#C2652A"/><rect x="230" y="40" width="70" height="16" rx="2" fill="#D98A4E"/><rect x="90" y="57" width="52" height="16" rx="2" fill="#C2652A"/><rect x="144" y="57" width="52" height="16" rx="2" fill="#E3A066"/><rect x="198" y="57" width="52" height="16" rx="2" fill="#C2652A"/><rect x="252" y="57" width="48" height="16" rx="2" fill="#D98A4E"/><rect x="90" y="74" width="68" height="16" rx="2" fill="#E3A066"/><rect x="160" y="74" width="68" height="16" rx="2" fill="#D98A4E"/><rect x="230" y="74" width="70" height="16" rx="2" fill="#C2652A"/><rect x="90" y="91" width="52" height="16" rx="2" fill="#D98A4E"/><rect x="144" y="91" width="52" height="16" rx="2" fill="#C2652A"/><rect x="198" y="91" width="52" height="16" rx="2" fill="#E3A066"/><rect x="252" y="91" width="48" height="16" rx="2" fill="#C2652A"/></g><path d="M88 40 V108 M302 40 V108" stroke="#1D3B2A" stroke-width="3"/><path d="M88 66 H302 M88 84 H302" stroke="#F3EEE4" stroke-width="1.5" stroke-dasharray="4 3" opacity=".8"/><g fill="#1F1F1F"><circle cx="36" cy="124" r="11"/><circle cx="64" cy="124" r="11"/><circle cx="130" cy="124" r="11"/><circle cx="156" cy="124" r="11"/><circle cx="226" cy="124" r="11"/><circle cx="252" cy="124" r="11"/><circle cx="278" cy="124" r="11"/><circle cx="104" cy="124" r="11"/></g><g fill="#9A9A9A"><circle cx="36" cy="124" r="4"/><circle cx="64" cy="124" r="4"/><circle cx="104" cy="124" r="4"/><circle cx="130" cy="124" r="4"/><circle cx="156" cy="124" r="4"/><circle cx="226" cy="124" r="4"/><circle cx="252" cy="124" r="4"/><circle cx="278" cy="124" r="4"/></g></svg>';
 const SAWMILL_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 150" role="img" aria-label="A saw mill with people cutting wood"><rect x="0" y="134" width="320" height="16" fill="#E4D9C5"/><rect x="0" y="133" width="320" height="2" fill="#CDBE9F"/><path d="M10 52 L160 14 L310 52 Z" fill="#1D3B2A"/><rect x="18" y="52" width="284" height="6" fill="#2F5D46"/><rect x="24" y="58" width="8" height="76" fill="#2F5D46"/><rect x="288" y="58" width="8" height="76" fill="#2F5D46"/><rect x="32" y="58" width="256" height="76" fill="#F7F2E8"/><g stroke="#8A3E14" stroke-width="1.2"><rect x="232" y="112" width="52" height="7" rx="2" fill="#D98A4E"/><rect x="232" y="104" width="52" height="7" rx="2" fill="#E3A066"/><rect x="232" y="96" width="52" height="7" rx="2" fill="#C2652A"/><rect x="236" y="88" width="44" height="7" rx="2" fill="#D98A4E"/><rect x="232" y="120" width="52" height="7" rx="2" fill="#C2652A"/></g><rect x="78" y="100" width="124" height="8" rx="2" fill="#5B5246"/><rect x="86" y="108" width="8" height="26" fill="#5B5246"/><rect x="186" y="108" width="8" height="26" fill="#5B5246"/><g transform="translate(140 92)"><path fill="#9AA5A8" d="M0-26 L4-20 L10-24 L12-17 L19-18 L18-11 L25-9 L21-3 L26 2 L20 6 L23 12 L16 13 L16 20 L9 18 L6 25 L0 20 L-6 25 L-9 18 L-16 20 L-16 13 L-23 12 L-20 6 L-26 2 L-21-3 L-25-9 L-18-11 L-19-18 L-12-17 L-10-24 L-4-20 Z"/><circle r="5" fill="#5B5246"/></g><rect x="66" y="88" width="62" height="12" rx="6" fill="#C2652A" stroke="#8A3E14" stroke-width="1.2"/><circle cx="72" cy="94" r="4" fill="#E3A066" stroke="#8A3E14"/><rect x="152" y="91" width="40" height="9" rx="2" fill="#E3A066" stroke="#8A3E14" stroke-width="1.2"/><g fill="#C2652A" opacity=".6"><circle cx="152" cy="84" r="1.4"/><circle cx="158" cy="80" r="1.1"/><circle cx="163" cy="86" r="1.3"/><circle cx="149" cy="78" r="1"/></g><g><circle cx="50" cy="70" r="7" fill="#7A4A2A"/><path d="M41 100 Q41 80 50 80 Q59 80 59 100 Z" fill="#1D3B2A"/><path d="M57 86 L70 92" stroke="#7A4A2A" stroke-width="4" stroke-linecap="round"/><rect x="43" y="100" width="5" height="34" fill="#3A3A3A"/><rect x="52" y="100" width="5" height="34" fill="#3A3A3A"/><path d="M42 66 Q50 58 58 66 Z" fill="#F3B733"/></g><g><circle cx="214" cy="72" r="7" fill="#7A4A2A"/><path d="M205 102 Q205 82 214 82 Q223 82 223 102 Z" fill="#C2652A"/><path d="M206 88 L193 94" stroke="#7A4A2A" stroke-width="4" stroke-linecap="round"/><rect x="207" y="102" width="5" height="32" fill="#3A3A3A"/><rect x="216" y="102" width="5" height="32" fill="#3A3A3A"/><path d="M206 68 Q214 60 222 68 Z" fill="#F3B733"/></g></svg>';
@@ -466,6 +466,7 @@ const S = {user:null, me:null, app:"loads", units:[], vehicles:[], loads:[], saw
    rates: enter sawmill rates · expenses: enter freight and other charges · people: logins and settings.
    The owner login (shared by Aditya and Bharat) has everything; others only what the owner ticks. */
 const isOwner = () => !!S.me && S.me.active && S.me.role === "owner";
+const isStaffRole = () => !!S.me && S.me.role === "staff";   // owner, 7 Dec 2026: staff get no loading document, no preview and no PDF
 const MILL_PERMS = ["mill", "mill_att"];
 /* 3.18.1: a Mill staff login has only the Mill permissions (the database ignores any other box, 022) */
 const can = p => !!S.me && S.me.active && (S.me.role === "owner" || ((S.me.role !== "mill" || MILL_PERMS.includes(p)) && !!S.me["perm_" + p]));
@@ -1164,7 +1165,7 @@ async function renderLoad(id){
   const step = staffUi && L.truck_stage !== "cancelled" ? nextStep() : null;
   let next = ci >= 0 && ci < stages.length - 1 ? stages[ci + 1] : null;
   if (next && next[0] === "completed" && !isOwner()) next = null;
-  h += `<div class="card"><div class="sect"><h3>Truck stage</h3>${stagePill(L.truck_stage)}</div>
+  h += `<div class="card" id="stageCard"><div class="sect"><h3>Truck stage</h3>${stagePill(L.truck_stage)}</div>
     ${L.truck_stage === "cancelled" ? `<p class="mut small">This load was cancelled.</p>` : `<div class="stepper">${stages.map(([k, n], i) => `<div class="step ${i < ci ? "done" : i === ci ? "cur" : ""}"><i></i>${esc(n)}</div>`).join("")}</div>`}
     ${staffUi ? (step ? `<div class="small mut" style="margin-bottom:6px">Next step</div><button class="btn pri block big" id="nextStep">${esc(step.label)}</button>${step.hint ? `<p class="small mut" style="margin:6px 0 0">${esc(step.hint)}</p>` : ""}`
         : `<p class="small mut">${shownStage(L.truck_stage) === "loaded" ? "Loading completed. Nothing more to do on this truck." : ""}</p>`) + (staffLocked ? "" : `<div style="text-align:right"><button class="linkbtn" id="setStage">Change stage</button></div>`)
@@ -1227,8 +1228,8 @@ async function renderLoad(id){
   }
   h += `</div>`;
 
-  // ---- step 3: staff PDF
-  h += `<div class="card"><div class="sect"><h3><span class="stepno">3</span>Loading document</h3></div>
+  // ---- step 3: loading document. Owner, 7 Dec 2026: staff logins get no preview and no PDF; owner and accountant keep both.
+  if (!isStaffRole()) h += `<div class="card"><div class="sect"><h3><span class="stepno">3</span>Loading document</h3></div>
     ${lines.length ? docPreview(L, allocs, lines, files) : `<p class="small mut" style="margin-top:0">The truck's photo, sawmills and wood by size appear here once the wood items are added.</p>`}
     <button class="btn pri block" id="pdfBtn" ${lines.length ? "" : "disabled"}>Export Staff PDF</button>
     ${canSeeRates() && lines.length ? `<button class="btn block" id="ownerPdfBtn" style="margin-top:8px">Owner copy with rates (PDF)</button>` : ""}</div>`;
@@ -1329,8 +1330,10 @@ async function renderLoad(id){
     if (target === "loaded" && slipRequired()) { const miss = allocs.filter(a => !files.some(f => f.kind === "Weigh slip" && f.allocation_id === a.id)); if (miss.length) return toast("Upload the weigh slip for: " + miss.map(a => a.sawmill_name).join(", "), true); }
     const v = await sheet({title: target === "completed" ? "Complete " + L.load_no : "Move to " + STAGE[target], intro: target === "completed" ? "The last step: you approve the load as complete." : `From <b>${esc(STAGE[L.truck_stage])}</b> to <b>${esc(STAGE[target])}</b>.`, fields: target === "completed" ? [noteField()] : [], ok: target === "completed" ? "Complete" : "Move"});
     if (!v) return;
+    const was = L.truck_stage;
     try { if (target === "loaded") await finishItems(); await q(sb.from("loads").update(stageRec(target, v)).eq("id", id)); toast("Stage updated."); reload(); }
-    catch(e) { toast(errText(e), true); }
+    catch(e) { return toast(errText(e), true); }
+    if (target === "loaded") loadedAlert(L, was, allocs, lines);
   };
   const ns = $("nextStage"); if (ns) ns.onclick = () => moveTo(next[0]);
   const nb = $("nextStep"); if (nb) nb.onclick = () => step.act();
@@ -1341,7 +1344,9 @@ async function renderLoad(id){
     if (v.stage === "completed") return moveTo("completed");
     if (needsPhoto(v.stage)) return blockPhoto();
     if (v.stage === "loaded" && slipRequired()) { const miss = allocs.filter(a => !slipOf(a)); if (miss.length) return toast("Upload the weigh slip for: " + miss.map(a => a.sawmill_name).join(", "), true); }
-    try { if (["loaded","in_transit","delivered"].includes(v.stage)) await finishItems(); await q(sb.from("loads").update(stageRec(v.stage, v)).eq("id", id)); toast("Stage updated."); reload(); } catch(e) { toast(errText(e), true); }
+    const was = L.truck_stage;
+    try { if (["loaded","in_transit","delivered"].includes(v.stage)) await finishItems(); await q(sb.from("loads").update(stageRec(v.stage, v)).eq("id", id)); toast("Stage updated."); reload(); } catch(e) { return toast(errText(e), true); }
+    if (v.stage === "loaded") loadedAlert(L, was, allocs, lines);
   };
   // documents
   document.querySelectorAll("input[data-kind]").forEach(inp => inp.onchange = async () => {
@@ -1964,6 +1969,13 @@ async function renderTally(allocId, tallyId){
    The staff copy has no money and no piece counts.
    The owner copy (rates permission) adds the rate and amount he entered. Used by the on-screen preview and the PDF. */
 const SIZE_ORDER = {small:0, medium:1, large:2};
+/* The buyer on the loading document (owner, 7 Dec 2026): name, city and phone, for the owner and accountant only. */
+function partyOf(L){
+  if (isStaffRole() || !isOffice() || !L.party_id) return null;
+  const p = (S.parties || []).find(x => x.id === L.party_id);
+  if (!p && !L.party_name) return null;
+  return {name: p ? p.name + (p.city ? ", " + p.city : "") : L.party_name, phone: p && p.phone ? p.phone : ""};
+}
 function loadDoc(L, allocs, lines, owner){
   const rows = []; let sl = 0;
   allocs.forEach(a => {
@@ -1980,7 +1992,9 @@ function loadDoc(L, allocs, lines, owner){
 }
 function docPreview(L, allocs, lines, files){
   const d = loadDoc(L, allocs, lines, false), ph = d.photo(files);
-  const head = [["Load", L.load_no], ["Date", dDay(L.load_date)], ["Truck", L.vehicle_no || "-"], ["Capacity", L.capacity_t ? Number(L.capacity_t) + " T" : "-"], ["Driver", L.driver_name || "-"]];
+  const pp = partyOf(L);
+  const head = [["Load", L.load_no], ["Date", dDay(L.load_date)], ["Truck", L.vehicle_no || "-"], ["Capacity", L.capacity_t ? Number(L.capacity_t) + " T" : "-"], ["Driver", L.driver_name || "-"],
+    ...(pp ? [["Party", pp.name], ["Party phone", pp.phone || "-"]] : [])];
   const slipN = allocs.map(a => [a.sawmill_name, files.filter(f => f.kind === "Weigh slip" && f.allocation_id === a.id).length]);
   return `<div class="docpv" id="docPreview" aria-label="Preview of the loading document">
     <div class="plogo">${LOGO_SVG}</div><div class="pt">TRUCK LOADING / DISPATCH DETAILS</div><div class="ps">Operational document – not a tax invoice</div><div style="clear:both"></div>
@@ -2039,6 +2053,8 @@ async function exportStaffPdf(L, allocs, lines, files, {owner = false, finalSlip
   // Header (owner, 3 Dec 2026): no consignor/consignee blocks, no kata net weight, no destination. Photos go at the end.
   const head = [["Load reference", L.load_no, "Truck number", L.vehicle_no || "-"], ["Document date", dd(today()), "Truck capacity", L.capacity_t ? nf(L.capacity_t) + " T" : "-"],
     ["Loading date", dd(loadedOn || L.load_date), "Driver name", L.driver_name || "-"]];
+  const pp = partyOf(L);   // owner, 7 Dec 2026: the party's name and number on the document (never for staff)
+  if (pp) head.push(["Party", pp.name, "Party phone", pp.phone || "-"]);
   const kcol = {fontStyle:"bold", fillColor:[244, 241, 236]};
   doc.autoTable({...grid, startY:24, body:head.map(r => r.map(plain)),
     columnStyles:{0:{...kcol, cellWidth:30}, 1:{cellWidth:W / 2 - 30}, 2:{...kcol, cellWidth:30}, 3:{cellWidth:W / 2 - 30}}});
@@ -2124,6 +2140,40 @@ async function exportStaffPdf(L, allocs, lines, files, {owner = false, finalSlip
   const n = doc.getNumberOfPages();
   for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFontSize(7.5); doc.setTextColor(110); doc.text(plain(`Aditya Traders - ${L.load_no}${owner ? " - owner copy" : ""} - page ${i} of ${n}`), 105, 290, {align:"center"}); }
   doc.save(`${L.load_no}_${owner ? "owner_copy" : "loading_details"}.pdf`);
+}
+/* WhatsApp alert to the owner when a truck is marked Loaded (owner, 7 Dec 2026).
+   No WhatsApp Business API: the app opens WhatsApp with the owner's number and the message written; the person taps Send.
+   One alert per load: only when the truck first reaches Loaded from an earlier stage, never again after edits.
+   The message has no rates, amounts or party (staff send it). The owner's number is the phone on his login (Team). */
+const ALERT_FROM = ["planning", "truck_fixed", "under_loading"];
+function loadedAlertText(L, allocs, lines){
+  const out = [`*Truck Loaded · ${L.load_no}*`];
+  if (L.vehicle_no) out.push(`Truck: ${L.vehicle_no}${L.capacity_t ? " (" + Number(L.capacity_t) + " T)" : ""}`);
+  if (L.driver_name || L.driver_phone) out.push(`Driver: ${[L.driver_name, L.driver_phone].filter(Boolean).join(", ")}`);
+  (allocs || []).forEach(a => {
+    const its = (lines || []).filter(x => x.allocation_id === a.id);
+    out.push(`• ${a.sawmill_name}: ${its.length ? its.map(x => `${x.wood_type}${x.size_grade ? " " + GRADES[x.size_grade] : ""} ${x.tally_id ? cft2(x.quantity) + " CFT" : qty(x.quantity, x.unit)}`).join(", ") : "no wood items"}`);
+  });
+  out.push(`Marked Loaded by ${S.me.full_name || "staff"}, ${dExact(new Date().toISOString())}`);
+  return out.join("\n");
+}
+function ownerWaNumbers(){
+  return Object.values(S.people || {}).filter(p => p.role === "owner" && p.active && String(p.phone || "").replace(/\D/g, "").length >= 10)
+    .map(p => ({name: p.full_name || "Owner", num: (d => d.length === 10 ? "91" + d : d)(String(p.phone).replace(/\D/g, "").replace(/^0+/, ""))}));
+}
+async function loadedAlert(L, was, allocs, lines){
+  if (!ALERT_FROM.includes(was)) return;            // not the first time it reaches Loaded
+  const key = "loadedAlert:" + L.id;
+  if (lsGet(key)) return;                            // already sent from this phone
+  const to = ownerWaNumbers(), text = encodeURIComponent(loadedAlertText(L, allocs, lines));
+  if (!to.length) return toast("Loaded. The owner's WhatsApp number is not set (Team → owner → phone).", true);
+  lsSet(key, Date.now());
+  const bg = document.createElement("div"); bg.className = "sheetbg";
+  bg.innerHTML = `<div class="sheet"><h3>Tell the owner</h3><p class="small mut">Opens WhatsApp with the message ready. Tap Send there.</p>
+    ${to.map(o => `<a class="btn wa block" style="margin-top:8px" target="_blank" rel="noopener" href="https://wa.me/${esc(o.num)}?text=${text}">WhatsApp ${esc(o.name)}</a>`).join("")}
+    <button class="btn block" style="margin-top:12px" data-close>Close</button></div>`;
+  bg.onclick = e => { if (e.target === bg || e.target.closest("[data-close]") || e.target.closest("a.wa")) bg.remove(); };
+  document.body.appendChild(bg);
 }
 /* WhatsApp message asking the driver for his live location (idea from the Grok build). */
 function locText(L){
