@@ -406,7 +406,7 @@ ul.why{margin:4px 0 0;padding-left:18px}ul.why li{margin:3px 0;font-size:14px}
 const CFG = window.ADITYA_CONFIG || {};
 const SUPABASE_URL = CFG.url || "https://yqcsmuycditxkhvdfwyz.supabase.co";
 const SUPABASE_KEY = CFG.key || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlxY3NtdXljZGl0eGtodmRmd3l6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzI3MzcsImV4cCI6MjExMTEwODczN30.qNVM2PJWVsK35nxS8da07YMh4xxrHpu4r2YNFpxSOJU";
-const APP_VERSION = "3.22 (7 Dec 2026)";
+const APP_VERSION = "3.23 (7 Dec 2026)";
 /* The Aditya Traders logo (5 Dec 2026): mark and name only. Its text is drawn as shapes, so it looks the same without fonts. */
 const LORRY_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 150" role="img" aria-label="A 16-tyre lorry loaded with wood"><rect x="0" y="134" width="320" height="16" fill="#E4D9C5"/><rect x="0" y="133" width="320" height="2" fill="#CDBE9F"/><path d="M14 120 V66 Q14 52 28 50 L64 48 Q74 48 76 58 L80 120 Z" fill="#1D3B2A"/><path d="M22 60 Q22 56 27 56 L58 55 Q64 55 65 61 L67 82 L22 82 Z" fill="#CFE3EA"/><circle cx="45" cy="66" r="6" fill="#7A4A2A"/><path d="M36 82 Q36 72 45 72 Q54 72 54 82 Z" fill="#C2652A"/><rect x="64" y="92" width="10" height="4" rx="2" fill="#F3B733"/><rect x="12" y="112" width="296" height="10" rx="3" fill="#2A2A2A"/><rect x="84" y="58" width="222" height="56" rx="3" fill="#2F5D46"/><g stroke="#8A3E14" stroke-width="1.2"><rect x="90" y="40" width="68" height="16" rx="2" fill="#D98A4E"/><rect x="160" y="40" width="68" height="16" rx="2" fill="#C2652A"/><rect x="230" y="40" width="70" height="16" rx="2" fill="#D98A4E"/><rect x="90" y="57" width="52" height="16" rx="2" fill="#C2652A"/><rect x="144" y="57" width="52" height="16" rx="2" fill="#E3A066"/><rect x="198" y="57" width="52" height="16" rx="2" fill="#C2652A"/><rect x="252" y="57" width="48" height="16" rx="2" fill="#D98A4E"/><rect x="90" y="74" width="68" height="16" rx="2" fill="#E3A066"/><rect x="160" y="74" width="68" height="16" rx="2" fill="#D98A4E"/><rect x="230" y="74" width="70" height="16" rx="2" fill="#C2652A"/><rect x="90" y="91" width="52" height="16" rx="2" fill="#D98A4E"/><rect x="144" y="91" width="52" height="16" rx="2" fill="#C2652A"/><rect x="198" y="91" width="52" height="16" rx="2" fill="#E3A066"/><rect x="252" y="91" width="48" height="16" rx="2" fill="#C2652A"/></g><path d="M88 40 V108 M302 40 V108" stroke="#1D3B2A" stroke-width="3"/><path d="M88 66 H302 M88 84 H302" stroke="#F3EEE4" stroke-width="1.5" stroke-dasharray="4 3" opacity=".8"/><g fill="#1F1F1F"><circle cx="36" cy="124" r="11"/><circle cx="64" cy="124" r="11"/><circle cx="130" cy="124" r="11"/><circle cx="156" cy="124" r="11"/><circle cx="226" cy="124" r="11"/><circle cx="252" cy="124" r="11"/><circle cx="278" cy="124" r="11"/><circle cx="104" cy="124" r="11"/></g><g fill="#9A9A9A"><circle cx="36" cy="124" r="4"/><circle cx="64" cy="124" r="4"/><circle cx="104" cy="124" r="4"/><circle cx="130" cy="124" r="4"/><circle cx="156" cy="124" r="4"/><circle cx="226" cy="124" r="4"/><circle cx="252" cy="124" r="4"/><circle cx="278" cy="124" r="4"/></g></svg>';
 const SAWMILL_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 150" role="img" aria-label="A saw mill with people cutting wood"><rect x="0" y="134" width="320" height="16" fill="#E4D9C5"/><rect x="0" y="133" width="320" height="2" fill="#CDBE9F"/><path d="M10 52 L160 14 L310 52 Z" fill="#1D3B2A"/><rect x="18" y="52" width="284" height="6" fill="#2F5D46"/><rect x="24" y="58" width="8" height="76" fill="#2F5D46"/><rect x="288" y="58" width="8" height="76" fill="#2F5D46"/><rect x="32" y="58" width="256" height="76" fill="#F7F2E8"/><g stroke="#8A3E14" stroke-width="1.2"><rect x="232" y="112" width="52" height="7" rx="2" fill="#D98A4E"/><rect x="232" y="104" width="52" height="7" rx="2" fill="#E3A066"/><rect x="232" y="96" width="52" height="7" rx="2" fill="#C2652A"/><rect x="236" y="88" width="44" height="7" rx="2" fill="#D98A4E"/><rect x="232" y="120" width="52" height="7" rx="2" fill="#C2652A"/></g><rect x="78" y="100" width="124" height="8" rx="2" fill="#5B5246"/><rect x="86" y="108" width="8" height="26" fill="#5B5246"/><rect x="186" y="108" width="8" height="26" fill="#5B5246"/><g transform="translate(140 92)"><path fill="#9AA5A8" d="M0-26 L4-20 L10-24 L12-17 L19-18 L18-11 L25-9 L21-3 L26 2 L20 6 L23 12 L16 13 L16 20 L9 18 L6 25 L0 20 L-6 25 L-9 18 L-16 20 L-16 13 L-23 12 L-20 6 L-26 2 L-21-3 L-25-9 L-18-11 L-19-18 L-12-17 L-10-24 L-4-20 Z"/><circle r="5" fill="#5B5246"/></g><rect x="66" y="88" width="62" height="12" rx="6" fill="#C2652A" stroke="#8A3E14" stroke-width="1.2"/><circle cx="72" cy="94" r="4" fill="#E3A066" stroke="#8A3E14"/><rect x="152" y="91" width="40" height="9" rx="2" fill="#E3A066" stroke="#8A3E14" stroke-width="1.2"/><g fill="#C2652A" opacity=".6"><circle cx="152" cy="84" r="1.4"/><circle cx="158" cy="80" r="1.1"/><circle cx="163" cy="86" r="1.3"/><circle cx="149" cy="78" r="1"/></g><g><circle cx="50" cy="70" r="7" fill="#7A4A2A"/><path d="M41 100 Q41 80 50 80 Q59 80 59 100 Z" fill="#1D3B2A"/><path d="M57 86 L70 92" stroke="#7A4A2A" stroke-width="4" stroke-linecap="round"/><rect x="43" y="100" width="5" height="34" fill="#3A3A3A"/><rect x="52" y="100" width="5" height="34" fill="#3A3A3A"/><path d="M42 66 Q50 58 58 66 Z" fill="#F3B733"/></g><g><circle cx="214" cy="72" r="7" fill="#7A4A2A"/><path d="M205 102 Q205 82 214 82 Q223 82 223 102 Z" fill="#C2652A"/><path d="M206 88 L193 94" stroke="#7A4A2A" stroke-width="4" stroke-linecap="round"/><rect x="207" y="102" width="5" height="32" fill="#3A3A3A"/><rect x="216" y="102" width="5" height="32" fill="#3A3A3A"/><path d="M206 68 Q214 60 222 68 Z" fill="#F3B733"/></g></svg>';
@@ -910,6 +910,8 @@ async function route(soft){
   if ((m = h.match(/^#\/mill\/(\d+)$/))) return isOffice() ? renderMillHistory(Number(m[1])) : (location.hash = "#/mills");
   if (h === "#/parties") return isAdmin() ? renderParties() : (location.hash = "#/mills");
   if ((m = h.match(/^#\/party\/(buyer|mill|transporter)\/(\d+)$/))) return isAdmin() ? renderParty(m[1], Number(m[2])) : (location.hash = "#/");
+  if ((m = h.match(/^#\/ledger\/(buyer|mill|transporter)\/(\d+)$/))) return isAdmin() ? renderLedger(m[1], Number(m[2])) : (location.hash = "#/");
+  if (h === "#/daypay") return isAdmin() ? renderDayPayments() : (location.hash = "#/");
   if (h === "#/more") return renderMore();
   if (h === "#/day") return isOwner() ? (location.hash = "#/attendance") : renderMyDay();
   if (h === "#/attendance") return isOwner() ? renderAttendance() : (location.hash = "#/day");
@@ -2508,6 +2510,7 @@ async function renderParties(){
     <div class="card"><div class="row"><span class="grow mut">${esc(label[tab])}</span><b class="num" style="font-size:20px">${inr(total)}</b></div></div>
     ${rows.map(b => `<a class="loadc" href="#/party/${tab}/${b.party_id || b.sawmill_id}"><div class="t1"><span class="no grow">${esc(b.name)}</span><b class="num" style="color:${b.bal > 0 ? "var(--red)" : "var(--green)"}">${inr(b.bal)}</b></div>
       <div class="t2">${esc(b.place || "")}${b.bills ? " · " + b.bills + (tab === "buyer" ? " bills" : " loads") : ""}${b.oldest_due ? " · oldest due " + esc(dDay(b.oldest_due)) : ""}</div></a>`).join("") || `<div class="empty">Nothing here yet.</div>`}
+    <div class="row"><a class="btn block" id="dayPayBtn" href="#/daypay">Enter a day's payments</a></div>
     <div class="row">${tab === "mill" ? `<a class="btn block" href="#/mills">Manage mills</a>` : `<button class="btn pri block" id="addParty">+ Add ${tab === "buyer" ? "buyer" : "transporter"}</button>`}</div>`;
   document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { S.partyTab = b.dataset.tab; renderParties(); });
   const ap = $("addParty"); if (ap) ap.onclick = async () => { if (await partyForm(tab, null)) renderParties(); };
@@ -2530,12 +2533,112 @@ async function renderParty(kind, pid){
     const phone = (P.phone || "").replace(/\D/g, "").slice(-10);
     const remind = `Namaskaram ${P.name}, from Aditya Traders. Balance as on ${dDay(today())}: ${inr(due)}. Please arrange payment. Thank you.`;
     $("app").innerHTML = `<div class="card"><div class="tiles" style="margin:0"><div class="tile"><div class="n num" style="font-size:20px">${inr(bal.total_due)}</div><div class="l">${kind === "buyer" ? "Billed" : kind === "mill" ? "Purchases" : "Freight"}</div></div><div class="tile"><div class="n num" style="font-size:20px">${inr(bal.total_paid)}</div><div class="l">${kind === "buyer" ? "Received" : "Paid"}</div></div><div class="tile ${due > 0 ? "alert" : ""}"><div class="n num" style="font-size:20px">${inr(due)}</div><div class="l">${kind === "buyer" ? "To collect" : "To pay"}</div></div></div>
-      <div class="row" style="margin-top:12px"><button class="btn pri" id="payP">+ Record payment</button>${kind === "buyer" && phone && due > 0 ? `<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/91${phone}?text=${encodeURIComponent(remind)}">Send reminder</a>` : ""}${phone ? `<a class="btn" href="tel:${phone}">Call</a>` : ""}<button class="btn" id="editP">Edit details</button></div></div>
+      <div class="row" style="margin-top:12px"><button class="btn pri" id="payP">+ Record payment</button>${kind === "buyer" && phone && due > 0 ? `<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/91${phone}?text=${encodeURIComponent(remind)}">Send reminder</a>` : ""}${phone ? `<a class="btn" href="tel:${phone}">Call</a>` : ""}<a class="btn" id="ledgerP" href="#/ledger/${kind}/${pid}">Ledger</a><button class="btn" id="editP">Edit details</button></div></div>
       <div class="card"><div class="sect"><h3>${kind === "mill" ? "Loads from this mill" : "Loads"}</h3>${kind === "mill" ? `<a class="small" href="#/mill/${pid}">By date →</a>` : ""}</div>${loads.length ? `<table class="t">${kind === "mill" ? loads.map(l => `<tr><td><a href="#/load/${l.load_id}">${esc((S.loads.find(x => x.id === l.load_id) || {}).load_no || "Load")}</a><div class="tiny mut">${esc(l.wood_type)} · ${esc(qty(l.quantity, l.unit))}${l.rate != null ? " @ " + inr(l.rate) : ""}${l.gst_mode && l.gst_mode !== "none" ? " + " + esc(gstWord(l.gst_mode, l.gst_rate)) : ""}</div></td><td class="r num">${inr(l.amount_with_gst ?? l.amount)}</td></tr>`).join("") : loads.map(l => `<tr><td><a href="#/load/${l.id}">${esc(l.load_no)}</a> ${billPill(l.bill_stage)}<div class="tiny mut">${esc(dDay(l.load_date))}${l.invoice_no ? " · " + esc(l.invoice_no) : ""}${l.due_date ? " · due " + esc(dDay(l.due_date)) : ""}</div></td><td class="r num">${kind === "buyer" ? inr(l.invoice_total) : inr(l.freight_total)}</td></tr>`).join("")}</table>` : `<p class="mut small">No loads yet.</p>`}</div>
       <div class="card"><h3>Payments</h3>${pays.length ? `<table class="t">${pays.map(p => `<tr><td>${esc(dDay(p.paid_on))}<div class="tiny mut">${kind === "transporter" ? (p.paid_by === "party" ? "<b>Paid by party</b> · " : "Paid by Aditya Traders · ") : ""}${esc(MODES[p.mode])}${p.reference ? " · " + esc(p.reference) : ""}${p.note ? " · " + esc(p.note) : ""}</div></td><td class="r num">${inr(p.amount)}</td></tr>`).join("")}</table>` : `<p class="mut small">No payments yet.</p>`}</div>`;
     $("payP").onclick = () => payForm({kind, partyId: kind === "mill" ? null : pid, sawmillId: kind === "mill" ? pid : null}, null, () => renderParty(kind, pid));
     $("editP").onclick = async () => { const r = kind === "mill" ? await millForm(P) : await partyForm(kind, P); if (r) renderParty(kind, pid); };
   } catch(e) { $("app").innerHTML = `<div class="empty">${esc(errText(e))}</div>`; }
+}
+
+/* ---------- party ledger: date-wise bills and payments with a running balance ---------- */
+async function ledgerEntries(kind, pid){
+  const out = [];
+  if (kind === "buyer") {
+    const ls = await q(sb.from("v_loads").select("id,load_no,load_date,invoice_no,invoice_date,invoice_total").eq("party_id", pid));
+    ls.filter(l => l.invoice_total != null).forEach(l => out.push({date: l.invoice_date || l.load_date, kind:"bill", load_id:l.id, text:"Bill " + (l.invoice_no || "(no number)") + " · " + l.load_no, owed:Number(l.invoice_total)}));
+  } else if (kind === "mill") {
+    const lines = await q(sb.from("v_lines").select("load_id,loaded_on,amount_with_gst").eq("sawmill_id", pid));
+    const ids = [...new Set(lines.map(x => x.load_id))];
+    const ls = ids.length ? await q(sb.from("v_loads").select("id,load_no,load_date").in("id", ids)) : [];
+    ids.forEach(id => { const its = lines.filter(x => x.load_id === id), L = ls.find(x => x.id === id) || {};
+      const amt = its.reduce((a, x) => a + Number(x.amount_with_gst || 0), 0);
+      const priced = its.some(x => x.amount_with_gst != null);
+      out.push({date: its.map(x => x.loaded_on).filter(Boolean).sort()[0] || L.load_date || null, kind:"bill", load_id:id, text:"Purchase · " + (L.load_no || "Load " + id) + (priced ? "" : " (rate not set)"), owed:amt}); });
+  } else {
+    const ls = await q(sb.from("v_loads").select("id,load_no,load_date").eq("transporter_id", pid));
+    const ids = ls.map(l => l.id);
+    const cs = ids.length ? await q(sb.from("load_costs").select("load_id,amount,paid_on").eq("cost_type", "Truck Freight").in("load_id", ids)) : [];
+    cs.forEach(c => { const L = ls.find(x => x.id === c.load_id) || {}; out.push({date: c.paid_on || L.load_date, kind:"bill", load_id:c.load_id, text:"Freight · " + (L.load_no || "Load " + c.load_id), owed:Number(c.amount)}); });
+  }
+  const pays = await q(sb.from("payments").select("*").eq("party_kind", kind).eq(kind === "mill" ? "sawmill_id" : "party_id", pid));
+  pays.forEach(p => out.push({date:p.paid_on, kind:"pay", load_id:p.load_id, text:(kind === "buyer" ? "Received" : p.paid_by === "party" ? "Paid by party" : "Paid") + " · " + (MODES[p.mode] || p.mode) + (p.reference ? " · " + p.reference : "") + (p.note ? " · " + p.note : ""), paid:Number(p.amount), id:p.id}));
+  // oldest first; on the same day bills come before payments
+  out.sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")) || (a.kind === b.kind ? 0 : a.kind === "bill" ? -1 : 1) || (a.id || 0) - (b.id || 0));
+  let bal = 0; out.forEach(e => { bal += (e.owed || 0) - (e.paid || 0); e.bal = Math.round(bal * 100) / 100; });
+  return out;
+}
+async function renderLedger(kind, pid){
+  const h0 = here();
+  chrome("Ledger", {back:true, nav:"parties"});
+  $("app").innerHTML = `<div class="empty">Loading…</div>`;
+  try {
+    const rows = await ledgerEntries(kind, pid);
+    if (here() !== h0) return;
+    const P = kind === "mill" ? S.sawmills.find(m => m.id === pid) : S.parties.find(p => p.id === pid);
+    if (!P) { $("app").innerHTML = `<div class="empty">Not found.</div>`; return; }
+    chrome(P.name, {back:true, nav:"parties", sub:"Ledger · " + (kind === "buyer" ? "Buyer" : kind === "mill" ? "Mill" : "Transporter")});
+    const from = S.ledgerFrom || "", to = S.ledgerTo || "";
+    const before = rows.filter(e => from && String(e.date || "") < from), shown = rows.filter(e => (!from || String(e.date || "") >= from) && (!to || String(e.date || "") <= to));
+    const opening = before.length ? before[before.length - 1].bal : 0;
+    const owedW = kind === "buyer" ? "Billed" : kind === "mill" ? "Purchase" : "Freight", paidW = kind === "buyer" ? "Received" : "Paid";
+    const closing = shown.length ? shown[shown.length - 1].bal : opening;
+    const balW = v => `<b class="num" style="color:${v > 0 ? "var(--red)" : "var(--green)"}">${v < 0 ? "−" + inr(-v) : inr(v)}</b>`;
+    $("app").innerHTML = `<div class="card"><div class="row"><label class="f grow" style="margin:0"><span>From</span><input class="in" type="date" id="lgFrom" value="${esc(from)}"></label><label class="f grow" style="margin:0"><span>To</span><input class="in" type="date" id="lgTo" value="${esc(to)}"></label></div>
+      <p class="tiny mut" style="margin:8px 0 0">Balance = ${kind === "buyer" ? "still to collect from this buyer" : "still to pay"}. Bills and purchases add to it, payments take away. A minus balance means more was paid than billed (advance).</p></div>
+      <div class="card" id="ledgerCard"><table class="t" id="ledgerTable"><tr><th>Date</th><th>Details</th><th class="r">${owedW}</th><th class="r">${paidW}</th><th class="r">Balance</th></tr>
+      ${from ? `<tr><td>${esc(dDay(from))}</td><td class="mut">Opening balance</td><td></td><td></td><td class="r">${balW(opening)}</td></tr>` : ""}
+      ${shown.map(e => `<tr data-k="${e.kind}"><td>${e.date ? esc(dDay(e.date)) : "<span class='mut'>No date</span>"}</td><td>${e.load_id ? `<a href="#/load/${e.load_id}">${esc(e.text)}</a>` : esc(e.text)}</td><td class="r num">${e.owed != null ? inr(e.owed) : ""}</td><td class="r num">${e.paid != null ? inr(e.paid) : ""}</td><td class="r">${balW(e.bal)}</td></tr>`).join("")}
+      <tr><td></td><td><b>Closing balance</b></td><td class="r num">${inr(shown.reduce((a, e) => a + (e.owed || 0), 0))}</td><td class="r num">${inr(shown.reduce((a, e) => a + (e.paid || 0), 0))}</td><td class="r" id="ledgerClosing">${balW(closing)}</td></tr></table>
+      ${shown.length ? "" : `<p class="mut small">Nothing in these dates.</p>`}</div>
+      <div class="row"><button class="btn block" id="lgCsv">Download as spreadsheet (CSV)</button></div>`;
+    const re = () => { S.ledgerFrom = $("lgFrom").value; S.ledgerTo = $("lgTo").value; renderLedger(kind, pid); };
+    $("lgFrom").onchange = re; $("lgTo").onchange = re;
+    $("lgCsv").onclick = () => {
+      const c = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const lines = [["Date", "Details", owedW, paidW, "Balance"].map(c).join(",")];
+      if (from) lines.push([from, "Opening balance", "", "", opening].map(c).join(","));
+      shown.forEach(e => lines.push([e.date || "", e.text, e.owed ?? "", e.paid ?? "", e.bal].map(c).join(",")));
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([lines.join("\n")], {type:"text/csv"}));
+      a.download = `ledger-${P.name.replace(/[^a-z0-9]+/gi, "-")}-${today()}.csv`; a.click();
+    };
+  } catch(e) { $("app").innerHTML = `<div class="empty">${esc(errText(e))}</div>`; }
+}
+/* ---------- a day's payments in one go (all saved together, or none) ---------- */
+function renderDayPayments(){
+  chrome("A day's payments", {back:true, nav:"parties"});
+  const opts = [["", "Choose party…"],
+    ...S.parties.filter(p => p.kind === "buyer").map(p => ["buyer:" + p.id, "Received from buyer: " + p.name]),
+    ...S.sawmills.map(m => ["mill:" + m.id, "Paid to mill: " + m.name]),
+    ...S.parties.filter(p => p.kind === "transporter").map(p => ["transporter:" + p.id, "Paid to transporter: " + p.name])];
+  const row = i => `<div class="card dprow" data-i="${i}"><label class="f"><span>Party</span><select class="in dpWho">${opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("")}</select></label>
+    <div class="row"><label class="f grow" style="margin:0"><span>Amount (₹)</span><input class="in dpAmt" type="number" min="0.01" step="0.01" inputmode="decimal"></label><label class="f grow" style="margin:0"><span>Reference (UTR / cheque no)</span><input class="in dpRef" type="text"></label></div></div>`;
+  $("app").innerHTML = `<div class="card"><div class="row"><label class="f grow" style="margin:0"><span>Date</span><input class="in" type="date" id="dpDate" value="${esc(today())}"></label><label class="f grow" style="margin:0"><span>Mode</span><select class="in" id="dpMode">${Object.entries(MODES).map(([k, l]) => `<option value="${k}" ${k === "bank" ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label></div>
+    <p class="tiny mut" style="margin:8px 0 0">One line per party. Everything is saved together: if one line has a mistake, nothing is saved.</p></div>
+    <div id="dpRows">${row(0)}${row(1)}${row(2)}</div>
+    <div class="row"><button class="btn block" id="dpAdd">+ Another line</button></div>
+    <div class="card"><div class="row"><span class="grow mut">Total</span><b class="num" id="dpTotal">${inr(0)}</b></div></div>
+    <div class="row"><button class="btn pri block" id="dpSave">Save all payments</button></div>`;
+  let n = 3;
+  const total = () => { $("dpTotal").textContent = inr([...document.querySelectorAll(".dpAmt")].reduce((a, x) => a + (Number(x.value) || 0), 0)); };
+  $("dpRows").oninput = total;
+  $("dpAdd").onclick = () => { $("dpRows").insertAdjacentHTML("beforeend", row(n++)); };
+  $("dpSave").onclick = async () => {
+    const date = $("dpDate").value, mode = $("dpMode").value, recs = [];
+    if (!date) return toast("Choose the date.", true);
+    for (const r of document.querySelectorAll(".dprow")) {
+      const who = r.querySelector(".dpWho").value, amt = r.querySelector(".dpAmt").value.trim(), ref = r.querySelector(".dpRef").value.trim();
+      if (!who && !amt && !ref) continue;
+      if (!who) return toast("Choose the party on every line that has an amount.", true);
+      if (!(Number(amt) > 0)) return toast("Type an amount above zero on every line.", true);
+      const [kind, idv] = who.split(":");
+      recs.push({party_kind:kind, party_id: kind === "mill" ? null : Number(idv), sawmill_id: kind === "mill" ? Number(idv) : null, paid_by:"us", amount:num(amt), paid_on:date, mode, reference:ref || null, change_reason:"Day's payments entry"});
+    }
+    if (!recs.length) return toast("Add at least one payment.", true);
+    const b = $("dpSave"); b.disabled = true;
+    try { await q(sb.from("payments").insert(recs)); toast(recs.length + (recs.length === 1 ? " payment saved." : " payments saved.")); location.hash = "#/parties"; }
+    catch(e) { b.disabled = false; toast(errText(e), true); }
+  };
 }
 
 /* =====================================================================
