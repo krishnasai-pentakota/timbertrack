@@ -322,6 +322,17 @@ try:
     o.click("#editBill"); sheet(o, {"gst_mode": "cgst_sgst", "gst_slab": "other", "gst_other": 12})
     ok("change to CGST + SGST at another rate (12%)", db("select gst_mode, gst_rate, gst_amount from public.load_billing where load_id=%s", (load,))[0] == ("cgst_sgst", 12, 8400))
     check("billing card shows CGST 6% and SGST 6%", lambda: (expect(o.locator("main")).to_contain_text("CGST 6%"), expect(o.locator("main")).to_contain_text("SGST 6%"), expect(o.locator("main")).to_contain_text("Taxable value")))
+    # 3.21 (owner, 7 Dec 2026): "Other" can be a typed GST amount, with a reason; the taxable value stays the full sale
+    o.click("#editBill"); sheet(o, {"gst_slab": "other", "gst_other_by": "amt", "gst_manual_amount": 8450.50}, ok_btn=False)
+    check("bill form: typed GST amount shows in the total as you type", lambda: expect(o.locator("#billCalc")).to_contain_text("78,450.5"))
+    o.click("#sheetOk"); o.wait_for_timeout(600)
+    check("a typed GST amount without a reason is refused", lambda: expect(o.locator(".sheet")).to_be_visible())
+    sheet(o, {"gst_reason": "Rounding as the CA advised"})
+    ok("typed GST saved with its reason, no rate", db("select gst_mode, gst_rate, gst_amount, gst_manual, gst_reason from public.load_billing where load_id=%s", (load,))[0] == ("cgst_sgst", None, 8450.50, True, "Rounding as the CA advised"))
+    check("billing card shows CGST and SGST halves and the reason", lambda: (expect(o.locator("main")).to_contain_text("4,225.25"), expect(o.locator("main")).to_contain_text("GST typed by hand"), expect(o.locator("main")).to_contain_text("Rounding as the CA advised"), expect(o.locator("main")).to_contain_text("Taxable value")))
+    o.click("#editBill"); o.wait_for_selector(".sheet")
+    check("editing the bill reopens it on Other → Amount with the typed amount", lambda: (expect(o.locator(".sheet [data-seg='gst_other_by'][data-v='amt']")).to_have_attribute("aria-pressed", "true"), expect(o.locator("#sf_gst_manual_amount")).to_have_value("8450.5")))
+    o.click("#sheetCancel"); o.wait_for_timeout(300)
     o.click("#editBill"); sheet(o, {"gst_mode": "none"})
     ok("without GST: no GST amount", db("select gst_mode, gst_amount from public.load_billing where load_id=%s", (load,))[0] == ("none", 0))
     # freight paid by Aditya Traders and by the party
