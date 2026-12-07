@@ -406,7 +406,7 @@ ul.why{margin:4px 0 0;padding-left:18px}ul.why li{margin:3px 0;font-size:14px}
 const CFG = window.ADITYA_CONFIG || {};
 const SUPABASE_URL = CFG.url || "https://yqcsmuycditxkhvdfwyz.supabase.co";
 const SUPABASE_KEY = CFG.key || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlxY3NtdXljZGl0eGtodmRmd3l6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzI3MzcsImV4cCI6MjExMTEwODczN30.qNVM2PJWVsK35nxS8da07YMh4xxrHpu4r2YNFpxSOJU";
-const APP_VERSION = "3.20 (7 Dec 2026)";
+const APP_VERSION = "3.21 (7 Dec 2026)";
 /* The Aditya Traders logo (5 Dec 2026): mark and name only. Its text is drawn as shapes, so it looks the same without fonts. */
 const LORRY_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 150" role="img" aria-label="A 16-tyre lorry loaded with wood"><rect x="0" y="134" width="320" height="16" fill="#E4D9C5"/><rect x="0" y="133" width="320" height="2" fill="#CDBE9F"/><path d="M14 120 V66 Q14 52 28 50 L64 48 Q74 48 76 58 L80 120 Z" fill="#1D3B2A"/><path d="M22 60 Q22 56 27 56 L58 55 Q64 55 65 61 L67 82 L22 82 Z" fill="#CFE3EA"/><circle cx="45" cy="66" r="6" fill="#7A4A2A"/><path d="M36 82 Q36 72 45 72 Q54 72 54 82 Z" fill="#C2652A"/><rect x="64" y="92" width="10" height="4" rx="2" fill="#F3B733"/><rect x="12" y="112" width="296" height="10" rx="3" fill="#2A2A2A"/><rect x="84" y="58" width="222" height="56" rx="3" fill="#2F5D46"/><g stroke="#8A3E14" stroke-width="1.2"><rect x="90" y="40" width="68" height="16" rx="2" fill="#D98A4E"/><rect x="160" y="40" width="68" height="16" rx="2" fill="#C2652A"/><rect x="230" y="40" width="70" height="16" rx="2" fill="#D98A4E"/><rect x="90" y="57" width="52" height="16" rx="2" fill="#C2652A"/><rect x="144" y="57" width="52" height="16" rx="2" fill="#E3A066"/><rect x="198" y="57" width="52" height="16" rx="2" fill="#C2652A"/><rect x="252" y="57" width="48" height="16" rx="2" fill="#D98A4E"/><rect x="90" y="74" width="68" height="16" rx="2" fill="#E3A066"/><rect x="160" y="74" width="68" height="16" rx="2" fill="#D98A4E"/><rect x="230" y="74" width="70" height="16" rx="2" fill="#C2652A"/><rect x="90" y="91" width="52" height="16" rx="2" fill="#D98A4E"/><rect x="144" y="91" width="52" height="16" rx="2" fill="#C2652A"/><rect x="198" y="91" width="52" height="16" rx="2" fill="#E3A066"/><rect x="252" y="91" width="48" height="16" rx="2" fill="#C2652A"/></g><path d="M88 40 V108 M302 40 V108" stroke="#1D3B2A" stroke-width="3"/><path d="M88 66 H302 M88 84 H302" stroke="#F3EEE4" stroke-width="1.5" stroke-dasharray="4 3" opacity=".8"/><g fill="#1F1F1F"><circle cx="36" cy="124" r="11"/><circle cx="64" cy="124" r="11"/><circle cx="130" cy="124" r="11"/><circle cx="156" cy="124" r="11"/><circle cx="226" cy="124" r="11"/><circle cx="252" cy="124" r="11"/><circle cx="278" cy="124" r="11"/><circle cx="104" cy="124" r="11"/></g><g fill="#9A9A9A"><circle cx="36" cy="124" r="4"/><circle cx="64" cy="124" r="4"/><circle cx="104" cy="124" r="4"/><circle cx="130" cy="124" r="4"/><circle cx="156" cy="124" r="4"/><circle cx="226" cy="124" r="4"/><circle cx="252" cy="124" r="4"/><circle cx="278" cy="124" r="4"/></g></svg>';
 const SAWMILL_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 150" role="img" aria-label="A saw mill with people cutting wood"><rect x="0" y="134" width="320" height="16" fill="#E4D9C5"/><rect x="0" y="133" width="320" height="2" fill="#CDBE9F"/><path d="M10 52 L160 14 L310 52 Z" fill="#1D3B2A"/><rect x="18" y="52" width="284" height="6" fill="#2F5D46"/><rect x="24" y="58" width="8" height="76" fill="#2F5D46"/><rect x="288" y="58" width="8" height="76" fill="#2F5D46"/><rect x="32" y="58" width="256" height="76" fill="#F7F2E8"/><g stroke="#8A3E14" stroke-width="1.2"><rect x="232" y="112" width="52" height="7" rx="2" fill="#D98A4E"/><rect x="232" y="104" width="52" height="7" rx="2" fill="#E3A066"/><rect x="232" y="96" width="52" height="7" rx="2" fill="#C2652A"/><rect x="236" y="88" width="44" height="7" rx="2" fill="#D98A4E"/><rect x="232" y="120" width="52" height="7" rx="2" fill="#C2652A"/></g><rect x="78" y="100" width="124" height="8" rx="2" fill="#5B5246"/><rect x="86" y="108" width="8" height="26" fill="#5B5246"/><rect x="186" y="108" width="8" height="26" fill="#5B5246"/><g transform="translate(140 92)"><path fill="#9AA5A8" d="M0-26 L4-20 L10-24 L12-17 L19-18 L18-11 L25-9 L21-3 L26 2 L20 6 L23 12 L16 13 L16 20 L9 18 L6 25 L0 20 L-6 25 L-9 18 L-16 20 L-16 13 L-23 12 L-20 6 L-26 2 L-21-3 L-25-9 L-18-11 L-19-18 L-12-17 L-10-24 L-4-20 Z"/><circle r="5" fill="#5B5246"/></g><rect x="66" y="88" width="62" height="12" rx="6" fill="#C2652A" stroke="#8A3E14" stroke-width="1.2"/><circle cx="72" cy="94" r="4" fill="#E3A066" stroke="#8A3E14"/><rect x="152" y="91" width="40" height="9" rx="2" fill="#E3A066" stroke="#8A3E14" stroke-width="1.2"/><g fill="#C2652A" opacity=".6"><circle cx="152" cy="84" r="1.4"/><circle cx="158" cy="80" r="1.1"/><circle cx="163" cy="86" r="1.3"/><circle cx="149" cy="78" r="1"/></g><g><circle cx="50" cy="70" r="7" fill="#7A4A2A"/><path d="M41 100 Q41 80 50 80 Q59 80 59 100 Z" fill="#1D3B2A"/><path d="M57 86 L70 92" stroke="#7A4A2A" stroke-width="4" stroke-linecap="round"/><rect x="43" y="100" width="5" height="34" fill="#3A3A3A"/><rect x="52" y="100" width="5" height="34" fill="#3A3A3A"/><path d="M42 66 Q50 58 58 66 Z" fill="#F3B733"/></g><g><circle cx="214" cy="72" r="7" fill="#7A4A2A"/><path d="M205 102 Q205 82 214 82 Q223 82 223 102 Z" fill="#C2652A"/><path d="M206 88 L193 94" stroke="#7A4A2A" stroke-width="4" stroke-linecap="round"/><rect x="207" y="102" width="5" height="32" fill="#3A3A3A"/><rect x="216" y="102" width="5" height="32" fill="#3A3A3A"/><path d="M206 68 Q214 60 222 68 Z" fill="#F3B733"/></g></svg>';
@@ -452,7 +452,7 @@ const MODES = {cash:"Cash", upi:"UPI", bank:"Bank", cheque:"Cheque", other:"Othe
 const FIELD = {details:"Item description", load_date:"Date",truck_stage:"Stage",vehicle_no:"Truck no",capacity_t:"Capacity (T)",driver_name:"Driver",driver_phone:"Driver phone",transporter_id:"Transporter",capacity_cft:"Capacity (CFT)",reached_at:"Truck reached",loading_done_at:"Loading done",slip_net_weight_t:"Slip net weight (T)",allocation_id:"Sawmill",owner_name:"Sawmill owner",party_name:"Party name",dimensions:"Item description (text)",pieces:"Pieces",receipt_path:"Receipt",effective_from:"Effective from",party_id:"Buyer",destination:"Destination",destination_state:"State",eway_bill_no:"E-way bill no",net_weight_t:"Kata net weight (T)",notes:"Notes",
   sawmill_id:"Mill",wood_type:"Wood",unit:"Unit",quantity:"Quantity",length_ft:"Length (ft)",size_grade:"Size",line_status:"Line status",loaded_on:"Loaded on",
   rate:"Rate (₹)",adjustment:"Adjustment (₹)",line_id:"Item",cost_type:"Category",amount:"Amount (₹)",paid_to:"Paid to",paid_on:"Paid on",note:"Note",
-  invoice_no:"Invoice no",invoice_date:"Invoice date",sale_unit:"Sale unit",sale_qty:"Sale qty",sale_rate:"Sale rate (₹)",sale_adjustment:"Sale adjustment (₹)",gst_amount:"GST (₹)",gst_mode:"GST",gst_rate:"GST rate",paid_by:"Paid by",credit_days:"Credit days",
+  invoice_no:"Invoice no",invoice_date:"Invoice date",sale_unit:"Sale unit",sale_qty:"Sale qty",sale_rate:"Sale rate (₹)",sale_adjustment:"Sale adjustment (₹)",gst_amount:"GST (₹)",gst_mode:"GST",gst_rate:"GST rate",gst_manual:"GST typed by hand",gst_reason:"Why GST was typed",paid_by:"Paid by",credit_days:"Credit days",
   party_kind:"Paid by/to",mode:"Mode",reference:"Reference",kind:"Document",file_name:"File",storage_path:"File",mime_type:"Type",size_bytes:"Size",load_id:"Load"};
 const ENTITY = {load_tallies:"Piece tally", loads:"Load", load_allocations:"Sawmill", load_lines:"Wood item", line_prices:"Purchase rate", load_costs:"Expense", load_billing:"Bill", payments:"Payment", load_files:"Document", sawmill_rates:"Rate card", note:"Update"};
 
@@ -1265,7 +1265,8 @@ async function renderLoad(id){
     if (bill) {
       const taxable = Math.max(Number(bill.sale_qty || 0) * Number(bill.sale_rate || 0) + Number(bill.sale_adjustment || 0), 0);
       const tax = bill.gst_mode == null ? (Number(bill.gst_amount) ? r("GST", `<span class="num">${inr(bill.gst_amount)}</span>`) : "")
-        : bill.gst_mode === "none" ? r("GST", "Without GST") : gstSplit(bill.gst_mode, bill.gst_rate, bill.gst_amount).map(([k, x]) => r(esc(k), `<span class="num">${inr(x)}</span>`)).join("");
+        : bill.gst_mode === "none" ? r("GST", "Without GST") : gstSplit(bill.gst_mode, bill.gst_rate, bill.gst_amount).map(([k, x]) => r(esc(k), `<span class="num">${inr(x)}</span>`)).join("")
+          + (bill.gst_manual ? r("GST typed by hand", `<span class="small">${esc(bill.gst_reason || "")}</span>`) : "");
       h += `<dl class="kv">${r("Invoice", esc((bill.invoice_no || "—") + (bill.invoice_date ? " · " + dDay(bill.invoice_date) : "")))}
       ${r("Sale", bill.sale_rate != null ? `<span class="num">${esc(qty(bill.sale_qty, bill.sale_unit))} × ${inr(bill.sale_rate)}</span>` : "—")}
       ${Number(bill.sale_adjustment) ? r("Adjustment", `<span class="num">${inr(bill.sale_adjustment)}</span>`) : ""}${bill.gst_mode && bill.gst_mode !== "none" ? r("Taxable value", `<span class="num">${inr(taxable)}</span>`) : ""}${tax}
@@ -1459,7 +1460,9 @@ function describe(a, lines, allocs){
     if (k === "party_id" || k === "transporter_id") return partyName(v);
     if (k === "mode") return MODES[v] || v;
     if (k === "gst_mode") return GST_MODES[v] || v;
-    if (k === "gst_rate") return pct(v);
+    if (k === "gst_rate") return v == null ? "—" : pct(v);
+    if (k === "gst_manual") return v ? "Yes" : "No";
+    if (k === "gst_reason") return v || "—";
     if (k === "paid_by") return v === "party" ? "Party" : "Aditya Traders";
     if (/amount|rate|adjustment|gst/.test(k)) return inr(v);
     if (/_at$/.test(k)) return dExact(v);
@@ -1638,23 +1641,35 @@ async function itemForm(a, ln, done){
 const GST_MODES = {none:"Without GST", cgst_sgst:"CGST + SGST", igst:"IGST"};
 const GST_SLABS = [5, 18];
 const pct = v => Number(Number(v).toFixed(3)) + "%";
-function gstFields(mode, rate, hint = ""){
-  const slab = rate == null || rate === "" ? "" : GST_SLABS.includes(Number(rate)) ? String(Number(rate)) : "other";
+/* opts.allowAmount (bills only, owner 7 Dec 2026): under "Other" the GST can be a percentage OR a typed amount.
+   A typed amount needs a reason and is kept in the bill's history; the taxable value stays the full sale value. */
+function gstFields(mode, rate, hint = "", opts = {}){
+  const manual = !!opts.manual && (mode === "cgst_sgst" || mode === "igst");
+  const slab = manual ? "other" : rate == null || rate === "" ? "" : GST_SLABS.includes(Number(rate)) ? String(Number(rate)) : "other";
+  const amt = opts.allowAmount ? [
+    {id:"gst_other_by", label:"Enter GST as", type:"choice", options:[["pct", "Percentage"], ["amt", "Amount (₹)"]], value: manual ? "amt" : "pct", showIf:["gst_slab", "other"], required:true},
+    {id:"gst_manual_amount", label:"GST amount (₹)", type:"number", value: manual ? opts.amount : "", min:0, showIf:["gst_other_by", "amt"], required:true, hint:"The taxable value stays the full sale value."},
+    {id:"gst_reason", label:"Reason for typing the GST amount", type:"text", value: manual ? (opts.reason || "") : "", showIf:["gst_other_by", "amt"], required:true, placeholder:"e.g. rounding as the CA advised", hint:"Saved in the bill's history with your name."}
+  ] : [];
   return [
     {id:"gst_mode", label:"GST", type:"choice", options:Object.entries(GST_MODES), value:mode ?? "", required:true, requiredMsg:"Choose: without GST, CGST + SGST or IGST.", hint: hint || "CGST + SGST: inside the state. IGST: to another state."},
     {id:"gst_slab", label:"GST rate", type:"choice", options:[...GST_SLABS.map(s => [String(s), s + "%"]), ["other", "Other"]], value:slab, showIf:["gst_mode", ["cgst_sgst", "igst"]], required:true, requiredMsg:"Choose the GST rate."},
-    {id:"gst_other", label:"GST rate (%)", type:"number", value: slab === "other" ? rate : "", min:0, showIf:["gst_slab", "other"], required:true}
+    ...(opts.allowAmount ? [amt[0]] : []),
+    {id:"gst_other", label:"GST rate (%)", type:"number", value: slab === "other" && !manual ? rate : "", min:0, showIf: opts.allowAmount ? ["gst_other_by", "pct"] : ["gst_slab", "other"], required:true},
+    ...amt.slice(1)
   ];
 }
-const gstRateOf = v => v.gst_mode !== "cgst_sgst" && v.gst_mode !== "igst" ? null : v.gst_slab === "other" ? num(v.gst_other) : Number(v.gst_slab);
+const gstByAmount = v => (v.gst_mode === "cgst_sgst" || v.gst_mode === "igst") && v.gst_slab === "other" && v.gst_other_by === "amt";
+const gstRateOf = v => v.gst_mode !== "cgst_sgst" && v.gst_mode !== "igst" ? null : gstByAmount(v) ? null : v.gst_slab === "other" ? num(v.gst_other) : Number(v.gst_slab);
 /* The tax lines for a GST amount: CGST and SGST are half each (any odd paisa goes to SGST). */
 function gstSplit(mode, rate, amount){
   const a = Math.round(Number(amount || 0) * 100) / 100;
-  if (mode === "cgst_sgst") { const c = Math.round(a * 50) / 100; return [["CGST " + pct(rate / 2), c], ["SGST " + pct(rate / 2), Math.round((a - c) * 100) / 100]]; }
-  if (mode === "igst") return [["IGST " + pct(rate), a]];
+  const p = x => rate == null || rate === "" ? "" : " " + pct(x);   // a typed GST amount has no rate
+  if (mode === "cgst_sgst") { const c = Math.round(a * 50) / 100; return [["CGST" + p(rate / 2), c], ["SGST" + p(rate / 2), Math.round((a - c) * 100) / 100]]; }
+  if (mode === "igst") return [["IGST" + p(rate), a]];
   return [];
 }
-const gstWord = (mode, rate) => mode === "cgst_sgst" || mode === "igst" ? `GST ${pct(rate)} (${GST_MODES[mode]})` : "Without GST";
+const gstWord = (mode, rate) => mode === "cgst_sgst" || mode === "igst" ? (rate == null ? `GST typed amount (${GST_MODES[mode]})` : `GST ${pct(rate)} (${GST_MODES[mode]})`) : "Without GST";
 /* Live sums under a form: call after sheet() has drawn it. */
 function liveCalc(boxId, ids, calc){
   const box = $(boxId); if (!box) return;
@@ -1668,9 +1683,15 @@ const calcRows = rows => `<dl class="kv calc">${rows.filter(Boolean).map(([k, v,
 function gstPick(v){
   const rate = gstRateOf(v);
   if (rate != null && (isNaN(rate) || rate < 0 || rate > 100)) return {err:"GST rate must be between 0 and 100."};
-  return {gst_mode: v.gst_mode === "typed" ? null : v.gst_mode, gst_rate: rate};
+  if (gstByAmount(v)) {
+    const a = num(v.gst_manual_amount), why = (v.gst_reason || "").trim();
+    if (a == null || isNaN(a) || a < 0) return {err:"Type the GST amount."};
+    if (why.length < 3) return {err:"Say why the GST amount is typed by hand."};
+    return {gst_mode: v.gst_mode, gst_rate: null, gst_manual: true, gst_amount: a, gst_reason: why};
+  }
+  return {gst_mode: v.gst_mode === "typed" ? null : v.gst_mode, gst_rate: rate, gst_manual: false, gst_reason: null};
 }
-const gstLive = () => { const m = sv("gst_mode"), sl = sv("gst_slab"), r = sl === "other" ? sv("gst_other") : sl; return {mode:m, rate: (m === "cgst_sgst" || m === "igst") && r !== "" && !isNaN(Number(r)) ? Number(r) : null}; };
+const gstLive = () => { const m = sv("gst_mode"), sl = sv("gst_slab"), byAmt = sl === "other" && sv("gst_other_by") === "amt", r = byAmt ? "" : sl === "other" ? sv("gst_other") : sl; return {mode:m, rate: (m === "cgst_sgst" || m === "igst") && r !== "" && !isNaN(Number(r)) ? Number(r) : null}; };
 
 async function rateForm(L, ln, done){
   let card = null, last = null, tax = null;
@@ -1728,7 +1749,7 @@ async function billForm(L, b, done, lines = []){
   const unit0 = L.cft_total != null ? "CFT" : ((lines.find(x => x.quantity != null) || {}).unit || "CFT");
   const qty0 = L.cft_total != null ? L.cft_total : Math.round(lines.filter(x => x.unit === unit0).reduce((a, x) => a + Number(x.quantity || 0), 0) * 1000) / 1000 || "";
   const old = b && b.gst_mode == null && Number(b.gst_amount) > 0;   // a bill from before 3.18 with a typed GST amount
-  const gf = gstFields(b ? (b.gst_mode ?? (old ? "typed" : "none")) : "", b?.gst_rate);
+  const gf = gstFields(b ? (b.gst_mode ?? (old ? "typed" : "none")) : "", b?.gst_rate, "", {allowAmount:true, manual:b?.gst_manual, amount:b?.gst_amount, reason:b?.gst_reason});
   if (old) gf[0].options = [...gf[0].options, ["typed", "Typed amount (old bill)"]];
   const pr = sheet({title: b ? "Edit bill" : "Create bill", intro:`Invoice total = quantity × rate ± adjustment + GST. Due date = invoice date + credit days.`, fields:[
     {id:"invoice_no", label:"Invoice no", type:"text", value:b?.invoice_no ?? "", required:true},
@@ -1742,16 +1763,18 @@ async function billForm(L, b, done, lines = []){
     {id:"calc", type:"html", html:`<div id="billCalc"></div>`},
     {id:"credit_days", label:"Credit days", type:"number", value:b?.credit_days ?? buyer?.credit_days ?? 30, min:0, hint: buyer ? buyer.name + "'s usual: " + buyer.credit_days + " days" : ""},
     reasonField(!!b, b ? "" : "Bill created")], ok:"Save bill"});
-  liveCalc("billCalc", ["sale_qty", "sale_rate", "sale_adjustment", "gst_mode", "gst_slab", "gst_other", "gst_amount"], () => {
+  liveCalc("billCalc", ["sale_qty", "sale_rate", "sale_adjustment", "gst_mode", "gst_slab", "gst_other", "gst_amount", "gst_other_by", "gst_manual_amount"], () => {
     const base = Math.max(Number(sv("sale_qty") || 0) * Number(sv("sale_rate") || 0) + Number(sv("sale_adjustment") || 0), 0), g = gstLive();
-    const gst = sv("gst_mode") === "typed" ? Number(sv("gst_amount") || 0) : g.rate == null ? 0 : Math.round(base * g.rate) / 100;
+    const byAmt = (g.mode === "cgst_sgst" || g.mode === "igst") && sv("gst_slab") === "other" && sv("gst_other_by") === "amt";
+    const gst = sv("gst_mode") === "typed" ? Number(sv("gst_amount") || 0) : byAmt ? Number(sv("gst_manual_amount") || 0) : g.rate == null ? 0 : Math.round(base * g.rate) / 100;
     return calcRows([["Taxable value", base], ...(sv("gst_mode") === "typed" ? [["GST", gst]] : gstSplit(g.mode, g.rate, gst)), ["Invoice total", base + gst, true]]);
   });
   const v = await pr;
   if (!v) return;
   const g = gstPick(v); if (g.err) return toast(g.err, true);
-  const rec = {load_id:L.id, invoice_no:v.invoice_no, invoice_date:v.invoice_date, sale_unit:v.sale_unit, sale_qty:num(v.sale_qty), sale_rate:num(v.sale_rate), sale_adjustment:num(v.sale_adjustment) || 0, gst_mode:g.gst_mode, gst_rate:g.gst_rate, credit_days:num(v.credit_days), change_reason:v.change_reason || null};
+  const rec = {load_id:L.id, invoice_no:v.invoice_no, invoice_date:v.invoice_date, sale_unit:v.sale_unit, sale_qty:num(v.sale_qty), sale_rate:num(v.sale_rate), sale_adjustment:num(v.sale_adjustment) || 0, gst_mode:g.gst_mode, gst_rate:g.gst_rate, gst_manual:!!g.gst_manual, gst_reason:g.gst_reason, credit_days:num(v.credit_days), change_reason:v.change_reason || (g.gst_manual ? "GST typed: " + g.gst_reason : null)};
   if (v.gst_mode === "typed") rec.gst_amount = num(v.gst_amount) || 0;   // with GST the database works out the amount
+  if (g.gst_manual) rec.gst_amount = g.gst_amount;                       // typed by hand, with its reason (owner, 7 Dec 2026)
   try { await q(sb.from("load_billing").upsert(rec, {onConflict:"load_id"})); toast("Bill saved."); done(); }
   catch(e) { toast(errText(e), true); }
 }
