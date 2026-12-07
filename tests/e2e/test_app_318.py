@@ -303,7 +303,7 @@ try:
     o.goto(BASE + "#/rates"); o.wait_for_selector("#rMill"); o.select_option("#rMill", str(mill)); o.wait_for_selector("#rTax")
     o.click("#rTax"); sheet(o, {"gst_mode": "cgst_sgst", "gst_slab": "18"})
     check("the sawmill's GST setting is shown", lambda: expect(o.locator("main")).to_contain_text("GST 18% (CGST + SGST)"))
-    o.goto(BASE + f"#/load/{load}"); o.wait_for_selector("#pdfBtn", timeout=10000)
+    o.goto(BASE + f"#/load/{load}"); o.wait_for_selector("#stageCard", timeout=10000)
     order = o.evaluate("() => [...document.querySelectorAll('main .card h3')].map(h => h.textContent)")
     check("Billing comes before Freight and expenses", lambda: truthy(order.index("Billing") < order.index("Freight and expenses"), order))
     o.click(f"[data-rate='{line}']"); o.wait_for_selector(".sheet")
@@ -336,7 +336,7 @@ try:
 
     # ============================================================ loads staff: no mill, no GST, no freight
     st = phone("staff"); login(st, "staff", "loads")
-    st.goto(BASE + f"#/load/{load}"); st.wait_for_selector("#pdfBtn", timeout=10000)
+    st.goto(BASE + f"#/load/{load}"); st.wait_for_selector("#stageCard", timeout=10000)
     body = st.locator("main").inner_text()
     check("staff load page: no GST, no freight, no money", lambda: truthy(not [w for w in ["GST", "₹", "Freight", "Billing", "paid by"] if w in body], body[:300]))
     st.goto(BASE + "#/m"); st.wait_for_timeout(900)
