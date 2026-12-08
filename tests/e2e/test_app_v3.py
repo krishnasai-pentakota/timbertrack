@@ -247,8 +247,8 @@ try:
     check("3.14: staff's sawmill cards show no owner line, saved owner name or phone", lambda: (expect(s.locator(".alloc .sub")).to_have_count(0), expect(s.locator("main")).not_to_contain_text("Ramana"), expect(s.locator("main")).not_to_contain_text("9440012345")))
     check("T3 load summary keeps CFT and Pieces apart", lambda: truthy(db("select qty_summary from public.v_loads where id=%s", (LID,))[0][0] == "1,100 CFT + 100 Pieces"))
     shot(s, "12_staff_sawmills")
-    # 3.8: Save load is the first button; 3.24 (owner, 8 Dec 2026): for staff it is followed by Load completed, no Share on WhatsApp
-    check("3.24: 'Save load' is the first button, then 'Load completed'", lambda: truthy(s.locator("#saveLoad + #loadDone").count() == 1 and s.locator("#saveLoad").inner_text() == "Save load" and s.locator("text=Share on WhatsApp").count() == 0))
+    # 3.8: Save load is the first button; 3.24 (owner, 8 Dec 2026): for staff it is followed by Change stage to Loaded, no Share on WhatsApp
+    check("3.24: 'Save load' is the first button, then 'Change stage to Loaded'", lambda: truthy(s.locator("#saveLoad + #loadDone").count() == 1 and s.locator("#saveLoad").inner_text() == "Save load" and s.locator("text=Share on WhatsApp").count() == 0))
     s.click("#saveLoad"); s.wait_for_url("**#/loads", timeout=8000)
     check("3.8: Save load confirms and returns to the loads list", lambda: expect(s.locator(".toast")).to_contain_text(" saved."))
     s.goto(BASE + f"#/load/{LID}"); wait_load_page(s)
@@ -280,10 +280,15 @@ try:
     check("T5 each slip is linked to its own sawmill (A: 2, B: 1, C: 1)", lambda: truthy(slips == {"Sawmill A": 2, "Sawmill B": 1, "Sawmill C": 1}, slips))
     check("loading done marks every item of that sawmill done", lambda: truthy(db("select count(*) filter (where line_status='done'), count(*) from public.load_lines where load_id=%s", (LID,))[0] == (4, 4)))
     shot(s, "13_weigh_slips")
-    check("next step: Load completed", lambda: expect(s.locator("#nextStep")).to_have_text("Load completed"))
-    check("3.24: staff see Save load and Load completed at the end, no Share on WhatsApp", lambda: (expect(s.locator("#saveLoad")).to_be_visible(), expect(s.locator("#loadDone")).to_have_text("Load completed"), expect(s.locator("a.wa", has_text="Share on WhatsApp")).to_have_count(0)))
+    check("next step: Change stage to Loaded", lambda: expect(s.locator("#nextStep")).to_have_text("Change stage to Loaded"))
+    check("3.24: staff see Save load and Change stage to Loaded at the end, no Share on WhatsApp", lambda: (expect(s.locator("#saveLoad")).to_be_visible(), expect(s.locator("#loadDone")).to_have_text("Change stage to Loaded"), expect(s.locator("a.wa", has_text="Share on WhatsApp")).to_have_count(0)))
+    s.click("#saveLoad"); s.wait_for_selector(".sheet")
+    check("3.24: Save load asks if the loading is finished (Yes, change to Loaded / Not yet, just save)", lambda: (expect(s.locator(".sheet h2")).to_have_text("Is the loading finished?"), expect(s.locator("#sheetOk")).to_have_text("Yes, change to Loaded"), expect(s.locator("#sheetCancel")).to_have_text("Not yet, just save")))
+    s.click("#sheetCancel"); s.wait_for_url("**#/loads", timeout=8000)
+    check("3.24: 'Not yet, just save' saves and leaves the stage at Under loading", lambda: truthy(db("select truck_stage from public.loads where id=%s", (LID,))[0][0] == "under_loading"))
+    s.goto(BASE + f"#/load/{LID}"); wait_load_page(s)
     s.click("#loadDone"); s.wait_for_selector(".sheet")
-    check("3.24: Load completed asks once and says WhatsApp opens for the owner", lambda: (expect(s.locator(".sheet h2")).to_contain_text("Load completed"), expect(s.locator("#sheetOk")).to_have_text("Load completed")))
+    check("3.24: Change stage to Loaded asks once", lambda: (expect(s.locator(".sheet h2")).to_contain_text("Change stage to Loaded"), expect(s.locator("#sheetOk")).to_have_text("Change to Loaded")))
     o_vis = s.locator(".sheet .f").count(); sheet(s, {}); s.wait_for_selector(".sect .pill.s-loaded", timeout=8000); wait_load_page(s)
     # 3.20 (owner, 7 Dec 2026): at Loaded, WhatsApp opens to the owner with the message written; no money, no party
     s.wait_for_selector(".sheet a.wa", timeout=8000)
@@ -332,7 +337,8 @@ try:
     # ============================================================ Test 4: the loading PDF has no money anywhere
     # 3.20 (owner, 7 Dec 2026): staff get no loading document at all (no preview, no PDF); the owner exports it.
     s.goto(BASE + f"#/load/{LID}"); wait_load_page(s)
-    check("3.20: staff see no loading document, no preview and no PDF button", lambda: (expect(s.locator("#pdfBtn")).to_have_count(0), expect(s.locator("#ownerPdfBtn")).to_have_count(0), expect(s.locator("#docPreview")).to_have_count(0)))
+    check("3.24: staff see the loading preview again but no PDF button", lambda: (expect(s.locator("#pdfBtn")).to_have_count(0), expect(s.locator("#ownerPdfBtn")).to_have_count(0), expect(s.locator("#docPreview")).to_be_visible(), expect(s.locator("#docPreview")).to_contain_text("TRUCK LOADING")))
+    check("3.24: the staff preview has no party, no mill owner and no money", lambda: [expect(s.locator("#docPreview")).not_to_contain_text(w) for w in ["Party", "Owner:", "₹", "Rate"]])
     check("3.20: staff still see the driver photo and weigh slip sections", lambda: (expect(s.locator("main")).to_contain_text("Weigh slips"), expect(s.locator("main")).to_contain_text("Driver")))
     db("update public.parties set phone='94400 55667' where name='Annapurna Traders'")
     db("set session_replication_role = replica; update public.loads set party_id=(select id from public.parties where name='Annapurna Traders') where id=%s; set session_replication_role = origin" % int(LID))
