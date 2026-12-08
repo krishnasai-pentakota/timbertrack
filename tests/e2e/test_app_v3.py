@@ -247,8 +247,8 @@ try:
     check("3.14: staff's sawmill cards show no owner line, saved owner name or phone", lambda: (expect(s.locator(".alloc .sub")).to_have_count(0), expect(s.locator("main")).not_to_contain_text("Ramana"), expect(s.locator("main")).not_to_contain_text("9440012345")))
     check("T3 load summary keeps CFT and Pieces apart", lambda: truthy(db("select qty_summary from public.v_loads where id=%s", (LID,))[0][0] == "1,100 CFT + 100 Pieces"))
     shot(s, "12_staff_sawmills")
-    # 3.8: Save load sits left of Share on WhatsApp; it checks the office has everything and goes back to the list
-    check("3.8: 'Save load' is the first button, then 'Share on WhatsApp'", lambda: truthy(s.locator("#saveLoad + a.wa").count() == 1 and s.locator("#saveLoad").inner_text() == "Save load"))
+    # 3.8: Save load is the first button; 3.24 (owner, 8 Dec 2026): for staff it is followed by Load completed, no Share on WhatsApp
+    check("3.24: 'Save load' is the first button, then 'Load completed'", lambda: truthy(s.locator("#saveLoad + #loadDone").count() == 1 and s.locator("#saveLoad").inner_text() == "Save load" and s.locator("text=Share on WhatsApp").count() == 0))
     s.click("#saveLoad"); s.wait_for_url("**#/loads", timeout=8000)
     check("3.8: Save load confirms and returns to the loads list", lambda: expect(s.locator(".toast")).to_contain_text(" saved."))
     s.goto(BASE + f"#/load/{LID}"); wait_load_page(s)
@@ -280,14 +280,18 @@ try:
     check("T5 each slip is linked to its own sawmill (A: 2, B: 1, C: 1)", lambda: truthy(slips == {"Sawmill A": 2, "Sawmill B": 1, "Sawmill C": 1}, slips))
     check("loading done marks every item of that sawmill done", lambda: truthy(db("select count(*) filter (where line_status='done'), count(*) from public.load_lines where load_id=%s", (LID,))[0] == (4, 4)))
     shot(s, "13_weigh_slips")
-    check("next step: Truck Loaded", lambda: expect(s.locator("#nextStep")).to_have_text("Truck Loaded"))
-    s.click("#nextStep"); o_vis = s.locator(".sheet .f").count(); sheet(s, {}); s.wait_for_selector(".sect .pill.s-loaded", timeout=8000); wait_load_page(s)
+    check("next step: Load completed", lambda: expect(s.locator("#nextStep")).to_have_text("Load completed"))
+    check("3.24: staff see Save load and Load completed at the end, no Share on WhatsApp", lambda: (expect(s.locator("#saveLoad")).to_be_visible(), expect(s.locator("#loadDone")).to_have_text("Load completed"), expect(s.locator("a.wa", has_text="Share on WhatsApp")).to_have_count(0)))
+    s.click("#loadDone"); s.wait_for_selector(".sheet")
+    check("3.24: Load completed asks once and says WhatsApp opens for the owner", lambda: (expect(s.locator(".sheet h2")).to_contain_text("Load completed"), expect(s.locator("#sheetOk")).to_have_text("Load completed")))
+    o_vis = s.locator(".sheet .f").count(); sheet(s, {}); s.wait_for_selector(".sect .pill.s-loaded", timeout=8000); wait_load_page(s)
     # 3.20 (owner, 7 Dec 2026): at Loaded, WhatsApp opens to the owner with the message written; no money, no party
     s.wait_for_selector(".sheet a.wa", timeout=8000)
     wa = s.locator(".sheet a.wa").first.get_attribute("href")
     from urllib.parse import unquote
     wtxt = unquote(wa.split("?text=", 1)[1]) if "?text=" in wa else ""
     check("3.20: at Loaded a WhatsApp button to the owner's number opens with the load written", lambda: truthy(wa.startswith("https://wa.me/919848012345?text=") and "Truck Loaded" in wtxt and "Sawmill A" in wtxt and "Sawmill C" in wtxt, wa[:200]))
+    check("3.24: the owner's message has a link to the load's PDF", lambda: truthy(f"#/load/{LID}/pdf" in wtxt, wtxt))
     check("3.20: the alert has no money and no party", lambda: truthy(not [w for w in ["₹", "Rate", "Amount", "GST", "Annapurna"] if w in wtxt], wtxt))
     s.click(".sheet [data-close]"); s.wait_for_timeout(200)
     check("staff load the truck: Loaded, no kata net weight asked (3.12)", lambda: truthy(db("select truck_stage, net_weight_t from public.loads where id=%s", (LID,))[0] == ("loaded", None) and o_vis == 0, o_vis))
@@ -332,6 +336,10 @@ try:
     check("3.20: staff still see the driver photo and weigh slip sections", lambda: (expect(s.locator("main")).to_contain_text("Weigh slips"), expect(s.locator("main")).to_contain_text("Driver")))
     db("update public.parties set phone='94400 55667' where name='Annapurna Traders'")
     db("set session_replication_role = replica; update public.loads set party_id=(select id from public.parties where name='Annapurna Traders') where id=%s; set session_replication_role = origin" % int(LID))
+    s.goto(BASE + f"#/load/{LID}/pdf"); s.wait_for_timeout(800)
+    check("3.24: the owner's PDF link sends staff back to the plain load page", lambda: truthy(s.url.endswith(f"#/load/{LID}"), s.url))
+    o.goto(BASE + f"#/load/{LID}/pdf"); o.reload(); wait_load_page(o)
+    check("3.24: the owner's link opens the load at the Export PDF button", lambda: (expect(o.locator("#pdfBtn.pulse")).to_be_visible(), truthy(o.locator("#pdfBtn").evaluate("e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }"))))
     o.goto(BASE + f"#/load/{LID}"); o.reload(); wait_load_page(o)
     with o.expect_download(timeout=20000) as dl:
         o.click("#pdfBtn")
