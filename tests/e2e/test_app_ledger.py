@@ -2,11 +2,12 @@
 Real app page + real supabase-js + local Supabase stand-in + real schema on local Postgres.
 Each party's ledger lists bills / purchases / freight and payments by date with a running balance;
 the closing balance must equal the balance the Parties page shows (v_balances)."""
+import openpyxl
 import json, os, subprocess, sys, time, traceback
 import psycopg
 from playwright.sync_api import sync_playwright, expect
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-from config import DSN, SBJS, XLSX, JSPDF, AUTOT, CHROME, reset_db
+from config import DSN, SBJS, XLSX, JSPDF, AUTOT, CHROME, reset_db, xl_table
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 PORT = 8767; BASE = f"http://127.0.0.1:{PORT}/app/"
@@ -114,9 +115,13 @@ try:
     s.fill("#lgFrom", "2026-11-15"); s.locator("#lgFrom").dispatch_event("change"); s.wait_for_timeout(600)
     rows = ledger_rows(s)
     check("from 15 Nov: opening balance ₹400, then 2 entries, closing ₹1,400", lambda: truthy("Opening balance" in rows[1][1] and rows[1][-1].strip() == "₹400" and len(rows) == 5 and closing(s) == "₹1,400", rows))
-    with s.expect_download() as dl: s.click("#lgCsv")
-    csv = open(dl.value.path()).read()
-    check("CSV download has the same lines", lambda: truthy(csv.startswith('"Date","Details","Billed","Received","Balance"') and '"Opening balance"' in csv and '"1400"' in csv, csv[:300]))
+    with s.expect_download() as dl: s.click("#lgXlsx")
+    xp = "/tmp/tt_ledger.xlsx"; dl.value.save_as(xp)
+    xws = openpyxl.load_workbook(xp, data_only=True)["Ledger"]
+    xh, xr = xl_table(xws, 7)
+    xf = openpyxl.load_workbook(xp)["Ledger"]
+    check("3.26: Excel download has the same lines: opening ₹400, 2 entries, running balance as a formula, closing ₹1,400", lambda: truthy(xh == ["Date", "Details", "Billed (₹)", "Received (₹)", "Balance (₹)"] and xr[0][1] == "Opening balance" and xr[0][4] == 400 and len(xr) == 3
+        and xr[-1][4] == 1400 and str(xf.cell(9, 5).value).startswith("=E8+") and any(r[0].value == "Closing balance" and r[4].value == 1400 for r in xws.iter_rows()), (xh, xr)))
     s.fill("#lgFrom", ""); s.locator("#lgFrom").dispatch_event("change"); s.wait_for_timeout(400)
 
     s.goto(BASE + f"#/ledger/mill/{MILL}"); s.wait_for_selector("#ledgerTable")

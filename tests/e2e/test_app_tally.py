@@ -8,7 +8,7 @@ from openpyxl import load_workbook
 from pypdf import PdfReader
 from playwright.sync_api import sync_playwright, expect
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-from config import DSN, SBJS, XLSX, JSPDF, AUTOT, WORKBOOK, CHROME, reset_db
+from config import DSN, SBJS, XLSX, JSPDF, AUTOT, WORKBOOK, CHROME, reset_db, xl_table
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 PORT = 8766; BASE = f"http://127.0.0.1:{PORT}/app/"
@@ -202,8 +202,8 @@ try:
     with s.expect_download(timeout=20000) as dl2:
         s.click("#xGo")
     xp = os.path.join(SHOTS, "export.xlsx"); dl2.value.save_as(xp)
-    wb = load_workbook(xp); ws = wb["Piece tally"]
-    hdr = [c.value for c in ws[1]]; rows = list(ws.iter_rows(min_row=2, values_only=True))
+    wb = load_workbook(xp, data_only=True); ws = wb["Piece tally"]
+    hdr, rows = xl_table(ws)
     ci = {h: i for i, h in enumerate(hdr)}
     check("Excel has a Piece tally sheet: thickness, length, width, pieces, size, CFT", lambda: truthy(hdr == ["Load", "Saw Mill Name", "Wood", "Thickness (in)", "Length (ft)", "Length", "Width (in)", "Pieces", "Size", "CFT"], hdr))
     check("Excel tally adds up to 335.05 + 1,350.00 CFT and 2,190 + 8,245 pieces", lambda: truthy(round(sum(r[ci["CFT"]] for r in rows), 2) == 1685.05 and sum(r[ci["Pieces"]] for r in rows) == 2190 + 8245, (sum(r[ci["CFT"]] for r in rows), sum(r[ci["Pieces"]] for r in rows))))

@@ -8,7 +8,7 @@ Real app page + real supabase-js + local Supabase stand-in + the real schema (wi
 - Profit or loss (owner and accountant): sales, sorted costs with entries, Why, Check first, stock value, week and month;
   mill staff cannot open it or read stock values."""
 import datetime as dt, json, os, re, subprocess, sys, time, traceback
-import psycopg
+import psycopg, openpyxl
 from playwright.sync_api import sync_playwright, expect
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from config import DSN, SBJS, XLSX, JSPDF, AUTOT, CHROME, reset_db
@@ -232,6 +232,12 @@ try:
     check("Why explains the result", lambda: (expect(o.locator("ul.why").first).to_contain_text("Biggest costs: Wood bought"), expect(o.locator("ul.why").first).to_contain_text("Sales ₹3,15,613.92 from 3 loads")))
     check("Check first: the load without a rate and the load without a sale value", lambda: (expect(o.locator(".banner.amber")).to_contain_text("1 incoming load has no rate"), expect(o.locator(".banner.amber")).to_contain_text("1 outgoing load has no sale rate")))
     shot(o, "06_pl_week")
+    with o.expect_download(timeout=20000) as dl:
+        o.click("#plXlsx")
+    xp = "/tmp/tt_pl.xlsx"; dl.value.save_as(xp); pw_ = openpyxl.load_workbook(xp, data_only=True)["Profit or loss"]; pf_ = openpyxl.load_workbook(xp)["Profit or loss"]
+    vals = {r[0].value: (r[1].value, pf_.cell(r[0].row, 2).value) for r in pw_.iter_rows() if r[0].value in ("Sales", "Costs", "Profit (minus = loss)", "Wood bought (incoming loads)")}
+    check("3.26: profit or loss Excel: sales 3,15,613.92, costs 64,930, profit 2,50,683.92; sales, costs and profit are formulas", lambda: truthy(vals["Sales"][0] == 315613.92 and vals["Costs"][0] == 64930 and vals["Profit (minus = loss)"][0] == 250683.92
+        and str(vals["Sales"][1]).startswith("=SUM(") and str(vals["Profit (minus = loss)"][1]).startswith("=B") and str(vals["Wood bought (incoming loads)"][1]).startswith("=SUM("), vals))
     o.click("#plStock"); sheet(o, {"day": WD(6), "value": 200000})
     o.click("#plNext"); o.wait_for_timeout(900); o.wait_for_selector("#plPdf"); o.click("#plStock"); sheet(o, {"day": str(WS + dt.timedelta(days=13)), "value": 150000})
     check("profit after stock is shown once both ends have a stock value", lambda: expect(o.locator(".card", has_text="Stock in the yard")).to_contain_text("Profit after stock"))
