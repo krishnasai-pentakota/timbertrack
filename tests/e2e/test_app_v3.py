@@ -8,7 +8,7 @@ import psycopg
 from pypdf import PdfReader
 from playwright.sync_api import sync_playwright, expect
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-from config import DSN, SBJS, XLSX, JSPDF, AUTOT, SLIP_IMG, CHROME, reset_db
+from config import DSN, SBJS, XLSX, JSPDF, AUTOT, SLIP_IMG, CHROME, reset_db, xl_table
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 PORT = 8765; BASE = f"http://127.0.0.1:{PORT}/app/"
@@ -456,9 +456,9 @@ try:
     with o.expect_download(timeout=30000) as dl5:
         o.click("#endXlsx")
     xl_path = os.path.join(SHOTS, "load_export.xlsx"); dl5.value.save_as(xl_path)
-    wb = openpyxl.load_workbook(xl_path); items = list(wb["Sawmill items"].values)
-    check("3.8: Export Excel holds this load only, its items with their descriptions, no business-wide balances", lambda: truthy({"Loads", "Sawmill items", "Documents", "History", "Expenses", "Payments"} <= set(wb.sheetnames) and "Balances" not in wb.sheetnames and wb["Loads"].max_row == 2
-        and "Item description" in items[0] and any("6 ft × 5 in – 20 pcs; 4 ft round – 12 pcs" in [str(c) for c in r] for r in items), (wb.sheetnames, items[:2])))
+    wb = openpyxl.load_workbook(xl_path, data_only=True); items = [" ".join(str(c) for c in r) for r in wb["Owner copy"].values]
+    check("3.26: Export Excel is the owner copy (this load's items with their descriptions and rates) plus its documents, history, expenses and payments; no business-wide balances", lambda: truthy({"Owner copy", "Piece tally", "Documents", "Change history", "Expenses", "Payments"} <= set(wb.sheetnames) and "Balances" not in wb.sheetnames
+        and any("6 ft × 5 in – 20 pcs" in r and "4 ft round – 12 pcs" in r for r in items) and any("Purchase amount" in r for r in items), (wb.sheetnames, items[:14])))
     check("3.8: ...and its Documents sheet lists the final weigh slip", lambda: truthy(any("Final weigh slip" in [str(c) for c in r] for r in wb["Documents"].values)))
     a.goto(BASE + f"#/load/{LID}"); a.reload(); wait_load_page(a)
     check("3.8: the accountant sees the final slip and both exports, but cannot upload it", lambda: (expect(a.locator("#endCard .ok-pill")).to_have_text("1 uploaded"), expect(a.locator("#endPdf")).to_be_visible(), expect(a.locator("#endXlsx")).to_be_visible(), expect(a.locator("#finalPick")).to_have_count(0)))
@@ -606,10 +606,10 @@ try:
     shot(o, "61_owner_attendance_week", True)
     with o.expect_download(timeout=20000) as dl3:
         o.click("#awXlsx")
-    xp = os.path.join(SHOTS, "attendance_week.xlsx"); dl3.value.save_as(xp); wb = openpyxl.load_workbook(xp)
+    xp = os.path.join(SHOTS, "attendance_week.xlsx"); dl3.value.save_as(xp); wb = openpyxl.load_workbook(xp, data_only=True)
     att_rows = [[c.value for c in r] for r in wb["Attendance"].iter_rows()]
     check("3.15: the week downloads as Excel: attendance, places and notes", lambda: truthy(wb.sheetnames == ["Attendance", "Places", "Notes"] and any(r[0] == "Staff 1" and "Present + overtime" in r for r in att_rows)
-        and wb["Places"].max_row == 3, (wb.sheetnames, att_rows[:2])))
+        and len(xl_table(wb["Places"])[1]) == 2, (wb.sheetnames, att_rows[:2])))
     o.locator(f"table.attg a[href='#/attendance/{STAFF1}']").click(); o.wait_for_selector("#editTarget")
     o.click("#editTarget"); sheet(o, {"target": "Visit 5 mills; 3 trucks loaded"}); o.wait_for_selector("text=Visit 5 mills; 3 trucks loaded", timeout=8000)
     check("3.15: the owner sets Staff 1's target for the week", lambda: truthy(db("select target from public.weekly_targets where person_id=%s", (STAFF1,)) == [("Visit 5 mills; 3 trucks loaded",)]))
@@ -691,8 +691,8 @@ try:
     shot(o, "74_owner_mill_summary", True)
     with o.expect_download(timeout=20000) as dl4:
         o.click("#sumXlsx")
-    sp = os.path.join(SHOTS, "mill_summary.xlsx"); dl4.value.save_as(sp); swb = openpyxl.load_workbook(sp)
-    check("3.16: the summary downloads as Excel (summary, expenses, trips, mill attendance)", lambda: truthy(swb.sheetnames == ["Summary", "Expenses", "Trips", "Mill attendance"] and swb["Expenses"].max_row == 4, swb.sheetnames))
+    sp = os.path.join(SHOTS, "mill_summary.xlsx"); dl4.value.save_as(sp); swb = openpyxl.load_workbook(sp, data_only=True)
+    check("3.16: the summary downloads as Excel (summary, expenses, trips, mill attendance)", lambda: truthy(swb.sheetnames == ["Summary", "Expenses", "Trips", "Mill attendance"] and len(xl_table(swb["Expenses"])[1]) == 3, swb.sheetnames))
     o.goto(BASE + "#/updates"); o.wait_for_selector("#attSum .card")
     check("3.16: the owner's Updates show the week's attendance exceptions only (staff and mill workers): leaves, half days, OT", lambda: (expect(o.locator("#attSum")).to_contain_text("Staff 1"), expect(o.locator("#attSum")).to_contain_text("Lakshmi · mill"),
         expect(o.locator("#attSum")).to_contain_text("Ramu · mill"), expect(o.locator("#navLoads")).to_be_visible()))
